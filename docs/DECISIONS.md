@@ -1,0 +1,130 @@
+# Decisions
+
+Why things are the way they are. Newest at the bottom. Each entry says whether Mridu confirmed it or it is still a proposal. A proposal can be built on, but say so in the PR, and do not treat it as settled.
+
+To change a decision: add a new entry that replaces the old one, and mark the old one "Replaced by D-0NN". Never delete an entry.
+
+Entry format:
+
+```
+## D-0NN: <title>
+
+**Status:** Confirmed by Mridu (date) | Proposed | Replaced by D-0NN
+**Decision:** one or two sentences
+**Why:** the main reason
+**Source:** where it came from
+```
+
+---
+
+## D-001: What AltPress is
+
+**Status:** Confirmed by Mridu (13 Dec 2026)
+**Decision:** AltPress is an open-source, self-hosted blog and newsletter for writers, creators and journalists, built for the AI agent age. Owners run it on their own Cloudflare account and own their posts and their list. It runs for a few dollars a month.
+**Why:** Writers should own their data and not pay a share of their income to a platform.
+**Source:** Mridu's brief for the MVP plan; `docs/PRD.md`.
+
+## D-002: Cloudflare first
+
+**Status:** Confirmed by Mridu (13 Dec 2026)
+**Decision:** AltPress runs on Cloudflare: Workers, D1, R2, KV and Workers AI, plus the other Cloudflare products listed in `docs/ARCHITECTURE.md`.
+**Why:** Very low running cost, nothing to manage, and it runs close to readers everywhere.
+**Source:** Mridu's brief for the MVP plan.
+
+## D-003: Email goes through Resend
+
+**Status:** Confirmed by Mridu (13 Dec 2026)
+**Decision:** Resend sends newsletters (as broadcasts) and transactional mail (sign-in links, confirms), behind our `EmailProvider` interface. All Resend API keys and IDs are stored encrypted in D1.
+**Why:** Resend's broadcasts are not limited by email count, only by contacts, and its pricing is clear. Encryption keeps a database copy from leaking the keys.
+**Source:** Mridu's decision in the planning chat; `docs/PRD.md` > Email with Resend.
+
+## D-004: Agents draft, people decide
+
+**Status:** Proposed
+**Decision:** Agents and keys can make drafts. Publishing, sending, loading contacts and deleting always wait for a person, through one approval gate in code.
+**Why:** A tricked or wrong agent can't reach thousands of readers. This is the main promise of "built for the AI agent age".
+**Source:** `docs/PRD.md` and `docs/AI_AGENTS.md` > Shared: guardrails.
+
+## D-005: First helper agents
+
+**Status:** Proposed
+**Decision:** The MVP ships the Newsletter writing agent, then the Research agent. The Import helper ships with the importers. The rest wait for Phase 2 and 3.
+**Why:** Every writer writes every week, and both agents only make drafts.
+**Source:** `docs/PRD.md` > Which AI agents to ship first; `docs/AI_AGENTS.md`.
+
+## D-006: One Worker per site
+
+**Status:** Proposed
+**Decision:** Each AltPress site is one Cloudflare Worker that serves the reader site, the dashboard, the API, MCP, webhooks, queue consumers, cron jobs, Workflows and all Durable Objects.
+**Why:** One thing to deploy and update for each owner. The setup and update commands stay simple.
+**Source:** `docs/ARCHITECTURE.md`.
+
+## D-007: Framework
+
+**Status:** Proposed
+**Decision:** Astro 6 for the reader site, React (one client-only island at `/admin`) for the dashboard, Hono with Zod and OpenAPI for the API, Tiptap for the editor.
+**Why:** Astro makes fast pages with almost no JavaScript. React has the richest editor and dashboard tools. Hono runs well on Workers and writes the OpenAPI file from our schemas.
+**Source:** `docs/ARCHITECTURE.md` > Framework.
+
+## D-008: Database and sign-in
+
+**Status:** Proposed
+**Decision:** D1 with Drizzle ORM is the source of truth. Better Auth for sign-in, with magic links and passkeys and no passwords by default.
+**Why:** Everything stays in the owner's own account. No paid outside sign-in service. No password to leak.
+**Source:** `docs/ARCHITECTURE.md`.
+
+## D-009: Licence
+
+**Status:** Proposed
+**Decision:** The app is AGPL-3.0. Themes, the JavaScript SDK and the embed script are MIT. MIT packages never import AGPL packages.
+**Why:** AGPL stops a closed hosted copy of AltPress. MIT lets theme makers and developers sell or keep their own work.
+**Source:** `docs/ARCHITECTURE.md` > Licence.
+
+## D-010: Contributor agreement
+
+**Status:** Proposed
+**Decision:** Contributors sign the AltPress CLA once (`CLA.md`), and the same signature covers the marketing site repo. A CLA bot checks it on every PR from day one.
+**Why:** If the project ever sells a hosted plan or a commercial licence, it needs the right to relicense outside code. Asking past contributors later is much harder.
+**Source:** `docs/ARCHITECTURE.md` > Licence. The CLA text is a draft. A lawyer must check it before use.
+
+## D-011: Payments
+
+**Status:** Proposed
+**Decision:** Paid subscriptions come after the MVP, through one `PaymentProvider` layer. Razorpay first, then Stripe.
+**Why:** Stripe accounts in India are invite-only, so an Indian publisher may not get one. Razorpay is built for India. Stripe is the better default for most of the world. Readers pay the owner directly, and AltPress takes no cut.
+**Source:** `docs/ARCHITECTURE.md` > Payments. Open: Razorpay's UPI Autopay support for subscriptions is not confirmed.
+
+## D-012: Own analytics
+
+**Status:** Proposed
+**Decision:** AltPress tracks opens and clicks itself (pixel and link redirect on the writer's own domain), keeps a timeline per subscriber, and measures attention from reading time. Reader-level tracking only with consent.
+**Why:** Resend's events have no device details and count bots. Attention is what writers want to know.
+**Source:** `docs/ANALYTICS.md`.
+
+## D-013: Planning docs move into the repo
+
+**Status:** Proposed
+**Decision:** `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/AI_AGENTS.md`, `docs/ANALYTICS.md`, `docs/SCREENS.md` and `DESIGN.md` are copies of the Claude Docs taken on 15 Dec 2026. From now on the repo files are the master copies. Mentions of other projects and private planning notes were taken out.
+**Why:** Code and docs change in the same PR, and agents can read them.
+**Source:** This setup session.
+
+## D-014: Non-additive migrations need a human label
+
+**Status:** Proposed
+**Decision:** A PR whose migration removes or renames anything waits for the `destructive-migration` label before it can merge.
+**Why:** Self-hosters run every migration through `altpress update`. A bad one can lose a writer's data on a site we can't reach.
+**Source:** This setup session; `docs/DEPLOYMENT.md`.
+
+## D-015: Agent key scopes
+
+**Status:** Proposed
+**Decision:** The scope list in `docs/API.md`. No scope can publish, send, delete, change settings or make keys.
+**Why:** Keys get only the powers they need, and the risky ones stay with people.
+**Source:** This setup session, from the roles table in `docs/ARCHITECTURE.md`.
+
+## D-016: Branch strategy
+
+**Status:** Confirmed by Mridu, 17 Dec 2026
+**Decision:** Every deployment happens from `main`. Every new feature or session gets its own branch. When the feature is done, a PR goes into `main`. Mridu merges the PR, and the merge starts the deploy. Once that deploy succeeds, the branch is deleted. No auto-merge.
+**Why:** One place to deploy from, a person checks every change before it goes live, and old branches don't pile up.
+**Source:** Mridu's message, 17 Dec 2026. Full rule in `CLAUDE.md` > Branch strategy.

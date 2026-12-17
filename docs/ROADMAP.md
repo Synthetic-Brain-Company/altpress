@@ -1,0 +1,84 @@
+# Roadmap
+
+What to build next, in order. Each phase ends with something an owner can use. Update a row when its state changes (the `log-session` skill does this). The phases follow the build order in `docs/PRD.md` and are **(proposed)**.
+
+States: Not started · In progress · Done · Blocked
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Repo setup | Not started |
+| 1 | Base: setup command, tables, owner sign-in, roles, settings | Not started |
+| 2 | Write and publish | Not started |
+| 3 | Newsletter | Not started |
+| 4 | Move in and move out | Not started |
+| 5 | Agent door | Not started |
+| 6 | First two agents | Not started |
+| 7 | Polish and open beta | Not started |
+
+---
+
+## Phase 0: Repo setup
+
+- pnpm workspaces + Turborepo, TypeScript strict, Biome.
+- Every package folder in the repo map in `CLAUDE.md`, each with a placeholder that builds.
+- `packages/ids` with `generateId(prefix)` and its tests.
+- Vitest with the Workers pool, Playwright, axe-core, size-limit.
+- Every script in `CLAUDE.md` > Commands, even if a test folder is still small.
+- `tests/access/matrix.ts` (empty to start) and the approval test harness.
+- `ci.yml` and `release.yml` as in `docs/DEPLOYMENT.md`. Branch protection on `main`. CLA bot. Renovate.
+- `apps/worker/.dev.vars.example`.
+
+Done when: a PR runs every check, Mridu can merge it only when green, the merge deploys staging from `main`, and the release workflow runs green.
+
+## Phase 1: Base
+
+- `packages/db`: first tables (settings, Better Auth tables, activity log) and migrations.
+- `packages/crypto`: AES-256-GCM storage, HMAC fingerprints, key versions. Full tests.
+- `packages/auth`: magic link sign-in for the owner, passkeys, roles (Owner, Editor, Author).
+- `packages/core`: the service layer skeleton, permission checks, the activity log.
+- `packages/create-altpress`: setup command on a fresh Cloudflare account.
+- Dashboard shell: sign in, side menu, settings screen.
+
+Done when: `npm create altpress@latest` makes a working site on a fresh account and the owner can sign in.
+
+## Phase 2: Write and publish
+
+Editor (Tiptap), images (R2 and the Images binding), drafts and scheduling, reader site with the default theme, SEO basics (sitemap, RSS, meta tags, `/{slug}.md`, `llms.txt`), custom domain.
+
+Done when: the owner writes a post with images, schedules it, and it appears on their domain.
+
+## Phase 3: Newsletter
+
+Subscribe form with Turnstile and double opt-in, subscriber list, topics, connect Resend (domain, topics, webhook), encrypted Resend keys and IDs, send a post as a broadcast through the `SendIssue` Workflow, unsubscribe and bounce sync.
+
+Done when: a reader subscribes, confirms, and gets an issue, and an unsubscribe in Resend shows in AltPress at once.
+
+## Phase 4: Move in and move out
+
+Substack and WordPress importers, old-link redirects, subscriber import with approval, export zip, nightly backup to R2.
+
+Done when: the import tests pass on the real fixtures and an export has every post and subscriber.
+
+## Phase 5: Agent door
+
+Public API at `/api/v1` as in `docs/API.md`, MCP server, agent keys with scopes, the approval gate and approval cards, the activity log screen.
+
+Done when: Claude, connected by MCP, makes a draft and asks to publish, and the owner approves it in the dashboard. The access and approval tests cover every route and tool.
+
+## Phase 6: First two agents
+
+Newsletter writing agent, then Research agent, as in `docs/AI_AGENTS.md`. AI Gateway, budgets and the kill switch.
+
+Done when: each agent makes a useful draft, stays inside its budget, and can't publish or send.
+
+## Phase 7: Polish and open beta
+
+Own analytics as in `docs/ANALYTICS.md` (pixel, link redirect, site script, timeline, Attention Score), email stats, the update command, owner docs. Invite a few writers.
+
+Done when: a few writers run their own AltPress and have updated it at least once.
+
+---
+
+## Right after the MVP
+
+Paid subscriptions (Razorpay, then Stripe), welcome emails, site search, the CRM agent, outgoing webhooks, a "Deploy to Cloudflare" button.

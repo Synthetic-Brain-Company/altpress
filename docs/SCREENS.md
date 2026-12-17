@@ -1,0 +1,384 @@
+# AltPress web app screens
+
+Repo copy of the Claude Doc "AltPress web app screens" (revision 14), copied on 15 Dec 2026. The pictures stay in the Claude Doc and are named below in italics where they sit. **(proposed)** From now on this file is the master: change it here, in the same PR as the code, and keep the Claude Doc only as history.
+
+Every screen in the dashboard, with the rules every screen follows. The sample publication "Small Print" by Kavya Menon is made up. Never use real writers or readers in screens, seed data or tests.
+
+Lines written as "you" or "I suggest" are notes from the planning stage to Mridu. A choice is settled only when it says Mridu confirmed it, or when it is marked confirmed in `docs/DECISIONS.md`.
+
+---
+
+The AltPress web app has 22 screens in its first version, grouped around five jobs: write, send, know your readers, work with agents, and own your data. Each screen below has its purpose, what sits on it, why it is built that way, which real products it learns from, and a picture in light and dark.
+
+Every screen uses the [AltPress web app design system](../DESIGN.md): Inter only, warm grey surfaces, indigo for the writer's own actions and teal for anything an agent did. The features come from the [MVP plan](PRD.md), the [AI agents doc](AI_AGENTS.md) and the [analytics plan](ANALYTICS.md).
+
+The sample publication in every picture is made up. It is called Small Print, a weekly letter on money, cities and policy in India, written by Kavya Menon, with 4,210 subscribers. No name, post or number in the pictures is real data.
+
+## What the research found
+
+The best writing tools open on what needs the writer today, keep sending to one careful review step, and keep numbers one click away rather than on every screen. AltPress takes those three habits and adds one thing none of them have yet: a clear place where agents ask before they act.
+
+| Product | What it does well | What AltPress takes from it |
+|---|---|---|
+| [Buttondown](https://buttondown.com/changelog/2025-08-20) | In August 2025 it replaced a home page that mirrored its database tables with a home of to-dos and suggestions, because people opening the app want to know what needs them. | Home opens on "needs you" items (approvals, a failed send, a draft due), then the week's numbers. |
+| [Substack](https://on.substack.com/p/dashboard) | Home shows three 30-day numbers (subscribers, views, open rate), the latest post's results, drafts and recent posts. Post stats sit behind each post's menu. | Three to four headline numbers only, the latest send's result on Home, and a full report one click from each post. |
+| [Ghost](https://ghost.org/help/dashboard/) | Analytics in one area with tabs (Overview, Web traffic, Newsletters, Growth, Locations), one date range at the top right, sections that appear only when they apply. | One Analytics area with tabs, one shared date range, and no empty money charts until paid plans exist. |
+| [beehiiv](https://www.beehiiv.com/support/article/31813557023255-options-on-the-review-page-of-the-post-flow) | Sending runs Compose, Audience, Email, Web, Review. The Review page sums up audience, subject and schedule, offers a test email, and blocks sends that would fail. | The publish drawer ends on a summary that says exactly who gets what and when, with checks that stop a broken send. |
+| [Kit](https://help.kit.com/en/articles/2934648-creating-sending-and-publishing-broadcasts) | One page to choose "send email", "publish to web" or both. The final button names the action, such as "Schedule email & post". | The final button repeats the action and the count: "Schedule for 4,210 readers". |
+| [Linear](https://linear.app/docs/triage?noRedirect=1) | Triage gives each incoming item four fast choices with keys: Accept (1), Decline (2), Duplicate (3), Snooze (H). The [Inbox](https://linear.app/docs/inbox.md) moves with J and K. | Approvals works like triage: Approve, Edit first and Reject, each with a key, moving down the list with J and K. |
+| [Microsoft's 18 guidelines for human-AI interaction](https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design) | Distilled from over 150 recommendations. Among them: make clear what the system can do, make it easy to correct, show why it acted, give global controls. | Each agent screen says what the agent may and may not do, every agent draft shows its sources and reasons, and one switch pauses all agents. |
+| [Buttondown subscriber list](https://docs.buttondown.com/subscriber-dashboard) | Columns can be chosen, including source, UTM tags, open rate and click rate. | The subscriber table has a column picker, with signup source and how often each reader finishes a post shown by default. |
+
+What none of them do yet, and AltPress should: show every agent action in one approval queue with the full text and audience, label which numbers can be fooled (machine opens, scanner clicks), and keep export and API keys in plain sight because ownership is the promise.
+
+## Screen map
+
+Every visit starts on Home, which shows what needs you today. From there the side menu leads to five groups of screens. Sign in and the setup wizard come before Home, and the wizard shows only on the first visit.
+
+## Rules every screen follows
+
+These rules come from the design system and from the research above. If a screen breaks one of them, the screen is wrong, not the rule.
+
+1. **One main button per screen.** It is indigo and it says exactly what will happen, for example "Schedule for 4,210 readers". Every other button is plain or quiet. A writer should never have to guess which button sends.
+2. **Labels in sentence case.** No all-caps labels anywhere. Small grey labels above groups are fine, but they read like normal words.
+3. **Teal means an agent did it.** Anything an agent wrote or changed has a small teal mark and a thin teal bar on its left side. Indigo is for things the writer does. The two never swap.
+4. **Agents never publish, send or delete.** They make drafts and suggestions. A person approves each one on the Approvals screen, in the editor or on the phone. The approval card always has the same three buttons in the same order: Approve, Edit first, Reject.
+5. **Every status has a word, not only a colour.** Pills show an icon and a word, such as "Scheduled" or "Needs you". This helps people who cannot see colour well, and it works in both themes.
+6. **Keys for the busy parts.** The posts list, the editor and Approvals can be used from the keyboard. J and K move, A approves, E edits, R rejects, and the slash key opens the block menu in the editor. Each key is shown on screen where it works.
+7. **Numbers you can trust.** Open counts leave out the automatic opens that Apple Mail makes, and click counts leave out clicks from bots. Each chart says this in a short note, so the writer knows why the numbers may be lower than on other tools.
+8. **Two themes, same layout.** Every screen works in light and dark. Only colours change. The preview of an email or of the public site always stays light, because that is how most readers will see it.
+9. **The sample content is made up.** Kavya Menon, Small Print, the readers and every number in the pictures are invented to make the screens feel real. Real products are named only as the place an idea came from.
+10. **Plain words.** Buttons, notes and errors use short, everyday words. An error says what went wrong and what to do next, for example "Your domain is not verified yet. Add these two records, then press Check again."
+
+## The screens, one by one
+
+Each screen below has a short note on what it is for, what is on it, why it looks the way it does, and which real products gave us the idea. The pictures come after the words, light theme first and dark theme second. Everything in them, from Kavya Menon and Small Print to every reader and number, is made up.
+
+The screens follow the order on the map: first the way in, then Home, then the five groups. Three of the 25 sections show a state or a view, not a new screen: the sign-in link page, the empty posts list and the phone.
+
+### 1. Sign in
+
+Writers sign in with a link sent to their email, or with a passkey. There is no password to forget or to leak. The page shows the name of the publication and its domain, so a writer with two sites knows which one they are opening.
+
+The page is almost empty on purpose. It has one field and one main button. A small line at the bottom says the site runs on the writer's own Cloudflare account and that AltPress is open source, because that is the first promise we make.
+
+Ideas from: Substack and Ghost, which both sign people in with an email link.
+
+*Picture in the Claude Doc: Sign in, light theme*
+
+*Picture in the Claude Doc: Sign in, dark theme*
+
+### 2. Sign-in link sent
+
+This is the page after the writer asks for a link. It says where the link went, that it works once and lasts 15 minutes, and gives a button to open their mail. There is also a way back if the address was wrong.
+
+We added this state because a blank "check your email" page leaves people unsure. Saying how long the link lasts stops them from asking for three more.
+
+*Picture in the Claude Doc: Sign-in link sent, light theme*
+
+*Picture in the Claude Doc: Sign-in link sent, dark theme*
+
+### 3. Setup wizard
+
+The wizard shows only on the first visit. It has five steps in a list on the left: name the publication, connect the domain, connect Resend, bring old posts, and meet the agents. The picture shows step 3, Resend, with three numbered actions and a green note once the key works.
+
+Each step says why it matters in one sentence. If the domain is on Cloudflare, AltPress offers to add the email records with one click. A writer can skip any step and finish it later from Home.
+
+Ideas from: Buttondown's setup to-dos, which stay on the dashboard until they are done.
+
+*Picture in the Claude Doc: Setup wizard, step 3, light theme*
+
+*Picture in the Claude Doc: Setup wizard, step 3, dark theme*
+
+### 4. Home
+
+Home answers one question: what needs me today? A short greeting says what goes out next and to how many people. Under it, four numbers show the list size, attention this week, finished reads and how well the last email was delivered.
+
+The biggest part of the page is "Needs you". It lists things only the writer can do, such as an issue the newsletter agent drafted, or a research pack that is ready. Each item has one button. Items that AltPress already handled, such as bounced addresses, say so, so the writer does not worry. On the right are the setup steps still open and a short report on the last send.
+
+We put tasks above charts because a writer opens the app to do something, not to study numbers.
+
+Ideas from: Buttondown's to-do list on its home page, and Substack's dashboard, which puts the latest post's results first.
+
+*Picture in the Claude Doc: Home, light theme*
+
+*Picture in the Claude Doc: Home, dark theme*
+
+### 5. Posts list
+
+All posts in one table: title, status, date, where it goes (site, email or both), tags, views and attention. Tabs at the top filter by drafts, scheduled and published, and there is a search box and filters for tag, author and email.
+
+Status pills have an icon and a word. Only the first tag shows, with "+2" for the rest, so rows stay one line high. The writer can pick which columns to see. J and K move between rows, like in the approvals screen.
+
+Ideas from: the post lists in Ghost and WordPress, with fewer columns by default.
+
+*Picture in the Claude Doc: Posts list, light theme*
+
+*Picture in the Claude Doc: Posts list, dark theme*
+
+### 6. Posts list with no posts yet
+
+A new writer sees a friendly empty state instead of an empty table. It offers two ways to start: write a post, or import posts from Substack or WordPress. A small tip says Ctrl K opens search from anywhere.
+
+An empty table looks broken. An empty state that names the next step gets people moving.
+
+*Picture in the Claude Doc: Posts list with no posts, light theme*
+
+*Picture in the Claude Doc: Posts list with no posts, dark theme*
+
+### 7. Editor
+
+The editor is a clean page with the title, a subtitle and the text, and nothing else in the way. The top bar shows that the post is saved, with Preview and Publish buttons. The slash key opens a block menu for headings, images, embeds and agent actions.
+
+On the right is a side panel with three tabs: Post, Research and SEO. The picture shows a research pack from the Research agent, with key facts, their sources and one claim it could not confirm. When the writer inserts agent text, it shows a teal bar until a person edits it, so it is always clear which words came from an agent.
+
+Ideas from: Ghost's editor and its slash menu, and Substack's simple writing page.
+
+*Picture in the Claude Doc: Editor with a research pack, light theme*
+
+*Picture in the Claude Doc: Editor with a research pack, dark theme*
+
+### 8. Publish drawer
+
+Pressing Publish opens a drawer from the right, over the editor. It asks three plain questions: where does it go (site and email, site only, or email only), who gets the email (everyone, or a topic), and when (now or a set time). Under that is a list of checks: subject line set, test email sent, all links open, and a warning for a claim the Research agent could not confirm.
+
+The main button names the action and the number of people, for example "Schedule for 4,210 readers". A short line says until when the writer can still unschedule it. We wanted the last moment before sending to feel calm and clear, with no surprises after.
+
+Ideas from: beehiiv's review step before sending, Kit's send button that names the audience, and WordPress's checks before publishing.
+
+*Picture in the Claude Doc: Publish drawer, light theme*
+
+*Picture in the Claude Doc: Publish drawer, dark theme*
+
+### 9. Email preview
+
+This screen shows the post as readers will get it in their inbox. On the left are the subject line, preview text, from name and reply address, each with a short note such as "38 characters. Fits on most phones." The writer can send a test to any address and see when the last test arrived.
+
+On the right, the email preview switches between desktop and phone, and between light and dark mail apps. The preview is always on a light frame, because that is how the email will look in most inboxes, even when the app is in dark theme.
+
+Ideas from: the preview and test steps in Kit and beehiiv.
+
+*Picture in the Claude Doc: Email preview, light theme*
+
+*Picture in the Claude Doc: Email preview, dark theme*
+
+### 10. Newsletter
+
+This is the list of every issue: the next one waiting for approval, the scheduled one, and past issues with readers, opens and clicks. Tabs lead to topics, the welcome email and the sign-up form. The right side shows the topics readers can pick, a check that email sending works, and the usual send day.
+
+Opens count people, not Apple Mail's automatic opens, and a note under the table says so. New issues default to the writer's usual day and time, so most writers never have to pick a date.
+
+Ideas from: Kit's broadcasts list.
+
+*Picture in the Claude Doc: Newsletter, light theme*
+
+*Picture in the Claude Doc: Newsletter, dark theme*
+
+### 11. Post report
+
+One page for how a single post did, on the site and by email. Four numbers lead: delivered, human opens, verified clicks and finished reads. Under them are a chart of reads over the first 7 days, a bar list of how far people read, the links people clicked, and where web readers came from.
+
+"How far people read" is the part we care about most. It shows the share of readers who reached each section of the post, so a writer can see where people stop. This builds on the attention idea in the analytics plan.
+
+Ideas from: Ghost 6's post analytics, which puts email and web results on one page.
+
+*Picture in the Claude Doc: Post report, light theme*
+
+*Picture in the Claude Doc: Post report, dark theme*
+
+### 12. Subscribers
+
+The full list of readers in a table: name, status, topics, joined date, where they came from, and how often they read to the end. Tabs filter by confirmed, waiting to confirm, bounced and unsubscribed. When the writer ticks rows, a bar appears with actions: add topic, export or remove.
+
+We kept the columns to the ones that help a writer decide something. "Reads to the end" is there because it says more about a reader than opens do.
+
+Ideas from: Buttondown's subscriber list, which shows source and engagement next to each person.
+
+*Picture in the Claude Doc: Subscribers, light theme*
+
+*Picture in the Claude Doc: Subscribers, dark theme*
+
+### 13. Reader profile
+
+Clicking a reader opens a drawer with their story. At the top are their email, status, topics, city and how they joined. Two numbers show emails opened and posts read to the end. Below is a timeline from newest to oldest: what they read, which links they clicked, replies they sent, and the day they joined.
+
+This is the per-reader timeline from the analytics plan. It helps a writer see real people, not only totals. Replies are saved as notes that only the writer can see.
+
+Ideas from: Buttondown's subscriber page and the per-person activity feeds in many email tools.
+
+*Picture in the Claude Doc: Reader profile, light theme*
+
+*Picture in the Claude Doc: Reader profile, dark theme*
+
+### 14. Analytics
+
+The overview for the whole publication. A line under the title says the numbers are counted on the writer's own domain, with no cookies and no outside trackers. Tabs lead to website, email and list health, and a range control picks 7, 30 or 90 days or a year.
+
+Four numbers lead: visitors, minutes spent reading, new subscribers and unsubscribes. The chart puts visitors and minutes read on one line chart, with a note that the spikes are newsletter days. Under it are traffic sources and the top posts, with the share read to the end.
+
+Ideas from: Ghost's analytics tabs and date range.
+
+*Picture in the Claude Doc: Analytics, light theme*
+
+*Picture in the Claude Doc: Analytics, dark theme*
+
+### 15. List health
+
+A plain report on whether email is landing in inboxes. A green banner says "Your list is in good shape" when it is. Four cards show bounce rate, spam reports, people who never confirmed, and quiet readers, each with the limit to stay under.
+
+Below, AltPress lists the problems it already handled, such as addresses that stopped working. For readers who have been quiet for 90 days it offers three choices: send them a short "still want this?" email, pause them, or leave them. Nothing goes out until the writer sends it.
+
+We made this its own screen because good delivery is what keeps a free newsletter working, and most tools hide it.
+
+Ideas from: the bulk sender limits that Gmail and Yahoo ask senders to stay under, turned into plain words.
+
+*Picture in the Claude Doc: List health, light theme*
+
+*Picture in the Claude Doc: List health, dark theme*
+
+### 16. Agents
+
+All agents on one page. A clear note at the top says agents never publish, send or delete on their own. Each agent has a card with what it does, its last run, and what it has spent this month. The agents that come later are shown in a quieter row, so writers know what is planned.
+
+There is one "Pause all agents" button in the top bar. A writer should be able to stop every agent at once, without looking for it.
+
+Ideas from: the Microsoft guidelines for human and AI interaction, which ask for clear limits and a global way to turn the system off.
+
+*Picture in the Claude Doc: Agents, light theme*
+
+*Picture in the Claude Doc: Agents, dark theme*
+
+### 17. Agent settings
+
+Settings for one agent, shown here for the Research agent. Each switch is one permission, with a short reason under it. Permissions that are never possible, such as publishing or sending, are shown greyed out with "Not possible for any agent", so the writer can see the limit, not just guess it.
+
+Below are the monthly budget with a progress bar and the beats the agent watches each morning. The budget pauses the agent at 100%, and the writer gets a warning at 80%.
+
+Ideas from: the same Microsoft guidelines, which ask to make clear what the system can and cannot do.
+
+*Picture in the Claude Doc: Agent settings, light theme*
+
+*Picture in the Claude Doc: Agent settings, dark theme*
+
+### 18. Approvals
+
+The inbox for everything agents made. The list on the left shows each item, who made it and when. The right side shows the chosen item in full: what will happen if the writer approves ("It is scheduled for Tue 23 Dec at 7:00 AM to all 4,210 subscribers"), and the content itself with the teal agent bar.
+
+Three buttons sit at the bottom in a fixed order: Approve, Edit first and Reject. Keys work too: J and K to move, A, E and R to act. A writer with five items can clear them in under a minute.
+
+Ideas from: Linear's triage inbox and its keyboard keys, and the Microsoft guidelines on letting people correct or dismiss what the system did.
+
+*Picture in the Claude Doc: Approvals, light theme*
+
+*Picture in the Claude Doc: Approvals, dark theme*
+
+### 19. Activity log
+
+Every action by people, agents and outside tools, newest first: who did it, what happened and the result. A blocked action, such as a tool trying to delete a subscriber without permission, shows as "Blocked" in red. Agent costs show next to their actions.
+
+The log keeps a year of history and can be exported. When something odd happens, a writer should be able to find out why in one place.
+
+Ideas from: the audit logs in team tools, and the Microsoft guideline that says to make clear why the system did what it did.
+
+*Picture in the Claude Doc: Activity log, light theme*
+
+*Picture in the Claude Doc: Activity log, dark theme*
+
+### 20. Import
+
+A four-step import from Substack or WordPress: upload the export, check posts, match subscribers, and review. The picture shows step 3, where each column in the subscriber file is matched to a field, with an example value from the file. The Import helper agent has checked the file and points out duplicates and broken addresses.
+
+On the right, a summary shows what is coming over. A note says the old Substack stays as it is until the writer switches their domain. Moving should never feel like a one-way door.
+
+Ideas from: Substack's own export file, and the column matching found in most list imports.
+
+*Picture in the Claude Doc: Import, step 3, light theme*
+
+*Picture in the Claude Doc: Import, step 3, dark theme*
+
+### 21. Export
+
+One button makes a zip of everything: posts as Markdown and HTML, images, subscribers, analytics and settings. Each part says its format and size. Past exports are listed with download links. A second card shows that nightly backups are on.
+
+This screen is the promise "your words and your list are yours" made real. The zip opens without an account and the files sit in the writer's own Cloudflare storage.
+
+Ideas from: the full export in the MVP plan. Few tools give one complete zip, so this is a place where AltPress can stand out.
+
+*Picture in the Claude Doc: Export, light theme*
+
+*Picture in the Claude Doc: Export, dark theme*
+
+### 22. Email sending
+
+Settings for the Resend account: the API key (shown masked, with a note that it is stored encrypted), the audience, the from name and from address. A table lists the domain records with a status for each. Three switches set the rules for every email: double opt-in, one-click unsubscribe and stopping after a hard bounce.
+
+Each record has a one-line reason, such as "DKIM: signs each email", so a writer who is not technical still knows why it matters.
+
+Ideas from: Resend's own domain page, with plainer words.
+
+*Picture in the Claude Doc: Email sending, light theme*
+
+*Picture in the Claude Doc: Email sending, dark theme*
+
+### 23. Agent keys
+
+This is the "agent door" from the MVP plan. At the top is the MCP server address to paste into Claude or another AI tool. Below is a table of keys, what each may do, and when it was last used. A box at the bottom lists all scopes, with publish, send and delete marked as always needing approval.
+
+Keys show only their last characters. The rule that no key can publish, send or delete is written on the page, not hidden in docs.
+
+Ideas from: the MCP and agent key plan in the tech stack doc.
+
+*Picture in the Claude Doc: Agent keys, light theme*
+
+*Picture in the Claude Doc: Agent keys, dark theme*
+
+### 24. Site design
+
+Theme, accent colour, heading font, tagline and what shows on the home page, with a live preview of the public site on the right. The preview switches between desktop and phone. Like the email preview, it always stays in light theme.
+
+There are three starting themes, called Paper, Column and Ledger in this draft. The sign-up box is part of the preview, so the writer sees how readers will join.
+
+Ideas from: Ghost's design settings, which show changes next to the controls.
+
+*Picture in the Claude Doc: Site design, light theme*
+
+*Picture in the Claude Doc: Site design, dark theme*
+
+### 25. Phone
+
+Two phone screens side by side. The first is a short Home with the key numbers and the "Needs you" list. The second is an approval card with the same three choices as on the desktop, but with Approve on the right, where the thumb rests. A bottom bar leads to Home, Posts, Approvals and Readers.
+
+On a phone, the writer mostly checks and approves. Writing long posts stays on the desktop. So the phone app is small and does those two jobs well.
+
+Ideas from: Linear's triage, made the size of a thumb.
+
+*Picture in the Claude Doc: Phone screens, light theme*
+
+*Picture in the Claude Doc: Phone screens, dark theme*
+
+## Open questions for Mridu
+
+These are choices I made to finish the drawings. Each one is easy to change before the build starts.
+
+1. **Phone app in the MVP, or later?** The phone screens only check and approve. They could be a small web app at first, which saves time.
+2. **Approvals as its own item in the side menu?** Right now it sits under Agents, with a count, and is also reachable from Home. If agents become a big part of daily use, it may deserve its own place at the top.
+3. **Tuesday 7:00 AM as the default send time?** It is only a starting value in the drawings. Each writer can change it in the setup wizard.
+4. **Attention Score in the MVP, or in phase 2?** The screens show minutes read and "read to the end", which are simple to count. The full score from the analytics plan could come later.
+5. **Same indigo in the marketing site and the app?** This is still open from the design system docs. The screens use the app's indigo.
+6. **Theme names Paper, Column and Ledger?** These are working names for the three starting site themes.
+
+## Sources
+
+Pages read on 15 December 2026. Product screens and help pages change often, so check them again before the build.
+
+- [Buttondown changelog, 20 August 2025](https://buttondown.com/changelog/2025-08-20): the new home page of to-dos.
+- [Buttondown subscriber dashboard](https://docs.buttondown.com/subscriber-dashboard): columns in the subscriber list.
+- [Substack dashboard post](https://on.substack.com/p/dashboard): what the home page shows.
+- [Ghost dashboard help](https://ghost.org/help/dashboard/): analytics tabs and the date range.
+- [beehiiv review page help](https://www.beehiiv.com/support/article/31813557023255-options-on-the-review-page-of-the-post-flow): the checks before a send.
+- [Kit broadcasts help](https://help.kit.com/en/articles/2934648-creating-sending-and-publishing-broadcasts): one page to send, publish or both.
+- [Linear triage](https://linear.app/docs/triage?noRedirect=1) and [Linear inbox](https://linear.app/docs/inbox.md): keyboard keys for fast decisions.
+- [Microsoft guidelines for human-AI interaction](https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design): limits, corrections and global controls for agents.
+
+The screens also build on our own docs: the [web app design system](../DESIGN.md), the [MVP plan](PRD.md), the [AI agents doc](AI_AGENTS.md), the [tech stack doc](ARCHITECTURE.md) and the [analytics plan](ANALYTICS.md).
+
