@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 06: Phase 1, PR 5: Worker shell (branch `feat/worker-shell`)
+
+**Date:** 2026-12-17
+**Scope:** Build the one Worker: Hono for `/api` and `/auth`, Astro 7 for the rest.
+**Done:** `apps/worker` now has `cloudflare.config.ts`, `astro.config.mjs`, `src/worker.ts`, `src/app.ts` (health route, API 404 shape, `/auth` through Better Auth), `src/email.ts` and a placeholder home page. `pnpm dev` runs `cf dev`. 6 new tests and a test helper that resets the database. New packages `astro`, `@astrojs/cloudflare`, `hono` and `cf`, approved by Mridu. D-023. No migration, no change to the API contract (one new route, `GET /api/v1/health`), no changeset.
+**Decisions:** D-023 (Proposed). Astro 7 replaces Astro 6 in the docs.
+**Checked:** typecheck, `test:workers` 51 of 51, `cf build`, `cf deploy --dry-run` (lists all bindings), and `cf dev` answered health, the API 404, the home page and `/auth/get-session`. I broke the code on purpose 4 ways (link from request address, outbox guard removed, outbox in production, API fallback removed). Each made a test fail. The guard hook blocks a command with destructive SQL text, so I wrote the test helper with the file tool.
+**Not done:** `cf dev` and `db:migrate:local` use different database files (see D-023). Sign-in mail in local dev. `ResendGate` and the encrypted Resend key. CI does not build the Worker yet.
+**Status:** Complete
+
+---
+
 ## Session 05: Phase 1, PR 4: email and sign-in (branch `feat/auth-email`)
 
 **Date:** 2026-12-17

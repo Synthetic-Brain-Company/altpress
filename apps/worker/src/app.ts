@@ -1,0 +1,49 @@
+import { createAuth } from "@altpress/auth";
+import { createDb } from "@altpress/db";
+import { Hono } from "hono";
+import { emailFor } from "./email";
+
+/** The one error shape for every API route (docs/API.md > Errors). */
+function error(code: string, message: string, field: string | null = null) {
+  return { error: { code, message, field } };
+}
+
+/** The routes that Hono handles: /api/v1 and /auth. Everything else goes to Astro (see worker.ts). */
+export function createApp() {
+  const app = new Hono<{ Bindings: Env }>();
+
+  app.get("/api/v1/health", (c) => c.json({ ok: true }));
+
+  app.all("/api/*", (c) =>
+    c.json(error("not_found", "There is no API route at this path. Check the address."), 404),
+  );
+
+  app.on(["GET", "POST"], ["/auth/*"], (c) => {
+    // Links in emails use SITE_URL. They are never built from the Host header of the request.
+    const missing = (["SITE_URL", "BETTER_AUTH_SECRET"] as const).filter((name) => !c.env[name]);
+    if (missing.length > 0) {
+      return Response.json(
+        error(
+          "internal_error",
+          `Sign-in is not set up. Set ${missing.join(" and ")} on this Worker.`,
+        ),
+        { status: 500 },
+      );
+    }
+    const auth = createAuth({
+      db: createDb(c.env.DB),
+      email: emailFor(c.env),
+      secret: c.env.BETTER_AUTH_SECRET,
+      baseURL: c.env.SITE_URL,
+    });
+    return auth.handler(c.req.raw);
+  });
+
+  app.onError((caught, c) => {
+    // Only the kind of error is logged. Its message could hold an email address or a link.
+    console.error("Unhandled error:", caught.name);
+    return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);
+  });
+
+  return app;
+}

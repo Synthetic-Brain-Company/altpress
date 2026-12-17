@@ -15,7 +15,7 @@ AltPress is one Cloudflare Worker per site. Astro draws the pages, Hono serves t
 | Layer | What we use | Why, in one line |
 |---|---|---|
 | Where the code runs | Cloudflare Workers, one Worker per site | Runs only when someone uses the site, so there is no idle server to pay for |
-| Reader site and marketing site | Astro 6 | Sends almost no JavaScript to readers; Cloudflare now owns Astro and keeps it MIT |
+| Reader site and marketing site | Astro 7 | Sends almost no JavaScript to readers; Cloudflare now owns Astro and keeps it MIT |
 | Writer dashboard and editor | React, mounted inside Astro at /admin | The editor is an app, not a page, and needs rich code in the browser |
 | Editor | Tiptap (open-source parts only) | Saves posts as structured JSON that we turn into web pages, emails and Markdown |
 | API | Hono + Zod + OpenAPI, at /api/v1 | Small, made for Workers; one schema checks input and writes the API docs |
@@ -88,7 +88,7 @@ What this means for AltPress:
 
 **What.** Three tools, one build, one Worker.
 
-- **Astro 6** draws every page a reader sees (home, posts, tags, pages, subscribe, RSS, sitemap) and the AltPress marketing site.
+- **Astro 7** draws every page a reader sees (home, posts, tags, pages, subscribe, RSS, sitemap) and the AltPress marketing site.
 - **React**, as one Astro page at `/admin` that loads the whole dashboard in the browser (Astro calls this a client-only island). Inside it, TanStack Router for screens and TanStack Query for data.
 - **Hono** handles every JSON route: the API, MCP, sign-in and webhooks.
 
