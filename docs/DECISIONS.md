@@ -296,3 +296,17 @@ Entry format:
 **Why:** Every later piece (editor, publish, import, agents' drafts) needs a place to save posts, and the list is the first screen that reads them.
 **Note:** The page was checked in Chromium with the API faked, in light and dark. Nothing in the real UI can make a post yet, so the list is empty until the API or an agent makes drafts.
 **Source:** Phase 1, PR 12.
+
+## D-031: Activity log screen
+
+**Status:** Proposed
+**Decision:**
+- **Route.** `GET /api/v1/activity`, owner session only (an agent key gets `401`). It uses `listActivity` in `packages/core`, which now also takes `who`, `kind` and `days`, and gives each entry the name of the person or key (`actorName`). No migration.
+- **Filters.** Who (a person, an agent key or AltPress), kind (the first word of the action name, checked against `^[a-z][a-z0-9]*$`, so it cannot hold a `%` or `_`) and the last 1, 7, 30 or 365 days. A filter the API does not know is `400` with the field named.
+- **Words.** The log stores action names such as `key.created`. The dashboard turns the known ones into plain sentences and shows the action name for the rest.
+- **Screen.** `SCREENS.pdf` page 31, at `/admin/agents/activity` ("Agents › Activity log"). The Agents page is still "coming soon", so it holds a link to the log. A teal key mark means an agent key, indigo a person, grey AltPress. Every row says "Done", because only finished actions are written to the log.
+- **Not built.** The search box (the log has no sentence text to search), the Export log button, the one-year keep rule (a nightly job), agent costs, and the "Blocked" and "Waiting" results (refused actions are not written to the log yet). The page does not claim a one-year history.
+- **Approvals screen: not started.** It needs the approval request table and the approval gate in `packages/core`, which do not exist. That is its own PR.
+**Why:** When something odd happens, the owner needs one place to see who did what. The log already fills as keys, settings and drafts change.
+**Note:** Checked in Chromium with the API faked, light and dark.
+**Source:** Phase 1, PR 13.

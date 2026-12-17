@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 14: Phase 1, PR 13: Activity log (branch `feat/activity-log`)
+
+**Date:** 2026-12-17
+**Scope:** Mridu chose "Approvals + Activity log". Only the Activity log was built. The Approvals screen needs an approval table and the approval gate, which do not exist yet.
+**Done:** `listActivity` filters (who, kind, days) and actor names in `packages/core`, `GET /api/v1/activity` (owner only), and the Activity log page at `/admin/agents/activity` with a link from the Agents page. No migration, no new package, no changeset. D-031. `docs/API.md` updated.
+**Decisions:** D-031 (Proposed).
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 138, `test:workers` 147, `test:access` 16, `test:approval` 1, `db:check`, licence check, `cf build`. I opened the page in Chromium with the API faked (light and dark), and clicked the filters and "Show older entries". I broke the code on purpose 5 ways (who filter ignored, time filter reversed, kind matches loosely, kind check removed, owner guard removed). Two did not fail at first (one edit did not apply, one data set was too weak), so I added a `keyboard.used` row and redid them; all 5 then failed as they should.
+**Not done:** Approvals screen and its table and gate. Search, Export log, the one-year keep rule, agent costs, Blocked and Waiting results. A row for `/activity` in `tests/access/matrix.ts` (protected file; needs Mridu to name the change). A Playwright test for the page.
+**Status:** Complete
+
+---
+
 ## Session 13: Phase 1, PR 12: Posts table and Posts list (branch `feat/posts-table`)
 
 **Date:** 2026-12-17

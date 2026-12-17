@@ -141,8 +141,10 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 | `GET /approvals` | List approval requests | Owner, Editor, or `approvals:read` (own requests only) |
 | `POST /approvals/{id}/approve`, `/reject` | Decide | Owner, Editor. Never a key |
 | `GET /analytics/posts/{id}`, `/issues/{id}`, `/list` | Stats | Owner, Editor, or `stats:read` |
-| `GET /activity` | Activity log | Owner |
+| `GET /activity` | Activity log, newest first. Query: `who` (`user`, `agent_key` or `system`), `kind` (the first word of the action, such as `post`), `days` (1, 7, 30 or 365), `cursor`, `limit` | Owner. Never a key |
 | `GET /keys`, `POST /keys`, `DELETE /keys/{id}` | Agent keys | Owner. Never a key |
+
+`GET /activity` answers `{ "data": [{ id, at, actorType, actorId, actorName, action, targetType, targetId, details }], "nextCursor" }`. `actorName` is the person's or key's name, or `null` when we no longer have it. `details` never holds a secret, an email, a link or an IP address. Search, the export and the one-year keep rule are not built yet.
 
 `POST /keys` takes `{ "name", "scopes", "expiresAt"? }` (`expiresAt` is an ISO 8601 time in the future, or `null`). It answers `201` with the key and, once, its `secret` (`ap_` and 40 letters and digits). The answer has `Cache-Control: no-store`. `GET /keys` lists the keys that are not revoked, newest first, as `{ "data": [{ id, name, lastFour, scopes, expiresAt, lastUsedAt, createdAt }] }`. It never holds a secret. `DELETE /keys/{id}` revokes a key and answers `204`. A key that is unknown or already revoked is `404 not_found`. `POST /keys` does not replay on an `Idempotency-Key`, because a replay would have to store the secret (D-028).
 | `GET /settings`, `PATCH /settings` | Site settings, Resend connection | Owner. Never a key |

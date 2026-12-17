@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Navigate,
   Outlet,
   RouterProvider,
@@ -14,6 +15,7 @@ import { Topbar } from "./components/topbar";
 import { authClient } from "./lib/auth-client";
 import { settingsApi } from "./lib/settings-api";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
+import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
@@ -39,6 +41,7 @@ const TITLES = {
   "/subscribers": "Subscribers",
   "/analytics": "Analytics",
   "/agents": "Agents",
+  "/agents/activity": "Agents › Activity log",
   "/approvals": "Approvals",
   "/data": "Import and export",
   "/settings": "Settings",
@@ -196,7 +199,16 @@ const routeTree = rootRoute.addChildren([
     soon("/newsletter"),
     soon("/subscribers"),
     soon("/analytics"),
-    soon("/agents"),
+    page("/agents", () => (
+      <ComingSoon title="Agents">
+        <p className="mt-4 text-[13px]">
+          <Link to="/agents/activity" className="text-accent-ink underline">
+            Open the activity log
+          </Link>
+        </p>
+      </ComingSoon>
+    )),
+    page("/agents/activity", ActivityLog),
     soon("/approvals"),
     soon("/data"),
     settingsRoute.addChildren([
