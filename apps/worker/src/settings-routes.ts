@@ -2,10 +2,15 @@ import { type Auth, actorFromSession, createAuth } from "@altpress/auth";
 import {
   type Actor,
   CoreError,
+  DESIGN_ACCENTS,
+  DESIGN_HEADINGS,
+  DESIGN_THEMES,
   getEmailSettings,
+  getSiteDesign,
   RESEND_KEY_SECRET,
   saveEmailSettings,
   saveResendKey,
+  saveSiteDesign,
   useSecret,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
@@ -37,7 +42,20 @@ const emailChange = z
     segmentId: z.string().regex(ID_PATTERN, "Choose a segment from the list.").optional(),
   })
   .strict();
-const patchBody = z.object({ email: emailChange.optional() }).strict();
+const designChange = z
+  .object({
+    theme: z.enum(DESIGN_THEMES).optional(),
+    accent: z.enum(DESIGN_ACCENTS).optional(),
+    headings: z.enum(DESIGN_HEADINGS).optional(),
+    tagline: z.string().max(500).optional(),
+    showSignup: z.boolean().optional(),
+    showTopics: z.boolean().optional(),
+    showReadingTime: z.boolean().optional(),
+  })
+  .strict();
+const patchBody = z
+  .object({ email: emailChange.optional(), design: designChange.optional() })
+  .strict();
 const keyBody = z.object({ apiKey: z.string().trim().min(1).max(500) }).strict();
 
 function keyRing(env: Env) {
@@ -90,8 +108,9 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
   const actor = (c: AppContext) => c.get("actor");
 
   app.get("/", async (c) => {
-    const settings = await getEmailSettings(createDb(c.env.DB), keyRing(c.env), actor(c));
-    return c.json({ email: settings });
+    const db = createDb(c.env.DB);
+    const email = await getEmailSettings(db, keyRing(c.env), actor(c));
+    return c.json({ email, design: await getSiteDesign(db, actor(c)) });
   });
 
   app.patch("/", async (c) => {
@@ -99,7 +118,11 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     if (!parsed.success) return c.json(issue(parsed.error), 400);
     const db = createDb(c.env.DB);
     await saveEmailSettings(db, keyRing(c.env), actor(c), parsed.data.email ?? {});
-    return c.json({ email: await getEmailSettings(db, keyRing(c.env), actor(c)) });
+    if (parsed.data.design) await saveSiteDesign(db, actor(c), parsed.data.design);
+    return c.json({
+      email: await getEmailSettings(db, keyRing(c.env), actor(c)),
+      design: await getSiteDesign(db, actor(c)),
+    });
   });
 
   /** Tests the key with Resend, and saves it only if Resend accepts it. */

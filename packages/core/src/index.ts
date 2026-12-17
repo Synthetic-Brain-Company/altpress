@@ -22,3 +22,13 @@ export {
 } from "./permissions";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
+export {
+  DEFAULT_SITE_DESIGN,
+  DESIGN_ACCENTS,
+  DESIGN_HEADINGS,
+  DESIGN_THEMES,
+  getSiteDesign,
+  readSiteDesignForServer,
+  type SiteDesign,
+  saveSiteDesign,
+} from "./site-design";

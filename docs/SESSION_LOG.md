@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 10: Phase 1, PR 9: Site design settings (branch `feat/settings-publication`)
+
+**Date:** 2026-12-17
+**Scope:** Mridu chose "Settings: Publication and Site design". The design (`SCREENS.pdf`) has a Site design screen and no Publication screen, so only Site design was built.
+**Done:** `site.design` setting with defaults and checks in `packages/core`, a `design` group on `GET` and `PATCH /api/v1/settings`, and the Site design page with a live preview. No migration, no new package, no changeset. D-027. `docs/API.md` updated.
+**Decisions:** D-027 (Proposed).
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 115 of 115, `test:workers` 90 of 90, `test:access` 16 of 16, `test:approval` 1 of 1, `db:check`, licence check, test-integrity check. I opened both settings pages in a real browser (Chromium, API faked) and clicked through theme, accent, headings, phone preview and Save. I broke the code on purpose 3 ways (tagline length unchecked, damaged saved value not cleaned, save sends every field) and each made a test fail. My first backup for the third check overwrote a file, so I rewrote it from my earlier text and re-ran every check.
+**Not done:** Publication section (no design). Logo upload. The public site does not read the design yet. Dark theme of the new page was not looked at.
+**Status:** Complete
+
+---
+
 ## Session 09: Phase 1, PR 8: Settings and the Resend key (branch `feat/settings-resend`)
 
 **Date:** 2026-12-17

@@ -18,6 +18,7 @@ import { EmailSending } from "./pages/email-sending";
 import { EmptyPosts } from "./pages/empty-posts";
 import { Settings } from "./pages/settings";
 import { SignIn } from "./pages/sign-in";
+import { SiteDesignPage } from "./pages/site-design";
 
 export interface DashboardProps {
   /** The publication's name, for the sign-in page and the side menu. */
@@ -39,6 +40,7 @@ const TITLES = {
   "/data": "Import and export",
   "/settings": "Settings",
   "/settings/email": "Settings › Email sending",
+  "/settings/design": "Settings › Site design",
   "/help": "Help and docs",
 } as const;
 
@@ -124,11 +126,21 @@ function EmailSendingPage() {
   return <EmailSending domain={useContext(SiteContext).domain} />;
 }
 
+function SiteDesignRoute() {
+  const site = useContext(SiteContext);
+  return <SiteDesignPage siteName={site.siteName} domain={site.domain} />;
+}
+
 const settingsRoute = page("/settings", Settings);
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/",
   component: () => <Navigate to="/settings/email" replace />,
+});
+const settingsDesignRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/design",
+  component: SiteDesignRoute,
 });
 const settingsEmailRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -147,7 +159,7 @@ const routeTree = rootRoute.addChildren([
     soon("/agents"),
     soon("/approvals"),
     soon("/data"),
-    settingsRoute.addChildren([settingsIndexRoute, settingsEmailRoute]),
+    settingsRoute.addChildren([settingsIndexRoute, settingsDesignRoute, settingsEmailRoute]),
     soon("/help"),
   ]),
 ]);

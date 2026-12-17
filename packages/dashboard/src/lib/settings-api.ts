@@ -15,6 +15,16 @@ export interface EmailSettingsChange {
   segmentId?: string;
 }
 
+export interface SiteDesign {
+  theme: "paper" | "column" | "ledger";
+  accent: "indigo" | "teal" | "red" | "brown" | "ink";
+  headings: "serif" | "sans";
+  tagline: string;
+  showSignup: boolean;
+  showTopics: boolean;
+  showReadingTime: boolean;
+}
+
 export interface DomainRecord {
   purpose: string;
   type: string;
@@ -84,6 +94,14 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const settingsApi = {
+  design: async () => (await call<{ design: SiteDesign }>("")).design,
+  saveDesign: async (change: Partial<SiteDesign>) =>
+    (
+      await call<{ design: SiteDesign }>("", {
+        method: "PATCH",
+        body: JSON.stringify({ design: change }),
+      })
+    ).design,
   get: async () => (await call<{ email: EmailSettings }>("")).email,
   saveEmail: async (change: EmailSettingsChange) =>
     (
