@@ -1,0 +1,20 @@
+name: Deploy staging
+
+# OFF on purpose. Phase 0 has no Worker to deploy yet, and the staging site and the
+# Cloudflare secrets do not exist (docs/DEPLOYMENT.md). Mridu turns this on in a later
+# phase: change the trigger to `push: branches: [main]` and remove `if: false`.
+# Every deploy happens from main (CLAUDE.md > Branch strategy). Never from another branch.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to staging
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Staging deploy is not set up yet."
