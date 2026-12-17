@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 12: Phase 1, PR 11: Setup wizard (branch `feat/setup-wizard`)
+
+**Date:** 2026-12-17
+**Scope:** Mridu chose "Setup wizard".
+**Done:** `site.name` and `setup.completed` in `packages/core`, new `site` and `setup` groups on `GET` and `PATCH /api/v1/settings`, and the five-step wizard at `/admin/setup` (name, domain, Resend key, import, agents) with a first-visit redirect for the owner. No migration, no new package, no changeset. D-029. `docs/API.md` updated.
+**Decisions:** D-029 (Proposed).
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 126 of 126, `test:workers` 114 of 114, `test:access` 16 of 16, `test:approval` 1 of 1, `db:check`, licence check, migrations apply locally, `cf build`. I clicked through the wizard in Chromium with the API faked. I broke the code on purpose 3 ways (allow `completed: false`, skip the name check, remove the owner guard), and a test failed each time.
+**Not done:** Domain and import steps (shown disabled). "Add records on Cloudflare". The dark theme of the wizard was not looked at. A Playwright test for the wizard.
+**Status:** Complete
+
+---
+
 ## Session 11: Phase 1, PR 10: Agent keys (branch `feat/agent-keys`)
 
 **Date:** 2026-12-17
