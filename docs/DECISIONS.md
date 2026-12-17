@@ -149,3 +149,12 @@ Entry format:
 **Decision:** `packages/crypto` takes a key ring (version number to 32-byte key) and encrypts with the highest version. A stored value is `{ keyVersion, iv, ciphertext }`, with the IV and ciphertext in base64url. The additional data is a JSON list of table, column and row ID. A value shorter than 8 characters shows no last four. Rotation: add a new version, run `reencryptSecret` over every value, then remove the old key. Only Web Crypto is used, so there is no new dependency.
 **Why:** The version is stored with each row, so a rotation can happen with the site running. A JSON list stops two different table, column and row combinations from producing the same bytes.
 **Source:** Phase 1, PR 1. Rules in `docs/SECURITY.md` and `CLAUDE.md` > Hard rules 3.
+
+## D-020: First database tables
+
+**Status:** Proposed
+**Decision:** `packages/db` holds the first six tables: `user`, `session`, `account`, `verification` (Better Auth names, kept singular), `settings` and `activity_entries`. The `user` table has a `role` column (owner, editor, author, reader) with a CHECK rule. Settings are one row per key, with a JSON text value. Times are whole milliseconds. No table has an IP address or user agent column, and a test fails if one is added. The passkey table is left out until the auth PR, so it matches what Better Auth needs. IDs come from `generateId` with the prefixes in `CLAUDE.md`. `db:check` fails when the schema and the migrations differ. The tests apply the real migration files inside workerd.
+**Why:** A site needs sign-in, settings and an activity log before anything else. Leaving out IP columns follows `CLAUDE.md` > Hard rules 4. A key and value settings table is easy to add to without a migration.
+**Note:** `account` has columns for OAuth tokens (access, refresh, ID). They are plain text for now. Better Auth fills them only when an owner turns on Google or GitHub sign-in. They must be reviewed in the auth PR (encrypt them with `packages/crypto`, or do not store them).
+**Source:** Phase 1, PR 2. Rules in `docs/ARCHITECTURE.md` and `CLAUDE.md`.
+

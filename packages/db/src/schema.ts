@@ -1,0 +1,144 @@
+import { generateId } from "@altpress/ids";
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// Times are stored as milliseconds since 1970 and read back as Date objects.
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date());
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date());
+
+// ---------------------------------------------------------------------------
+// Sign-in tables. They keep Better Auth's singular names (CLAUDE.md > Conventions).
+// There is no IP address or device column on purpose (CLAUDE.md > Hard rules 4).
+// ---------------------------------------------------------------------------
+
+export const USER_ROLES = ["owner", "editor", "author", "reader"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+/** A staff member or a reader. */
+export const user = sqliteTable(
+  "user",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("usr")),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+    image: text("image"),
+    role: text("role", { enum: USER_ROLES }).notNull().default("reader"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("user_role_check", sql`${table.role} in ('owner', 'editor', 'author', 'reader')`),
+  ],
+);
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("ses")),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("session_user_id_idx").on(table.userId)],
+);
+
+/** A way a user signs in: a sign-in provider link such as Google. */
+export const account = sqliteTable(
+  "account",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("acc")),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("account_user_id_idx").on(table.userId)],
+);
+
+/** A magic link waiting to be used. Expires after 15 minutes and works once. */
+export const verification = sqliteTable(
+  "verification",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("ver")),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+// ---------------------------------------------------------------------------
+// Our own tables. Plural, snake_case.
+// ---------------------------------------------------------------------------
+
+/** Site settings, one row per setting. The value is JSON text. Zod checks it in packages/core. */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+export const ACTOR_TYPES = ["user", "agent_key", "system"] as const;
+export type ActorType = (typeof ACTOR_TYPES)[number];
+
+/**
+ * Who did what. Every action by a person, an agent or a key is written here.
+ * Never put an email, a link, a token, a key or an IP address in `details`.
+ */
+export const activityEntries = sqliteTable(
+  "activity_entries",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("act")),
+    at: integer("at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    actorType: text("actor_type", { enum: ACTOR_TYPES }).notNull(),
+    /** A user ID or an agent key ID. Empty for the system. */
+    actorId: text("actor_id"),
+    /** A stable dotted name such as "post.created". */
+    action: text("action").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    details: text("details").notNull().default("{}"),
+  },
+  (table) => [
+    check("activity_actor_type_check", sql`${table.actorType} in ('user', 'agent_key', 'system')`),
+    // The list screen reads newest first, a page at a time. `id` breaks ties for cursor paging.
+    index("activity_entries_at_idx").on(table.at, table.id),
+    index("activity_entries_actor_idx").on(table.actorId, table.at),
+  ],
+);

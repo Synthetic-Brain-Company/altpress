@@ -19,10 +19,10 @@
     "test:import": "vitest run -c vitest.workers.config.ts tests/import --passWithNoTests",
     "test:e2e": "playwright test --pass-with-no-tests",
     "size": "node scripts/not-yet.mjs \"pnpm size\" \"Phase 2, when the first bundles exist\"",
-    "db:generate": "node scripts/not-yet.mjs \"pnpm db:generate\" \"Phase 1\"",
-    "db:migrate:local": "node scripts/not-yet.mjs \"pnpm db:migrate:local\" \"Phase 1\"",
-    "db:seed": "node scripts/not-yet.mjs \"pnpm db:seed\" \"Phase 1\"",
-    "db:check": "node scripts/not-yet.mjs \"pnpm db:check\" \"Phase 1\"",
+    "db:generate": "pnpm --filter @altpress/db db:generate",
+    "db:migrate:local": "pnpm --filter @altpress/db db:migrate:local",
+    "db:seed": "pnpm --filter @altpress/db db:seed",
+    "db:check": "pnpm --filter @altpress/db db:check",
     "changeset": "changeset"
   },
   "devDependencies": {

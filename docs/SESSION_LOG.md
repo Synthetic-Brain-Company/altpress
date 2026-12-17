@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 03: Phase 1, PR 2: db package (branch `feat/db-package`)
+
+**Date:** 2026-12-17
+**Scope:** Build `packages/db`: the first tables, migrations, seed data and the db scripts.
+**Done:** Drizzle schema for `user`, `session`, `account`, `verification`, `settings` and `activity_entries`. First migration `0000_melted_violations.sql` (only CREATE statements, so it is additive). `createDb`, `seed/seed.sql` (made-up people only), `wrangler.jsonc` for local use only. Scripts `db:generate`, `db:check`, `db:migrate:local` and `db:seed`, also at the root. 12 tests in `apps/worker/test/db.test.ts` that run the real migration in workerd. New dependency `drizzle-orm` (Apache-2.0), approved by Mridu. D-020.
+**Decisions:** D-020 (Proposed). No IP or user agent columns. Passkey table waits for the auth PR.
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 48 of 48, `test:workers` 16 of 16, licence check passes, `db:check` passes. `db:migrate:local` and `db:seed` ran on a fresh local database. I broke things on purpose: a bad migration with an `ip_address` column fails the no-IP test, and a new column in the schema makes `db:check` fail. Found that drizzle-kit exits with 0 even when it crashes, so `db:check` passes only when drizzle-kit says "No schema changes". Not run: CI on GitHub.
+**Not done:** PRs 3 to 6. The OAuth token columns in `account` are plain text and need review in the auth PR. Still open: approve `@vitest/coverage-v8` for the crypto 90% rule, and the additive-migration CI check (needs a workflow change).
+**Status:** Complete
+
+---
+
 ## Session 02: Phase 1, PR 1: crypto package (branch `feat/crypto-package`)
 
 **Date:** 2026-12-17

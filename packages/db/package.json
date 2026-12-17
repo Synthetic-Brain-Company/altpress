@@ -8,6 +8,14 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "node scripts/check.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to ../../.wrangler/state",
+    "db:seed": "wrangler d1 execute DB --local --config wrangler.jsonc --persist-to ../../.wrangler/state --file seed/seed.sql"
+  },
+  "dependencies": {
+    "@altpress/ids": "workspace:*",
+    "drizzle-orm": "^0.45.4"
   }
 }
