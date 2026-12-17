@@ -1,0 +1,92 @@
+import { CoreError, createDraft, listPosts, type PostSummary } from "@altpress/core";
+import { createDb } from "@altpress/db";
+import { Hono } from "hono";
+import { z } from "zod";
+import { type OwnerEnvironment, staffGuard } from "./owner-guard";
+
+function error(code: string, message: string, field: string | null = null) {
+  return { error: { code, message, field } };
+}
+
+const createBody = z
+  .object({
+    title: z.string().max(500),
+    subtitle: z.string().max(1000).optional(),
+    // The text is a Tiptap document. packages/core checks its shape and size.
+    content: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+
+const listQuery = z.object({
+  status: z.string().max(20).optional(),
+  q: z.string().max(500).optional(),
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+/** The shape the API sends. Times are ISO 8601 in UTC. The text is not in a list. */
+function present(post: PostSummary) {
+  return {
+    id: post.id,
+    kind: post.kind,
+    title: post.title,
+    subtitle: post.subtitle,
+    slug: post.slug,
+    status: post.status,
+    delivery: post.delivery,
+    createdBy: post.createdBy,
+    scheduledAt: post.scheduledAt?.toISOString() ?? null,
+    publishedAt: post.publishedAt?.toISOString() ?? null,
+    createdAt: post.createdAt.toISOString(),
+    updatedAt: post.updatedAt.toISOString(),
+  };
+}
+
+function refuse(issue: z.core.$ZodIssue | undefined) {
+  return error(
+    "invalid_input",
+    issue?.message ?? "Check the values and try again.",
+    issue?.path.join(".") || null,
+  );
+}
+
+/** Post routes at /api/v1/posts. Staff with a session only for now. Agent keys come with the key door. */
+export function postsRoutes() {
+  const app = new Hono<OwnerEnvironment>();
+  app.use("*", staffGuard());
+
+  app.get("/", async (c) => {
+    const parsed = listQuery.safeParse(c.req.query());
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const { q, ...rest } = parsed.data;
+    const { items, nextCursor, counts } = await listPosts(createDb(c.env.DB), c.get("actor"), {
+      ...rest,
+      search: q,
+    });
+    return c.json({ data: items.map(present), nextCursor, counts });
+  });
+
+  /** Makes a draft, never a live post. `Idempotency-Key` makes a retry safe: 200 with the first draft. */
+  app.post("/", async (c) => {
+    const parsed = createBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const { post, created } = await createDraft(createDb(c.env.DB), c.get("actor"), {
+      ...parsed.data,
+      idempotencyKey: c.req.header("idempotency-key") ?? undefined,
+    });
+    return c.json(present(post), created ? 201 : 200);
+  });
+
+  app.onError((caught, c) => {
+    if (caught instanceof CoreError) {
+      const status = ({ invalid_input: 400, not_allowed: 403, not_found: 404 } as const)[
+        caught.code
+      ];
+      return c.json(error(caught.code, caught.message, caught.field), status);
+    }
+    console.error("Unhandled error:", caught.name);
+    return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);
+  });
+
+  return app;
+}

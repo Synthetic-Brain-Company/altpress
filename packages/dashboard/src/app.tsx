@@ -17,7 +17,7 @@ import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/them
 import { AgentKeys } from "./pages/agent-keys";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
-import { EmptyPosts } from "./pages/empty-posts";
+import { Posts } from "./pages/posts";
 import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
 import { SignIn } from "./pages/sign-in";
@@ -192,7 +192,7 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   frameRoute.addChildren([
     soon("/"),
-    page("/posts", EmptyPosts),
+    page("/posts", Posts),
     soon("/newsletter"),
     soon("/subscribers"),
     soon("/analytics"),

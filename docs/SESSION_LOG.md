@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 13: Phase 1, PR 12: Posts table and Posts list (branch `feat/posts-table`)
+
+**Date:** 2026-12-17
+**Scope:** Mridu chose "Posts table + empty-state list".
+**Done:** `posts` table (migration 0006, additive), `createDraft` and `listPosts` in `packages/core` (with a new `posts.read` action), `GET` and `POST /api/v1/posts` with a new `staffGuard`, `Idempotency-Key` on draft creation, and the Posts page (tabs with counts, search, table, paging, empty state). No new package, no changeset. D-030. `docs/API.md` updated.
+**Decisions:** D-030 (Proposed).
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 133, `test:workers` 136, `test:access` 16, `test:approval` 1, `db:check`, licence check, migration 0006 applies locally, `cf build`. I opened the page in Chromium with the API faked (light and dark) and clicked tabs, search and paging. I broke the code on purpose 5 ways (author sees all posts, deleted posts shown, no idempotency lookup, reader allowed, search wildcards not escaped). Two of them first passed because a second safety net hid the break (the unique index, and the check in core), so I removed both layers and the tests then failed as they should.
+**Not done:** The editor, so nothing in the UI makes a post yet. `GET /posts/{id}`, edit, publish, unpublish and delete. Tags, views and attention. Text search. Agent keys on the posts routes. Rows for the posts routes in `tests/access/matrix.ts` (protected file; needs Mridu to name the change). A Playwright test for the page.
+**Status:** Complete
+
+---
+
 ## Session 12: Phase 1, PR 11: Setup wizard (branch `feat/setup-wizard`)
 
 **Date:** 2026-12-17

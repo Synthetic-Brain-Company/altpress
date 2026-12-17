@@ -109,15 +109,17 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 
 | Method and path | Does | Needs |
 |---|---|---|
-| `GET /posts` | List posts and pages, filtered by status, tag, author | Staff, or `posts:read` |
+| `GET /posts` | List posts and pages, filtered by status, tag, author. Built so far: `status` (`draft`, `scheduled` or `published`) and `q` (a search in titles and subtitles). Tag and author filters come with tags | Staff, or `posts:read` |
 | `GET /posts/{id}` | One post, as Tiptap JSON plus rendered HTML | Staff, or `posts:read` |
-| `POST /posts` | Create a draft | Staff, or `drafts:write` |
+| `POST /posts` | Create a draft. Body `{ title, subtitle?, content? }`, where `content` is a Tiptap document. Always a draft that goes nowhere. Accepts `Idempotency-Key` | Staff, or `drafts:write` |
 | `PATCH /posts/{id}` | Edit a draft | Staff, or `drafts:write` (drafts only) |
 | `POST /posts/{id}/publish` | Publish now or at a time | Owner, Editor, or Author if allowed. With `publish:request`: makes an approval request |
 | `POST /posts/{id}/unpublish` | Take a live post down | Owner or Editor |
 | `DELETE /posts/{id}` | Delete (moves to trash for 30 days) | Owner or Editor |
 | `GET /tags`, `POST /tags` | List and create tags | Staff, or `posts:read` / `drafts:write` |
 | `POST /media` | Upload a file to R2 | Staff, or `media:write` |
+
+`GET /posts` answers `{ "data": [{ id, kind, title, subtitle, slug, status, delivery, createdBy, scheduledAt, publishedAt, createdAt, updatedAt }], "nextCursor", "counts": { all, draft, scheduled, published } }`, newest edit first. `delivery` is `none`, `web`, `email` or `both`. `createdBy` is `person` or `agent`. The text is not in a list. `counts` do not change with `status` or `q`. An author sees only their own posts, and deleted posts are never listed. `POST /posts` answers `201` with the same fields. The same `Idempotency-Key` from the same person gives `200` with the first draft. Built so far: these two routes, for a signed-in person only. An agent key gets `401` until the key door is built.
 
 ### Newsletter
 

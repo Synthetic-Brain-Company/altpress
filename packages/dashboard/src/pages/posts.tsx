@@ -1,0 +1,224 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Bot, CalendarClock, Check, Pencil, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  dateLabel,
+  deliveryLabel,
+  PAGE_SIZE,
+  type PostItem,
+  type PostTab,
+  postsApi,
+  rangeLabel,
+  statusView,
+  TABS,
+} from "../lib/posts";
+import { ApiProblem } from "../lib/settings-api";
+import { EmptyPosts } from "./empty-posts";
+
+const PAGE_BUTTON =
+  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
+
+const TONES = {
+  draft: { icon: Pencil, style: "border-subtle bg-element text-ink" },
+  agent: { icon: Bot, style: "border-transparent bg-agent-solid text-on-agent" },
+  scheduled: { icon: CalendarClock, style: "border-subtle bg-selected text-accent-ink" },
+  published: { icon: Check, style: "border-success-border bg-success-tint text-success-ink" },
+} as const;
+
+/** Every status has an icon and a word, never colour alone. */
+function StatusChip({ post }: { post: PostItem }) {
+  const view = statusView(post);
+  const { icon: Icon, style } = TONES[view.tone];
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${style}`}
+    >
+      <Icon size={11} aria-hidden />
+      {view.label}
+    </span>
+  );
+}
+
+function problemText(error: unknown): string {
+  return error instanceof ApiProblem
+    ? error.message
+    : "Something went wrong. Reload the page and try again.";
+}
+
+/** The Posts page: tabs for each status, a search box, and the table a page at a time. */
+export function Posts() {
+  const [tab, setTab] = useState<PostTab>("all");
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+  // Cursors of the pages already seen. The last one is the page on screen.
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(typed), 250);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  const cursor = cursors[cursors.length - 1] ?? null;
+  const posts = useQuery({
+    queryKey: ["posts", tab, search, cursor],
+    queryFn: () => postsApi.list({ tab, search, cursor }),
+    placeholderData: keepPreviousData,
+  });
+
+  function choose(next: PostTab) {
+    setTab(next);
+    setCursors([null]);
+  }
+
+  function find(value: string) {
+    setTyped(value);
+    setCursors([null]);
+  }
+
+  if (posts.isError && !posts.data) {
+    return (
+      <div className="px-8 py-6">
+        <h1 className={HEADING}>Posts</h1>
+        <p role="alert" className="mt-6 text-[13px] text-danger-ink">
+          {problemText(posts.error)}{" "}
+          <button type="button" onClick={() => posts.refetch()} className="underline">
+            Try again
+          </button>
+        </p>
+      </div>
+    );
+  }
+  if (posts.isPending) {
+    return (
+      <div className="px-8 py-6">
+        <h1 className={HEADING}>Posts</h1>
+        <p className="mt-6 text-[13px] text-muted">Loading posts…</p>
+      </div>
+    );
+  }
+
+  const { data: items, counts, nextCursor } = posts.data;
+  // A new writer sees the friendly start, not an empty table.
+  if (counts.all === 0) return <EmptyPosts />;
+
+  const start = (cursors.length - 1) * PAGE_SIZE;
+  const filtered = search.trim() !== "";
+
+  return (
+    <div className="px-8 py-6">
+      <h1 className={HEADING}>Posts</h1>
+
+      <nav
+        aria-label="Filter by status"
+        className="mt-4 flex gap-4 border-b border-subtle text-[13px]"
+      >
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => choose(item.id)}
+            aria-current={tab === item.id ? "page" : undefined}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 pb-2 ${
+              tab === item.id
+                ? "border-accent font-medium text-ink"
+                : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {item.label}
+            <span className="rounded bg-element px-1.5 text-xs text-ink">{counts[item.id]}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="relative mt-4 max-w-xs">
+        <Search size={14} aria-hidden className="absolute top-2.5 left-2.5 text-muted" />
+        <input
+          type="search"
+          aria-label="Search titles"
+          placeholder="Search titles"
+          value={typed}
+          onChange={(event) => find(event.target.value)}
+          className="h-9 w-full rounded-md border border-control bg-raised pr-2 pl-8 text-base text-ink placeholder:text-placeholder md:text-[13px]"
+        />
+      </div>
+
+      {posts.isError ? (
+        <p role="alert" className="mt-3 text-xs text-danger-ink">
+          {problemText(posts.error)}
+        </p>
+      ) : null}
+
+      {items.length === 0 ? (
+        <p className="mt-10 text-center text-[13px] text-muted">
+          {filtered ? "No posts match your search." : "No posts in this tab yet."}
+          {filtered ? (
+            <>
+              {" "}
+              <button type="button" onClick={() => find("")} className="text-accent-ink underline">
+                Clear the search
+              </button>
+            </>
+          ) : null}
+        </p>
+      ) : (
+        <table className="mt-3 w-full table-fixed text-left text-[13px]">
+          <thead>
+            <tr className="border-b border-subtle text-xs text-muted">
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Title
+              </th>
+              <th scope="col" className="w-32 py-2 pr-3 font-medium">
+                Status
+              </th>
+              <th scope="col" className="w-44 py-2 pr-3 font-medium">
+                Date
+              </th>
+              <th scope="col" className="w-32 py-2 font-medium">
+                Goes to
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((post) => (
+              <tr key={post.id} className="border-b border-subtle hover:bg-hover">
+                <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
+                  {post.title}
+                </td>
+                <td className="py-2.5 pr-3">
+                  <StatusChip post={post} />
+                </td>
+                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateLabel(post)}</td>
+                <td className="py-2.5 whitespace-nowrap text-muted">
+                  {deliveryLabel(post.delivery)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <div className="mt-3 flex items-center justify-between text-xs text-muted">
+        <p>{rangeLabel(start, items.length, filtered ? null : counts[tab])}</p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className={PAGE_BUTTON}
+            disabled={cursors.length === 1}
+            onClick={() => setCursors((list) => list.slice(0, -1))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className={PAGE_BUTTON}
+            disabled={!nextCursor}
+            onClick={() => nextCursor && setCursors((list) => [...list, nextCursor])}
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
