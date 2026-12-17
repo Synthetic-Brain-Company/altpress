@@ -240,3 +240,17 @@ Entry format:
 **Note:** The Resend answers are read from Resend's public documentation and tested with a fake. They were not run against a real Resend account, so the first real run may need small fixes (for example the exact error name for a send-only key). `vitest.workers.config.ts` has no Durable Object binding, so the gate's logic is tested apart from its class. The design has an amber "Needs setup" pill, but there is no amber colour token yet, so it uses a neutral pill with a warning icon and the words. The screen was checked by typecheck, lint and unit tests, and not yet in a browser.
 **Source:** Phase 1, PR 8.
 
+## D-027: Site design settings
+
+**Status:** Proposed
+**Decision:**
+- **Screen.** Settings > Site design, as in `SCREENS.pdf` (page 38): theme (Paper, Column, Ledger), accent colour (5), headings (Serif or Sans), tagline, logo, three "show on home page" boxes, and a live preview with a Desktop and Phone switch. The preview is always light, like the email preview, and uses made-up posts.
+- **Where it is stored.** One setting, `site.design`, holding all the fields as JSON, so a change is all or nothing. A missing or damaged value falls back to the defaults, so a bad row never breaks a page. The public site will read it with `readSiteDesignForServer` (no signed-in person needed).
+- **API.** `GET` and `PATCH /api/v1/settings` gain a `design` group (additive, in `docs/API.md`). `PATCH` takes only the fields that changed. The activity entry names `site.design` and never the values. Owner only.
+- **Not built.** Logo upload waits for images (Phase 2), so the field is shown disabled. The Publication section has no screen in the design, so it stays "not built". The public site does not read these settings yet, because there is no reader site yet. The three themes differ only a little in the preview (Column is narrow, Ledger has rules and coloured titles). Real themes come with `theme-default`.
+- **Save button.** The design shows Save changes in the top bar. It is placed at the end of the controls instead, as on the Email sending screen, so the top bar stays one shared component.
+- **Serif headings.** `DESIGN.md` says no serif in the app. The serif here is only inside the public-site preview, which shows what readers will see.
+**Why:** It is the next screen in the Settings menu, and it needs no new package.
+**Note:** The accent colours are made-up and the indigo may not match the marketing indigo (an open decision). The screen was checked in a real browser with the API faked, light theme only.
+**Source:** Phase 1, PR 9.
+

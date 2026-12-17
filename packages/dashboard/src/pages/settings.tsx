@@ -21,9 +21,9 @@ export function Settings() {
         <ul>
           {SECTIONS.map((name) => (
             <li key={name}>
-              {name === "Email sending" ? (
+              {name === "Email sending" || name === "Site design" ? (
                 <Link
-                  to="/settings/email"
+                  to={name === "Email sending" ? "/settings/email" : "/settings/design"}
                   className="flex h-8 items-center rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
                 >
                   {name}

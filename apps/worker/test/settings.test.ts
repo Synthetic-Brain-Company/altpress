@@ -330,3 +330,84 @@ describe("sending with the saved key", () => {
     ]);
   });
 });
+
+describe("site design", () => {
+  const read = async () =>
+    ((await (await request("", ownerCookie)).json()) as { design: Record<string, unknown> }).design;
+
+  it("starts with the defaults", async () => {
+    expect(await read()).toEqual({
+      theme: "paper",
+      accent: "indigo",
+      headings: "serif",
+      tagline: "",
+      showSignup: true,
+      showTopics: true,
+      showReadingTime: false,
+    });
+  });
+
+  it("saves the fields that were sent and keeps the rest", async () => {
+    await request("", ownerCookie, "PATCH", {
+      design: { theme: "ledger", accent: "teal", tagline: "  Notes on money and cities  " },
+    });
+    await request("", ownerCookie, "PATCH", {
+      design: { headings: "sans", showReadingTime: true },
+    });
+    expect(await read()).toEqual({
+      theme: "ledger",
+      accent: "teal",
+      headings: "sans",
+      tagline: "Notes on money and cities",
+      showSignup: true,
+      showTopics: true,
+      showReadingTime: true,
+    });
+  });
+
+  it("writes an activity entry that names the setting and not the value", async () => {
+    await request("", ownerCookie, "PATCH", { design: { tagline: "A very particular tagline" } });
+    const activity = JSON.stringify(await db().select().from(activityEntries));
+    expect(activity).toContain("site.design");
+    expect(activity).not.toContain("A very particular tagline");
+  });
+
+  it("refuses bad values and saves nothing", async () => {
+    const cases: [unknown, string][] = [
+      [{ design: { theme: "neon" } }, "design.theme"],
+      [{ design: { accent: "#ff0000" } }, "design.accent"],
+      [{ design: { headings: "mono" } }, "design.headings"],
+      [{ design: { showSignup: "yes" } }, "design.showSignup"],
+      [{ design: { tagline: "x".repeat(141) } }, "tagline"],
+      [{ design: { tagline: "two\nlines" } }, "tagline"],
+      [{ design: { surprise: 1 } }, ""],
+    ];
+    for (const [body, field] of cases) {
+      const response = await request("", ownerCookie, "PATCH", body);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      const answer = (await response.json()) as { error: { field: string | null } };
+      if (field) expect(answer.error.field).toBe(field);
+    }
+    expect((await read()).theme).toBe("paper");
+  });
+
+  it("falls back to the defaults when a saved value is damaged", async () => {
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .bind(
+        "site.design",
+        JSON.stringify({ theme: "gone", tagline: 5, showSignup: "no" }),
+        Date.now(),
+      )
+      .run();
+    expect((await read()).theme).toBe("paper");
+    expect((await read()).tagline).toBe("");
+    expect((await read()).showSignup).toBe(true);
+  });
+
+  it("is closed to an editor", async () => {
+    const editor = await signIn("editor@example.com", "editor");
+    const response = await request("", editor, "PATCH", { design: { theme: "column" } });
+    expect(response.status).toBe(403);
+    expect((await read()).theme).toBe("paper");
+  });
+});
