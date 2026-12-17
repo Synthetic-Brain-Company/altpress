@@ -12,6 +12,7 @@
     "dev": "node ../../scripts/not-yet.mjs \"pnpm --filter @altpress/worker dev\" \"Phase 1\""
   },
   "dependencies": {
+    "@altpress/core": "workspace:*",
     "@altpress/db": "workspace:*"
   }
 }

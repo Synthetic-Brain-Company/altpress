@@ -50,6 +50,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@altpress/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@altpress/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -62,7 +65,11 @@ importers:
 
   packages/auth: {}
 
-  packages/core: {}
+  packages/core:
+    dependencies:
+      '@altpress/db':
+        specifier: workspace:*
+        version: link:../db
 
   packages/create-altpress: {}
 

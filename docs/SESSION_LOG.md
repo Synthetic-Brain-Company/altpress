@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 04: Phase 1, PR 3: core package (branch `feat/core-package`)
+
+**Date:** 2026-12-17
+**Scope:** Build the first part of `packages/core`: roles and key scopes, permission checks, the activity log and settings.
+**Done:** `decide` and `assertAllowed` (owner, editor, author, reader, agent key scopes, system), `CoreError`, `recordActivity`, `activityInsert`, `listActivity` (newest first, cursor paging, page size 50, at most 100), `getSetting` and `setSetting` (owner only, setting and log entry saved in one batch). `@altpress/db` is a dependency of core, and core of the worker (workspace links only, no new outside package). D-021. No migration, no API or MCP change, no changeset.
+**Decisions:** D-021 (Proposed).
+**Checked:** typecheck 20 of 20, `test:access` 16 of 16 (the new `tests/access/permissions.test.ts` adds a new file, it changes no existing test), `test:workers` 30 of 30 (14 new in `apps/worker/test/core.test.ts`, run in workerd with the real migration). I broke the code five ways on purpose: editor may manage settings, author publish ignoring the owner setting, key publish without approval, setting saved apart from its log entry, cursor without the ID tie-break. Each one made a test fail.
+**Not done:** The approval gate, posts and the other service functions. Better Auth is not wired to `Actor` yet (PR 4). Settings are owner only for reading too, so the reader site needs its own copy later (the KV snapshot). Open questions: `@vitest/coverage-v8` for the crypto 90% rule, and the Resend adapter in PR 4.
+**Status:** Complete
+
+---
+
 ## Session 03: Phase 1, PR 2: db package (branch `feat/db-package`)
 
 **Date:** 2026-12-17
