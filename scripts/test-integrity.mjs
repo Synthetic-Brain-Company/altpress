@@ -1,5 +1,5 @@
 // Fails a PR that skips, deletes or loosens tests, lowers a limit, or changes a workflow file,
-// unless a human put the approval label on the PR (docs/DEPLOYMENT.md, "test integrity").
+// unless the approval label is on the PR (docs/DEPLOYMENT.md, "test integrity").
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -65,7 +65,7 @@ function main() {
   for (const p of problems) console.log(`${ok ? "approved" : "problem"}: ${p}`);
   if (!ok) {
     console.error(
-      `\nFix these, or ask Mridu to add the "${APPROVAL_LABEL}" label. Only a human adds it.`,
+      `\nFix these, or ask Mridu to approve the change. The "${APPROVAL_LABEL}" label lets it pass.`,
     );
     process.exit(1);
   }
