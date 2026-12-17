@@ -12,6 +12,11 @@ const LIMIT_CONFIG =
   /(^|\/)(\.size-limit\.json|biome\.jsonc?|(vitest|playwright)(\.[a-z]+)?\.config\.[cm]?[jt]s)$/;
 const WORKFLOW = /^\.github\/workflows\//;
 
+/** Blanks out quoted text, so a skip call written inside a string is not counted. */
+function withoutStrings(line) {
+  return line.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
+}
+
 /** Reads `git diff -U0` text into one entry per file. */
 export function parseDiff(text) {
   const files = [];
@@ -35,7 +40,7 @@ export function findProblems(files, labels) {
   for (const file of files) {
     const isTest = TEST_FILE.test(file.path);
     if (isTest && file.deleted) problems.push(`${file.path}: test file deleted`);
-    if (isTest && file.added.some((l) => SKIP.test(l)))
+    if (isTest && file.added.some((l) => SKIP.test(withoutStrings(l))))
       problems.push(`${file.path}: test skipped, focused or marked todo`);
     if (STRICT_TESTS.test(file.path) && !file.deleted && file.removed.length > 0) {
       problems.push(`${file.path}: lines removed from an access, approval or privacy test`);

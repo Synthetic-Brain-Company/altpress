@@ -54,6 +54,11 @@ describe("test integrity check", () => {
     }
   });
 
+  it("ignores skip text that is only inside a string", () => {
+    const line = "for (const l of ['it.skip(\"x\", () => {});']) {}";
+    expect(run(edit("scripts/example.test.mjs", [], [line])).problems).toEqual([]);
+  });
+
   it("fails when a test file is deleted", () => {
     const result = run(remove("tests/access/matrix.test.ts", ["x"]));
     expect(result.ok).toBe(false);
