@@ -135,3 +135,10 @@ Entry format:
 **Decision:** The Workers test pool comes from `@cloudflare/vitest-plugin`. Cloudflare renamed `@cloudflare/vitest-pool-workers` to this package and stopped updating the old one. Same job, same licence (MIT), and it works with Vitest 4 and 5.
 **Why:** A deprecated package would get no more fixes.
 **Source:** Phase 0 setup session.
+
+## D-018: Who adds the approval labels
+
+**Status:** Confirmed by Mridu, 17 Dec 2026
+**Decision:** Only Mridu adds the `destructive-migration` label. An agent never adds it. An agent may add `approved-test-change` to a PR, but only for a change Mridu named in that session. Mridu still merges every PR.
+**Why:** `approved-test-change` lets a PR change tests, limits or workflow files, so it must follow a named, approved change. `destructive-migration` guards against losing a writer's data on a site we can't reach, so it stays with Mridu.
+**Source:** Mridu's messages, 17 Dec 2026. Rule text in `CLAUDE.md` > Hard rules 5 and `docs/DEPLOYMENT.md`.
