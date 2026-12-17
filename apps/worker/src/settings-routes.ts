@@ -1,6 +1,4 @@
-import { type Auth, actorFromSession, createAuth } from "@altpress/auth";
 import {
-  type Actor,
   CoreError,
   DESIGN_ACCENTS,
   DESIGN_HEADINGS,
@@ -18,10 +16,10 @@ import { createDb } from "@altpress/db";
 import { createResendAdmin, EmailError, type ResendAdmin } from "@altpress/email";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
-import { emailFor } from "./email";
+import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
 import { gateFetch } from "./resend-gate";
 
-type Environment = { Bindings: Env; Variables: { actor: Actor } };
+type Environment = OwnerEnvironment;
 type AppContext = Context<Environment>;
 
 export interface SettingsRouteOptions {
@@ -72,38 +70,12 @@ function issue(parsed: z.ZodError) {
 export function settingsRoutes(options: SettingsRouteOptions = {}) {
   const app = new Hono<Environment>();
 
-  async function actorOf(c: AppContext): Promise<Actor | null> {
-    if (!c.env.SITE_URL || !c.env.BETTER_AUTH_SECRET || !c.env.MASTER_KEY) return null;
-    const auth: Auth = createAuth({
-      db: createDb(c.env.DB),
-      email: emailFor(c.env),
-      secret: c.env.BETTER_AUTH_SECRET,
-      baseURL: c.env.SITE_URL,
-    });
-    const current = await auth.api.getSession({ headers: c.req.raw.headers });
-    return actorFromSession(current);
-  }
-
   function resendFetch(c: AppContext): typeof fetch {
     if (options.resendFetch) return options.resendFetch(c);
     return gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
   }
 
-  /** Every route starts here: a signed-in person, and a JSON body on writes. */
-  app.use("*", async (c, next) => {
-    const actor = await actorOf(c);
-    if (!actor) {
-      return c.json(error("not_signed_in", "Sign in to use settings."), 401);
-    }
-    if (actor.type !== "user" || actor.role !== "owner") {
-      return c.json(error("not_allowed", "Only the owner can change settings."), 403);
-    }
-    if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json")) {
-      return c.json(error("invalid_input", "Send the body as JSON."), 400);
-    }
-    c.set("actor", actor);
-    await next();
-  });
+  app.use("*", ownerGuard());
 
   const actor = (c: AppContext) => c.get("actor");
 

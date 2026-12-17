@@ -13,6 +13,7 @@ import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 import { authClient } from "./lib/auth-client";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
+import { AgentKeys } from "./pages/agent-keys";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
 import { EmptyPosts } from "./pages/empty-posts";
@@ -41,6 +42,7 @@ const TITLES = {
   "/settings": "Settings",
   "/settings/email": "Settings › Email sending",
   "/settings/design": "Settings › Site design",
+  "/settings/keys": "Settings › Agent keys and API",
   "/help": "Help and docs",
 } as const;
 
@@ -131,11 +133,21 @@ function SiteDesignRoute() {
   return <SiteDesignPage siteName={site.siteName} domain={site.domain} />;
 }
 
+function AgentKeysRoute() {
+  const site = useContext(SiteContext);
+  return <AgentKeys siteName={site.siteName} domain={site.domain} />;
+}
+
 const settingsRoute = page("/settings", Settings);
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/",
   component: () => <Navigate to="/settings/email" replace />,
+});
+const settingsKeysRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/keys",
+  component: AgentKeysRoute,
 });
 const settingsDesignRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -159,7 +171,12 @@ const routeTree = rootRoute.addChildren([
     soon("/agents"),
     soon("/approvals"),
     soon("/data"),
-    settingsRoute.addChildren([settingsIndexRoute, settingsDesignRoute, settingsEmailRoute]),
+    settingsRoute.addChildren([
+      settingsIndexRoute,
+      settingsDesignRoute,
+      settingsEmailRoute,
+      settingsKeysRoute,
+    ]),
     soon("/help"),
   ]),
 ]);

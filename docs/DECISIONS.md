@@ -254,3 +254,18 @@ Entry format:
 **Note:** The accent colours are made-up and the indigo may not match the marketing indigo (an open decision). The screen was checked in a real browser with the API faked, light theme only.
 **Source:** Phase 1, PR 9.
 
+## D-028: Agent keys
+
+**Status:** Proposed
+**Decision:**
+- **Secret.** `ap_` plus 40 random letters and digits (about 238 bits), made with Web Crypto. It is shown once, in the answer to `POST /keys`. Only its SHA-256 hash is stored, with its last 4 characters for the dashboard. (`generateId` needs a 3-letter prefix, so keys use their own generator.)
+- **Table.** `agent_keys` (migration 0005, additive, ID prefix `key_`): name, hash (unique), last four, scopes (JSON list), end date, last used, revoked at, who made it. A revoked key stays as a row so the activity log still points at it.
+- **Service layer.** `createAgentKey`, `listAgentKeys`, `revokeAgentKey` and `authenticateAgentKey` in `packages/core`. Making, listing and revoking need `keys.manage` (owner only), and a key or the system can never make a key. Every one writes an activity entry that holds the name and scopes and never the secret. `authenticateAgentKey` turns `Authorization: Bearer ap_…` into an actor with the key's scopes. An unknown, malformed, revoked or ended key all give the same answer (none). It writes "last used" at most once a minute per key.
+- **Scopes.** The nine in `docs/API.md`. The design (`SCREENS.pdf`, page 37) shows a few different names (for example "Add subscribers", which is not in the docs). The docs win. "Delete anything: always needs approval" is shown as a note, because no scope can delete.
+- **Routes.** `GET`, `POST` and `DELETE /api/v1/keys`, owner session only. An agent key gets `401` on them, whatever its scopes. The owner-only start of a route (session, owner role, JSON body) moved from the settings routes into one `ownerGuard`, used by both.
+- **No Idempotency-Key replay on `POST /keys`.** `CLAUDE.md` says every create route accepts the header. Replaying a key creation would mean storing the secret, which breaks the rule that it is never stored. So the header is ignored here. Mridu: please confirm.
+- **Not built.** No route accepts an agent key yet, and the MCP server (`/mcp`) does not exist, so the page says tools cannot connect for now. The Team section has no design and no doc, so it stays "not built". End-date and scope changes on an existing key are not possible: revoke and make a new one.
+**Why:** The owner needs to make and revoke keys before any agent route or MCP tool is built, and the access rules need a key that can be tested.
+**Note:** The screen was checked in a real browser with the API faked (light theme). `tests/access/matrix.ts` is still empty (it does not list the settings or keys routes). Filling it needs a change to a protected access file, so Mridu must name that change first.
+**Source:** Phase 1, PR 10.
+

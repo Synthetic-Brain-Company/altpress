@@ -36,6 +36,13 @@
       "when": 1797524908426,
       "tag": "0004_spicy_lyja",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797527993401,
+      "tag": "0005_cuddly_maverick",
+      "breakpoints": true
     }
   ]
 }

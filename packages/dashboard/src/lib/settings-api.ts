@@ -25,6 +25,34 @@ export interface SiteDesign {
   showReadingTime: boolean;
 }
 
+export type AgentKeyScope =
+  | "posts:read"
+  | "drafts:write"
+  | "media:write"
+  | "publish:request"
+  | "send:request"
+  | "subscribers:count"
+  | "subscribers:read"
+  | "stats:read"
+  | "approvals:read";
+
+/** What the API says about a key. The secret is only in the answer to a new key. */
+export interface AgentKey {
+  id: string;
+  name: string;
+  lastFour: string;
+  scopes: AgentKeyScope[];
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export interface NewAgentKeyInput {
+  name: string;
+  scopes: AgentKeyScope[];
+  expiresAt: string | null;
+}
+
 export interface DomainRecord {
   purpose: string;
   type: string;
@@ -58,10 +86,14 @@ export class ApiProblem extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(
+  path: string,
+  init: RequestInit = {},
+  base = "/api/v1/settings",
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/settings${path}`, {
+    response = await fetch(`${base}${path}`, {
       ...init,
       credentials: "same-origin",
       headers: init.body ? { "content-type": "application/json" } : undefined,
@@ -73,6 +105,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       null,
     );
   }
+  if (response.status === 204) return undefined as T;
   if (response.ok) return (await response.json()) as T;
 
   let body: unknown = null;
@@ -117,4 +150,16 @@ export const settingsApi = {
     }),
   segments: async () => (await call<{ data: Segment[] }>("/email/segments")).data,
   domains: async () => (await call<{ data: SendingDomain[] }>("/email/domains")).data,
+};
+
+export const keysApi = {
+  list: async () => (await call<{ data: AgentKey[] }>("", {}, "/api/v1/keys")).data,
+  create: (input: NewAgentKeyInput) =>
+    call<AgentKey & { secret: string }>(
+      "",
+      { method: "POST", body: JSON.stringify(input) },
+      "/api/v1/keys",
+    ),
+  revoke: (id: string) =>
+    call<void>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, "/api/v1/keys"),
 };

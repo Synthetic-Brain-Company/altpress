@@ -193,3 +193,28 @@ export const secrets = sqliteTable("secrets", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * Agent keys. The secret (`ap_…`) is shown once and never stored. Only its SHA-256 hash is kept,
+ * plus the last 4 characters for the dashboard. A key gets scopes, never a role.
+ */
+export const agentKeys = sqliteTable(
+  "agent_keys",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("key")),
+    name: text("name").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    lastFour: text("last_four").notNull(),
+    /** A JSON list of scope names. Zod and packages/core check it. */
+    scopes: text("scopes").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+    /** The owner who made the key. */
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("agent_keys_created_at_idx").on(table.createdAt, table.id)],
+);
