@@ -1,0 +1,50 @@
+{
+  "name": "altpress",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/not-yet.mjs \"pnpm dev\" \"Phase 1\"",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "test:workers": "vitest run -c vitest.workers.config.ts apps/worker/test",
+    "test:access": "vitest run -c vitest.workers.config.ts tests/access",
+    "test:approval": "vitest run -c vitest.workers.config.ts tests/approval",
+    "test:privacy": "vitest run -c vitest.workers.config.ts tests/privacy --passWithNoTests",
+    "test:import": "vitest run -c vitest.workers.config.ts tests/import --passWithNoTests",
+    "test:e2e": "playwright test --pass-with-no-tests",
+    "size": "node scripts/not-yet.mjs \"pnpm size\" \"Phase 2, when the first bundles exist\"",
+    "db:generate": "node scripts/not-yet.mjs \"pnpm db:generate\" \"Phase 1\"",
+    "db:migrate:local": "node scripts/not-yet.mjs \"pnpm db:migrate:local\" \"Phase 1\"",
+    "db:seed": "node scripts/not-yet.mjs \"pnpm db:seed\" \"Phase 1\"",
+    "db:check": "node scripts/not-yet.mjs \"pnpm db:check\" \"Phase 1\"",
+    "changeset": "changeset"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.11",
+    "@changesets/cli": "^3.2.0",
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@playwright/test": "^1.66.0",
+    "@size-limit/file": "^14.3.0",
+    "drizzle-kit": "^0.31.11",
+    "size-limit": "^14.3.0",
+    "turbo": "^2.11.17",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd",
+      "sharp"
+    ]
+  }
+}

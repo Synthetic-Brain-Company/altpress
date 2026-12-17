@@ -18,6 +18,8 @@ What each test command checks, where its tests live and the limits it holds the 
 | `pnpm size` | size-limit | Script and page budgets | `.size-limit.json` |
 | `pnpm db:check` | drizzle-kit | The schema matches the migrations | `packages/db` |
 
+The Workers pool comes from `@cloudflare/vitest-plugin` (D-017). Until the first bundles exist (Phase 2), `pnpm size` only prints a notice, and `.size-limit.json` is added then with the budgets below. Until later phases add their tests, `pnpm test:privacy`, `pnpm test:import` and `pnpm test:e2e` pass with no tests.
+
 Run the one test file you are working on while you work (`pnpm vitest run <file>` or `pnpm exec playwright test <file>`). Run the full set before you ship.
 
 ---
