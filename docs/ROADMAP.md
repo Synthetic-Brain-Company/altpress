@@ -36,7 +36,7 @@ Done when: a PR runs every check, Mridu can merge it only when green, the merge 
 - `packages/crypto`: AES-256-GCM storage, HMAC fingerprints, key versions. Full tests.
 - `packages/auth`: magic link sign-in for the owner, passkeys, roles (Owner, Editor, Author).
 - `packages/core`: the service layer skeleton, permission checks, the activity log.
-- `packages/create-altpress`: setup command on a fresh Cloudflare account.
+- `packages/create-altpress`: setup command on a fresh Cloudflare account. (Built and tested with a fake `cf`. Not yet run on a real account.)
 - Dashboard shell: sign in, side menu, settings screen. (Sign in, side menu and empty Posts page are done. The settings screen is not.)
 
 Done when: `npm create altpress@latest` makes a working site on a fresh account and the owner can sign in.

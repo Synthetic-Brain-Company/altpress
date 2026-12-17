@@ -208,3 +208,18 @@ Entry format:
 **Note:** `SCREENS.pdf` is not in the repo (Mridu chose to keep it out), so a later session needs it uploaded again to match the next screens. No browser test runs in CI: the Playwright config has no web server, and changing it needs Mridu to name the change. The screens were checked by hand against the PDF in a headless browser.
 **Source:** Phase 1, PR 6.
 
+## D-025: The setup command
+
+**Status:** Proposed
+**Decision:**
+- **How it gets the app.** `create-altpress` downloads the tagged release (a tarball from GitHub, newest by default or `--version`) into an empty folder, then installs it with pnpm (`pnpm install --frozen-lockfile`). The owner needs Node 22 or newer and pnpm (`corepack enable`). Mridu chose this on 17 Dec 2026. It also suits `altpress update` later.
+- **Steps.** Install, sign in to Cloudflare with `cf login`, create the D1 database, the KV namespace and the R2 bucket (with the region the owner picked), make the three secrets, write `apps/worker/cloudflare.config.ts` with the real IDs, run the migrations, deploy, check the secrets, create the owner, print the dashboard address and the first sign-in link. `--dry-run` prints the plan and runs nothing.
+- **Secrets.** Made on the owner's computer (32 random bytes each). They go to the deploy through its environment, never on a command line, in a file or on the screen. After the deploy the command lists the Worker's secret names and warns if one is missing.
+- **First owner and first link.** A new site cannot send email yet, because Resend comes in the setup wizard. So the command inserts the owner (`role = owner`, email confirmed) and one sign-in link itself, in the form Better Auth stores a hashed link. The link works once and lasts 15 minutes, and is printed only in the owner's terminal. A worker test checks that Better Auth accepts it, so a library update that changes the format fails a test.
+- **Site address.** With a domain, the site uses it. Without one, the command deploys, reads the `workers.dev` address from the answer, writes it to `SITE_URL` and deploys again. Connecting a custom domain is Phase 2.
+- **Local database (replaces the Note in D-023).** `cloudflare.config.ts` now holds a fixed, made-up D1 ID. With it, `cf dev` and `cf d1 migrations apply --local` use the same local database file. `pnpm db:migrate:local` and `pnpm db:seed` now call `cf`. `cf d1 query` has no local mode, so the seed runs as a one-time migration set (table `seed_applied`): to run it again, delete `apps/worker/.cloudflare/state`. The setup command overwrites the ID with the real one.
+**Why:** `docs/DEPLOYMENT.md` and `docs/ARCHITECTURE.md` describe the command. The owner must be able to sign in before any email is set up.
+**New package (approved by Mridu):** `@types/node` (MIT, dev only, types).
+**Note:** Nothing here was run against a real Cloudflare account. The command is tested with a fake `cf`, and the `cf` answers it reads (database and namespace IDs, the `workers.dev` address) are read in a forgiving way. The first real run needs to be done by Mridu on a test account, and any difference found there is a fix, not a redesign. The package is still `private`: publishing it, and bundling `@altpress/ids` into it, are release work. The cloud queues are not created yet because no queue is used yet. `cf` secret handling through the deploy environment is the part most likely to need a change.
+**Source:** Phase 1, PR 7.
+
