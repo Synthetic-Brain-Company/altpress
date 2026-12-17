@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 
 // The setup command writes the real name, domain and IDs for each site.
 // These values work for local development and for the build.
@@ -8,6 +8,9 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     entrypoint: "src/worker.ts",
     observability: { enabled: true },
+    exports: {
+      ResendGate: exports.durableObject({ storage: "sqlite" }),
+    },
     env: {
       ENV: bindings.text("production"),
       SITE_URL: bindings.text("http://localhost:8787"),

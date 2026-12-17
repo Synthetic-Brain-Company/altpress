@@ -1,4 +1,14 @@
 export { type ActivityInput, activityInsert, listActivity, recordActivity } from "./activity";
+export {
+  type EmailSettings,
+  type EmailSettingsChange,
+  getEmailSettings,
+  loadSendingConfig,
+  RESEND_KEY_SECRET,
+  RESEND_SEGMENT_SECRET,
+  saveEmailSettings,
+  saveResendKey,
+} from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
 export {
   type Action,
@@ -10,4 +20,5 @@ export {
   type Role,
   type Scope,
 } from "./permissions";
-export { getSetting, setSetting } from "./settings";
+export { getSecretStatus, saveSecret, useSecret } from "./secrets";
+export { getSetting, readSettingForServer, setSetting } from "./settings";

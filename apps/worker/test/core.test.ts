@@ -43,6 +43,7 @@ beforeEach(async () => {
     "session",
     "verification",
     "settings",
+    "secrets",
     "activity_entries",
     "user",
   ])

@@ -14,7 +14,9 @@ import { Topbar } from "./components/topbar";
 import { authClient } from "./lib/auth-client";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
 import { ComingSoon } from "./pages/coming-soon";
+import { EmailSending } from "./pages/email-sending";
 import { EmptyPosts } from "./pages/empty-posts";
+import { Settings } from "./pages/settings";
 import { SignIn } from "./pages/sign-in";
 
 export interface DashboardProps {
@@ -36,6 +38,7 @@ const TITLES = {
   "/approvals": "Approvals",
   "/data": "Import and export",
   "/settings": "Settings",
+  "/settings/email": "Settings › Email sending",
   "/help": "Help and docs",
 } as const;
 
@@ -117,6 +120,22 @@ function soon<P extends keyof typeof TITLES>(path: P) {
   return page(path, () => <ComingSoon title={TITLES[path]} />);
 }
 
+function EmailSendingPage() {
+  return <EmailSending domain={useContext(SiteContext).domain} />;
+}
+
+const settingsRoute = page("/settings", Settings);
+const settingsIndexRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/",
+  component: () => <Navigate to="/settings/email" replace />,
+});
+const settingsEmailRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/email",
+  component: EmailSendingPage,
+});
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   frameRoute.addChildren([
@@ -128,7 +147,7 @@ const routeTree = rootRoute.addChildren([
     soon("/agents"),
     soon("/approvals"),
     soon("/data"),
-    soon("/settings"),
+    settingsRoute.addChildren([settingsIndexRoute, settingsEmailRoute]),
     soon("/help"),
   ]),
 ]);

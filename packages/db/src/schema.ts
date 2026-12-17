@@ -175,3 +175,21 @@ export const activityEntries = sqliteTable(
     index("activity_entries_actor_idx").on(table.actorId, table.at),
   ],
 );
+
+/**
+ * Encrypted secrets, one row per name, for example `resend.apiKey`.
+ * `ciphertext` is AES-256-GCM through packages/crypto. The table, the column and the row ID are
+ * bound to the value. `lastFour` is the only part the dashboard may show.
+ */
+export const secrets = sqliteTable("secrets", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => generateId("sec")),
+  name: text("name").notNull().unique(),
+  keyVersion: integer("key_version").notNull(),
+  iv: text("iv").notNull(),
+  ciphertext: text("ciphertext").notNull(),
+  lastFour: text("last_four").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

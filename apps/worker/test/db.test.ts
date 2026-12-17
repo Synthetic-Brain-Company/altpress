@@ -56,6 +56,7 @@ const OUR_TABLES = [
   "session",
   "verification",
   "settings",
+  "secrets",
   "activity_entries",
   "user",
 ];
@@ -75,6 +76,7 @@ describe("tables", () => {
       "account",
       "activity_entries",
       "passkey",
+      "secrets",
       "session",
       "settings",
       "user",

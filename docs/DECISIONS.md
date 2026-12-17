@@ -223,3 +223,20 @@ Entry format:
 **Note:** Nothing here was run against a real Cloudflare account. The command is tested with a fake `cf`, and the `cf` answers it reads (database and namespace IDs, the `workers.dev` address) are read in a forgiving way. The first real run needs to be done by Mridu on a test account, and any difference found there is a fix, not a redesign. The package is still `private`: publishing it, and bundling `@altpress/ids` into it, are release work. The cloud queues are not created yet because no queue is used yet. `cf` secret handling through the deploy environment is the part most likely to need a change.
 **Source:** Phase 1, PR 7.
 
+## D-026: Settings, the Resend key and the ResendGate
+
+**Status:** Proposed
+**Decision:**
+- **Screen.** Settings > Email sending, as in `SCREENS.pdf` (pages 34 and 35): the Resend account card (masked key, Replace key, audience, from name, from address), the sending domain records table (read live from Resend) and the rules card. The other Settings sections are listed in the menu and say they are not built yet.
+- **Rules are locked on.** Double opt-in, one-click unsubscribe and stopping after a hard bounce are shown on and cannot be changed, each marked "Always on". Double opt-in is a hard rule in `CLAUDE.md`, and Gmail and Yahoo need one-click unsubscribe. Mridu chose this on 17 Dec 2026. Nothing is stored for them.
+- **Secrets table.** A new `secrets` table (migration 0004, additive, ID prefix `sec_`) holds one encrypted value per name (`resend.apiKey`, `resend.segmentId`). It uses `packages/crypto`: AES-256-GCM, a fresh IV, key version stored, and the table, column and row ID as additional data. The dashboard sees only the last 4 characters of a key. The segment ID is a Resend ID, so it is encrypted too and shows no last 4.
+- **Key test.** `PUT /settings/email/resend-key` calls Resend (`GET /domains?limit=1`) before saving. A key that Resend refuses, or one that can only send, is not saved. A send-only key cannot list domains, so the screen asks for a full-access key.
+- **ResendGate.** The first Durable Object class, exported from the Worker and declared in `cloudflare.config.ts` and in the setup command's config text. It spaces calls 110 ms apart (under Resend's 10 a second) and refuses any address that is not `https://api.resend.com`, because it carries the owner's key. Settings calls and sign-in mail both go through it. The gate is reached with `ctx.exports`, so no binding is needed.
+- **Sending.** `emailFor` now reads and decrypts the saved key and the sender for each send, and keeps nothing. With no key it says email is not set up. In tests (`ENV=test`) mail still goes only to the fake outbox.
+- **Routes.** Added to `/api/v1` (additive, in `docs/API.md`). Only the owner may call them. Zod checks every body.
+- **Segments are only listed.** Creating a segment or loading contacts goes through the approval gate, which is not built yet, so this screen can pick an existing segment and nothing more.
+**Why:** The owner must connect Resend before any newsletter can go out, and the key must never be readable after it is saved.
+**New package (approved by Mridu):** `zod` (MIT) in `apps/worker`.
+**Note:** The Resend answers are read from Resend's public documentation and tested with a fake. They were not run against a real Resend account, so the first real run may need small fixes (for example the exact error name for a send-only key). `vitest.workers.config.ts` has no Durable Object binding, so the gate's logic is tested apart from its class. The design has an amber "Needs setup" pill, but there is no amber colour token yet, so it uses a neutral pill with a warning icon and the words. The screen was checked by typecheck, lint and unit tests, and not yet in a browser.
+**Source:** Phase 1, PR 8.
+

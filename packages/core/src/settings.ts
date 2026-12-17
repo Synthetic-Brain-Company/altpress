@@ -12,6 +12,12 @@ export async function getSetting(db: Db, actor: Actor, key: string): Promise<unk
   return row ? (JSON.parse(row.value) as unknown) : null;
 }
 
+/** For server code that acts for the site itself, such as sending mail. Never call it for a request. */
+export async function readSettingForServer(db: Db, key: string): Promise<unknown> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key));
+  return row ? (JSON.parse(row.value) as unknown) : null;
+}
+
 /** Saves one setting and its activity entry together. The entry names the key, never the value. */
 export async function setSetting(db: Db, actor: Actor, key: string, value: unknown): Promise<void> {
   assertAllowed(actor, "settings.manage");

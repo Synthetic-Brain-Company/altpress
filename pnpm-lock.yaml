@@ -59,6 +59,9 @@ importers:
       '@altpress/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@altpress/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@altpress/dashboard':
         specifier: workspace:*
         version: link:../../packages/dashboard
@@ -68,6 +71,9 @@ importers:
       '@altpress/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@altpress/ids':
+        specifier: workspace:*
+        version: link:../../packages/ids
       '@astrojs/cloudflare':
         specifier: 15.0.0
         version: 15.0.0(@types/node@26.6.12)(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(workerd@1.20261210.1)(yaml@2.9.1)
@@ -92,6 +98,9 @@ importers:
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       cf:
         specifier: 1.1.0
@@ -126,9 +135,15 @@ importers:
 
   packages/core:
     dependencies:
+      '@altpress/crypto':
+        specifier: workspace:*
+        version: link:../crypto
       '@altpress/db':
         specifier: workspace:*
         version: link:../db
+      '@altpress/ids':
+        specifier: workspace:*
+        version: link:../ids
 
   packages/create-altpress:
     dependencies:

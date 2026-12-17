@@ -13,7 +13,7 @@ export interface EmailProvider {
   send(message: EmailMessage): Promise<void>;
 }
 
-export type EmailErrorCode = "invalid_input" | "provider_error";
+export type EmailErrorCode = "invalid_input" | "provider_error" | "invalid_key" | "send_only_key";
 
 /**
  * A send failed. The message never holds the key, the address or the text of the email,
@@ -123,3 +123,11 @@ export function createResendProvider(options: ResendOptions): EmailProvider {
     },
   };
 }
+
+export {
+  createResendAdmin,
+  type DomainRecord,
+  type ResendAdmin,
+  type ResendDomain,
+  type ResendSegment,
+} from "./resend-admin";

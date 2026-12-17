@@ -11,6 +11,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@altpress/db": "workspace:*"
+    "@altpress/crypto": "workspace:*",
+    "@altpress/db": "workspace:*",
+    "@altpress/ids": "workspace:*"
   }
 }

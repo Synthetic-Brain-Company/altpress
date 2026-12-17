@@ -2,6 +2,8 @@ import { createAuth } from "@altpress/auth";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { emailFor } from "./email";
+import { gateFetch } from "./resend-gate";
+import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 
 /** The one error shape for every API route (docs/API.md > Errors). */
 function error(code: string, message: string, field: string | null = null) {
@@ -9,10 +11,12 @@ function error(code: string, message: string, field: string | null = null) {
 }
 
 /** The routes that Hono handles: /api/v1 and /auth. Everything else goes to Astro (see worker.ts). */
-export function createApp() {
+export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/api/v1/health", (c) => c.json({ ok: true }));
+
+  app.route("/api/v1/settings", settingsRoutes(options.settings));
 
   app.all("/api/*", (c) =>
     c.json(error("not_found", "There is no API route at this path. Check the address."), 404),
@@ -32,7 +36,12 @@ export function createApp() {
     }
     const auth = createAuth({
       db: createDb(c.env.DB),
-      email: emailFor(c.env),
+      email: emailFor(
+        c.env,
+        c.env.ENV === "test"
+          ? undefined
+          : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend")),
+      ),
       secret: c.env.BETTER_AUTH_SECRET,
       baseURL: c.env.SITE_URL,
     });

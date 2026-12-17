@@ -37,6 +37,7 @@ describe("renderConfig", () => {
     expect(text).toContain(site.databaseId);
     expect(text).toContain(site.kvId);
     expect(text).toContain("MASTER_KEY: bindings.secret()");
+    expect(text).toContain('ResendGate: exports.durableObject({ storage: "sqlite" })');
   });
 
   it("refuses a value that could change the file", () => {

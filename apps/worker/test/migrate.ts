@@ -14,6 +14,7 @@ const OUR_TABLES = [
   "session",
   "verification",
   "settings",
+  "secrets",
   "activity_entries",
   "user",
 ];

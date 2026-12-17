@@ -1,0 +1,132 @@
+import { EmailError } from "./index";
+
+const BASE = "https://api.resend.com";
+const PAGE_LIMIT = 100;
+
+export interface ResendDomain {
+  id: string;
+  name: string;
+  status: string;
+}
+
+/** One DNS record the owner must add so Resend can send for the domain. */
+export interface DomainRecord {
+  /** What the record is for: "SPF", "DKIM" or "DMARC". */
+  purpose: string;
+  type: string;
+  name: string;
+  value: string;
+  status: string;
+}
+
+export interface ResendSegment {
+  id: string;
+  name: string;
+}
+
+export interface ResendAdmin {
+  /** Throws an `EmailError` if the key is wrong or can only send. */
+  checkKey(): Promise<void>;
+  listDomains(): Promise<ResendDomain[]>;
+  getDomainRecords(domainId: string): Promise<DomainRecord[]>;
+  listSegments(): Promise<ResendSegment[]>;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function asText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * Read-only calls to Resend for the settings screen. Pass the gate's fetch from the Worker,
+ * because Resend allows 10 requests a second per account. Errors never hold the key.
+ */
+export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetch }): ResendAdmin {
+  const fetchFn = options.fetch ?? fetch;
+
+  async function get(path: string): Promise<unknown> {
+    let response: Response;
+    try {
+      response = await fetchFn(`${BASE}${path}`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${options.apiKey}` },
+      });
+    } catch {
+      throw new EmailError("provider_error", "Could not reach Resend. Try again later.", true);
+    }
+    if (response.ok) {
+      try {
+        return await response.json();
+      } catch {
+        throw new EmailError("provider_error", "Resend sent an answer we could not read.", true);
+      }
+    }
+    const body = asRecord(await response.json().catch(() => null));
+    if (response.status === 401 || response.status === 403) {
+      // Resend names a send-only key "restricted_api_key". The key is real but cannot read domains.
+      if (asText(body.name) === "restricted_api_key") {
+        throw new EmailError(
+          "send_only_key",
+          "This key can only send email. Create a key with full access in Resend and paste it here.",
+          false,
+          response.status,
+        );
+      }
+      throw new EmailError(
+        "invalid_key",
+        "Resend does not accept this key. Check that you copied all of it.",
+        false,
+        response.status,
+      );
+    }
+    const retryable = response.status === 429 || response.status >= 500;
+    throw new EmailError(
+      "provider_error",
+      retryable
+        ? `Resend could not answer right now (status ${response.status}). Try again later.`
+        : `Resend refused the request (status ${response.status}).`,
+      retryable,
+      response.status,
+    );
+  }
+
+  function items(body: unknown): Record<string, unknown>[] {
+    const data = asRecord(body).data;
+    return Array.isArray(data) ? data.map(asRecord) : [];
+  }
+
+  return {
+    async checkKey() {
+      await get("/domains?limit=1");
+    },
+    async listDomains() {
+      const body = await get(`/domains?limit=${PAGE_LIMIT}`);
+      return items(body).map((item) => ({
+        id: asText(item.id),
+        name: asText(item.name),
+        status: asText(item.status),
+      }));
+    },
+    async getDomainRecords(domainId) {
+      if (!/^[A-Za-z0-9_-]+$/.test(domainId)) {
+        throw new EmailError("invalid_input", "That domain ID is not valid.");
+      }
+      const body = asRecord(await get(`/domains/${domainId}`));
+      const records = Array.isArray(body.records) ? body.records.map(asRecord) : [];
+      return records.map((item) => ({
+        purpose: asText(item.record),
+        type: asText(item.type),
+        name: asText(item.name),
+        value: asText(item.value),
+        status: asText(item.status),
+      }));
+    },
+    async listSegments() {
+      const body = await get(`/segments?limit=${PAGE_LIMIT}`);
+      return items(body).map((item) => ({ id: asText(item.id), name: asText(item.name) }));
+    },
+  };
+}

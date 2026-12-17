@@ -142,6 +142,11 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 | `GET /activity` | Activity log | Owner |
 | `GET /keys`, `POST /keys`, `DELETE /keys/{id}` | Agent keys | Owner. Never a key |
 | `GET /settings`, `PATCH /settings` | Site settings, Resend connection | Owner. Never a key |
+| `PUT /settings/email/resend-key` | Test a Resend key with Resend, then save it encrypted. Body `{ "apiKey" }`. Answers `{ connected, keyLastFour }`. A wrong or send-only key is `400 invalid_input` with field `apiKey` and nothing is saved | Owner. Never a key |
+| `GET /settings/email/segments` | The segments in the owner's Resend account, `{ data: [{ id, name }] }`. `422 resend_not_connected` before a key is saved | Owner. Never a key |
+| `GET /settings/email/domains` | The sending domains with their DNS records and status, `{ data: [{ id, name, status, records }] }`. `422 resend_not_connected` before a key is saved | Owner. Never a key |
+
+`GET /settings` and `PATCH /settings` answer `{ "email": { connected, keyLastFour, fromName, fromAddress, segmentId, rules } }`. `PATCH` takes `{ "email": { fromName?, fromAddress?, segmentId? } }`. The key is never returned, only its last 4 characters. `rules` (double opt-in, one-click unsubscribe, stop after a hard bounce) are always `true` and cannot be changed. Writes need `Content-Type: application/json`.
 | `POST /exports` | Start an export zip | Owner |
 
 ### Public reader routes (no key)

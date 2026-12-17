@@ -29,6 +29,13 @@
       "when": 1797510950376,
       "tag": "0003_lock_session_ip_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797524908426,
+      "tag": "0004_spicy_lyja",
+      "breakpoints": true
     }
   ]
 }
