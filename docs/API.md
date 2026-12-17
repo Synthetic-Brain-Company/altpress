@@ -1,0 +1,193 @@
+# API and MCP
+
+The contract for `/api/v1` and the MCP server at `/mcp`. Agents, scripts and the dashboard all depend on it, so read this file before you change a route, a field, an error code or an MCP tool (CLAUDE.md > Hard rules 7).
+
+Everything here is **(proposed)** until the first API session builds it. Once a route or tool ships, it is part of the contract: you can add to it, but you can't remove or rename it in `/v1`.
+
+The generated `openapi.json` and the docs page at `/api/docs` come from the Zod schemas in the code. This file says the rules and the list. If the two disagree, the code is a bug or this file is out of date: fix whichever is wrong in the same PR.
+
+---
+
+## One service layer, three doors
+
+```
+dashboard (/admin) ─┐
+public API (/api/v1) ┼──> packages/core ──> D1, R2, Queues, Workflows, Resend
+MCP server (/mcp) ──┘
+```
+
+- Every door calls the same functions in `packages/core` (`createDraft`, `publishPost`, `sendIssue` and so on).
+- Roles, key scopes, the approval gate and the activity log live only in `packages/core`. A route or tool never checks permissions on its own and never writes to D1 directly.
+- The dashboard uses only `/api/v1`. If the dashboard needs something, the API gets it too.
+
+---
+
+## Sign-in
+
+| Caller | How | Notes |
+|---|---|---|
+| Dashboard (staff) | Session cookie from Better Auth | HttpOnly, Secure, SameSite=Lax. Every change request also passes an Origin check |
+| Reader (free or paid) | Session cookie from a magic link | Only reader routes: their own settings, paid posts |
+| Agent or script | `Authorization: Bearer ap_…` | An agent key. Scopes, never a role |
+| MCP client (Claude, ChatGPT and others) | OAuth through `workers-oauth-provider` | The owner approves the scopes on AltPress's consent screen |
+
+Agent keys are made in the dashboard, shown once, and stored only as a SHA-256 hash. Each key has scopes, an optional end date, a "last used" time and a Revoke button.
+
+### Scopes (proposed)
+
+| Scope | Lets the key |
+|---|---|
+| `posts:read` | Read posts, pages and tags, including drafts |
+| `drafts:write` | Create and edit drafts. Never a live post |
+| `media:write` | Upload images and files |
+| `publish:request` | Ask for approval to publish or change a live post |
+| `send:request` | Ask for approval to send an issue |
+| `subscribers:count` | See subscriber counts only |
+| `subscribers:read` | See subscribers with their emails |
+| `stats:read` | Read post, issue and list stats |
+| `approvals:read` | See the state of approval requests the key made |
+
+No scope lets a key publish, send, delete, change settings or make keys. Those need a person. `pnpm test:access` checks every route and tool against this table.
+
+---
+
+## Conventions
+
+- **Base path:** `/api/v1`. JSON in and out, UTF-8.
+- **Field names:** `camelCase`.
+- **IDs:** `{prefix}_{24 chars}` from `packages/ids`. The prefix table is in `CLAUDE.md` > Conventions.
+- **Times:** ISO 8601 in UTC, for example `2026-12-15T09:30:00Z`.
+- **Validation:** Zod on every body, query and path value. The same schema writes the OpenAPI output.
+- **Lists:** cursor paging. `?cursor=…&limit=50`. `limit` is 1 to 100, default 50. The answer has `data` and `nextCursor` (`null` on the last page). Never page numbers or offsets.
+- **Safe retries:** every `POST` that creates something accepts an `Idempotency-Key` header. The same key within 24 hours returns the first answer and makes nothing new.
+- **Rate limits:** per key and per IP. Over the limit, the answer is `429` with a `Retry-After` header.
+- **Versioning:** `/v1` only grows. A breaking change needs `/v2` and an approved entry in `docs/DECISIONS.md`.
+
+### Errors
+
+One shape everywhere:
+
+```json
+{ "error": { "code": "post_not_found", "message": "No post has this ID.", "field": null } }
+```
+
+`message` is plain English and says what to do next. `field` names the input that failed, or is `null`. Codes are stable `snake_case` strings. Add new ones. Never change what an existing code means.
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `invalid_input` | A body, query or path value failed its schema. `field` says which |
+| 401 | `not_signed_in` | No session or key, or the key was revoked or ended |
+| 403 | `not_allowed` | The role or key scope does not cover this action |
+| 404 | `not_found` (or a specific one, such as `post_not_found`) | Nothing with this ID that this caller can see |
+| 409 | `conflict` | The thing changed since it was read, for example two people editing one draft |
+| 409 | `already_sent` | The issue was already sent. It is never sent twice |
+| 409 | `idempotency_key_reused` | The same key came with a different body |
+| 422 | `resend_not_connected` | A send was asked for before Resend was set up |
+| 429 | `rate_limited` | Too many requests. See `Retry-After` |
+| 502 | `provider_error` | Resend, a payment provider or AI Gateway failed. Safe to retry later |
+| 500 | `internal_error` | Our bug. The activity log and Workers Logs have the details |
+
+---
+
+## Actions that wait for a person
+
+Publishing or changing a live post, sending an issue, creating Resend segments, topics or broadcasts, loading contacts, and deleting or merging data all go through the approval gate in `packages/core`.
+
+- When a person with the right role does it in the dashboard, it runs. The dashboard's own confirm step is the approval.
+- When a key or an MCP client asks, AltPress makes an approval request (`apr_…`) and answers `202` with `{ "approval": { "id", "status": "waiting" } }`. Nothing else happens yet.
+- The owner or an editor sees the full text, who gets it, how many people, when and from which address, and picks Approve, Edit first or Reject.
+- On Approve, the Workflow carries on. On Reject, the request closes. Both go in the activity log.
+- `pnpm test:approval` proves that no key, scope or MCP tool can skip this.
+
+---
+
+## Routes in the MVP (proposed)
+
+Each route lists the role or scope it needs. "Staff" means Owner, Editor or Author, with the limits in `CLAUDE.md` > Conventions > Roles.
+
+### Posts and pages
+
+| Method and path | Does | Needs |
+|---|---|---|
+| `GET /posts` | List posts and pages, filtered by status, tag, author | Staff, or `posts:read` |
+| `GET /posts/{id}` | One post, as Tiptap JSON plus rendered HTML | Staff, or `posts:read` |
+| `POST /posts` | Create a draft | Staff, or `drafts:write` |
+| `PATCH /posts/{id}` | Edit a draft | Staff, or `drafts:write` (drafts only) |
+| `POST /posts/{id}/publish` | Publish now or at a time | Owner, Editor, or Author if allowed. With `publish:request`: makes an approval request |
+| `POST /posts/{id}/unpublish` | Take a live post down | Owner or Editor |
+| `DELETE /posts/{id}` | Delete (moves to trash for 30 days) | Owner or Editor |
+| `GET /tags`, `POST /tags` | List and create tags | Staff, or `posts:read` / `drafts:write` |
+| `POST /media` | Upload a file to R2 | Staff, or `media:write` |
+
+### Newsletter
+
+| Method and path | Does | Needs |
+|---|---|---|
+| `GET /subscribers` | List subscribers | Owner, Editor (see only), or `subscribers:read` |
+| `GET /subscribers/count` | Counts by status and topic | Staff, or `subscribers:count` |
+| `GET /subscribers/{id}` | One subscriber, with consent and timeline | Owner, Editor |
+| `POST /subscribers/import` | Import a CSV (starts a Workflow, makes an approval request for loading contacts) | Owner |
+| `GET /topics`, `POST /topics` | Newsletter topics | Owner, Editor |
+| `GET /issues` | List sends | Staff, or `stats:read` |
+| `POST /issues` | Make an issue from a post | Owner, Editor. With `send:request`: makes an approval request |
+| `POST /issues/{id}/test` | Send a test to the writer's own address | Owner, Editor |
+
+### Agent door, analytics and settings
+
+| Method and path | Does | Needs |
+|---|---|---|
+| `GET /approvals` | List approval requests | Owner, Editor, or `approvals:read` (own requests only) |
+| `POST /approvals/{id}/approve`, `/reject` | Decide | Owner, Editor. Never a key |
+| `GET /analytics/posts/{id}`, `/issues/{id}`, `/list` | Stats | Owner, Editor, or `stats:read` |
+| `GET /activity` | Activity log | Owner |
+| `GET /keys`, `POST /keys`, `DELETE /keys/{id}` | Agent keys | Owner. Never a key |
+| `GET /settings`, `PATCH /settings` | Site settings, Resend connection | Owner. Never a key |
+| `POST /exports` | Start an export zip | Owner |
+
+### Public reader routes (no key)
+
+| Method and path | Does |
+|---|---|
+| `POST /subscribe` | Subscribe form. Turnstile, rate limits, then a confirm email |
+| `GET /confirm/{token}` | Double opt-in confirm. Only now does the person become a Resend contact |
+| `POST /reader/consent` | Give or withdraw level-2 tracking consent |
+
+### Webhooks in
+
+`POST /webhooks/resend` and `POST /webhooks/payments/{provider}`. The signature is checked before anything is read. The body goes on the `webhooks-in` queue and the answer is `200` at once. Not part of `/api/v1` and not for callers.
+
+---
+
+## MCP tools in the MVP (proposed)
+
+Built with `createMcpHandler` (stateless, Streamable HTTP). The OAuth library only checks that a token is valid. **Each tool checks its own scope in our code before it runs.** Each tool has an input and an output schema.
+
+| Tool | Does | Scope |
+|---|---|---|
+| `search_posts` | Search posts by text, tag or status | `posts:read` |
+| `get_post` | One post as Markdown and JSON | `posts:read` |
+| `create_draft` | New draft from Markdown or Tiptap JSON | `drafts:write` |
+| `update_draft` | Edit a draft. Refuses live posts | `drafts:write` |
+| `list_subscribers_count` | Counts by status and topic | `subscribers:count` |
+| `get_stats` | Post, issue or list stats | `stats:read` |
+| `request_publish` | Ask to publish a draft. Answers "waiting for the owner" | `publish:request` |
+| `request_send` | Ask to send an issue. Answers "waiting for the owner" | `send:request` |
+| `list_approvals` | State of this client's approval requests | `approvals:read` |
+
+A tool's name, input fields and output fields follow the same contract rule as the API: add, never remove or rename.
+
+---
+
+## Machine-readable site
+
+Not part of the API, but agents use it:
+
+- `/{slug}.md`: each published post as clean Markdown.
+- `/llms.txt`: the list of published posts.
+- `/api/v1/openapi.json` and `/api/docs`: the full API description.
+
+---
+
+## After the MVP
+
+Outgoing webhooks ("new subscriber", "post published") signed the same way Resend signs ours. Paid subscription routes. Site search. Each one is added here before it is built.
