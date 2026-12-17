@@ -158,3 +158,11 @@ Entry format:
 **Note:** `account` has columns for OAuth tokens (access, refresh, ID). They are plain text for now. Better Auth fills them only when an owner turns on Google or GitHub sign-in. They must be reviewed in the auth PR (encrypt them with `packages/crypto`, or do not store them).
 **Source:** Phase 1, PR 2. Rules in `docs/ARCHITECTURE.md` and `CLAUDE.md`.
 
+## D-021: How `packages/core` decides who may do what
+
+**Status:** Proposed
+**Decision:** One function, `decide(actor, action, context)`, answers `allow`, `needs_approval` or `deny`. An actor is a user with a role, an agent key with scopes, or the system. Anything not listed is `deny`. The system actor is refused every action until a job needs a power. An Author may write a new or own draft, and may publish an own post only when the owner's setting allows it. A key with `publish:request` or `send:request` gets `needs_approval`, never `allow`. `subscribers.read` and `subscribers.export` are two actions: a key with `subscribers:read` may see subscribers but not export them (the export zip is owner only in `docs/API.md`). Every service function starts with `assertAllowed`, which throws `not_allowed`. The first service functions are the activity log (owner reads, newest first, cursor paging) and settings (owner only, read and write). Saving a setting and its activity entry happens in one D1 batch, so both are saved or neither. The entry names the setting and never holds its value.
+**Why:** `docs/ARCHITECTURE.md` says roles are checked in one place. A table of actions in one file is easy to read and to test. `tests/access/permissions.test.ts` holds the same table written by hand, so a wrong rule in the code cannot hide.
+**Note:** `docs/ARCHITECTURE.md` lists "See or export subscribers" as one row with "If given `subscribers:read`" for keys. That row should be read as above. The approval gate itself (`needs_approval` becoming a request a person decides) comes in a later PR.
+**Source:** Phase 1, PR 3. Rules in `CLAUDE.md` > Hard rules 2 and `docs/API.md` > Scopes.
+
