@@ -31,6 +31,8 @@ The branch rule is decided, not proposed (D-016, `CLAUDE.md` > Branch strategy).
    - **licence check:** every dependency's licence works with AGPL-3.0, and MIT packages import no AGPL package
    - **test integrity:** fails if the PR skips or deletes a test, loosens an access, approval or privacy test, lowers a size or coverage limit, or changes a workflow file without the `approved-test-change` label
    - **changeset check:** user-facing changes need a changeset
+   **What exists today (Phase 0):** `ci.yml` runs typecheck, lint, unit, Workers, access, approval, privacy and import tests, end-to-end, the licence check (`scripts/licences.mjs`) and the test-integrity check (`scripts/test-integrity.mjs`). `pnpm db:check` and `pnpm size` only print a notice until Phase 1 and Phase 2. Not built yet: the additive-migration check, the upgrade test, `cf build` and `cf deploy --dry-run` (Phase 1), and the changeset check (it needs public packages). `deploy-staging.yml` is switched off until a staging site exists.
+
 4. **Mridu merges** (squash) when every required check is green. Branch protection on `main` requires the checks, so a red PR can't merge. A PR with a non-additive migration also needs the `destructive-migration` label. Only a human adds labels. No agent merges.
 5. **Deploy.** The merge to `main` runs `deploy-staging.yml` (see the table below). No other branch is ever deployed.
 6. **Delete the branch** once that deploy is green, on GitHub and locally. If the deploy fails, keep the branch until the fix is deployed.
