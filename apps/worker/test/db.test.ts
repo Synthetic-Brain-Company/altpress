@@ -58,6 +58,7 @@ const OUR_TABLES = [
   "settings",
   "secrets",
   "agent_keys",
+  "posts",
   "activity_entries",
   "user",
 ];
@@ -78,6 +79,7 @@ describe("tables", () => {
       "activity_entries",
       "agent_keys",
       "passkey",
+      "posts",
       "secrets",
       "session",
       "settings",

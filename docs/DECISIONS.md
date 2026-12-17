@@ -281,3 +281,18 @@ Entry format:
 **Why:** A new owner needs a guided first run, and the wizard must not store more than the settings table already does.
 **Note:** Checked in Chromium with the API faked (light theme). The dark theme was not looked at.
 **Source:** Phase 1, PR 11.
+
+## D-030: Posts table and the Posts list
+
+**Status:** Proposed
+**Decision:**
+- **Table.** `posts` (migration 0006, additive, ID prefix `pst_`): kind (`post` or `page`), title, subtitle, slug (unique), the text as Tiptap JSON, status (`draft`, `scheduled`, `published`), delivery (`none`, `web`, `email`, `both`), who made it (a person or a key), the Idempotency-Key it was made with, scheduled, published and deleted times. No tags, views or attention columns yet, because those features do not exist.
+- **Service layer.** `createDraft` and `listPosts` in `packages/core`. A new post is always a draft that goes nowhere, so nothing here needs the approval gate. A new action `posts.read`: owner and editor allow, author allow (but the list shows only their own posts), a key needs `posts:read`. Making a draft writes an activity entry that names the post, never its title.
+- **Routes.** `GET` and `POST /api/v1/posts`, for a signed-in owner, editor or author. A reader gets `403`. A new `staffGuard` sits next to `ownerGuard`. No agent key is accepted yet, so keys get `401` (the key door comes later).
+- **Idempotency.** `POST /posts` keeps the `Idempotency-Key` on the draft row. A repeat from the same person gives `200` with the first draft. A unique index covers two requests at the same moment. The key text is not secret, so storing it is fine.
+- **Paging.** Newest edit first. The cursor holds the edit time and the ID of the last post, and is only made and read in `packages/core`.
+- **Search.** Titles and subtitles only, with `like`. Search in the text waits for FTS5 (`docs/ARCHITECTURE.md`).
+- **Screen.** The Posts page from `SCREENS.pdf` (page 11): tabs with counts, a search box, a table of title, status, date and goes-to, 10 a page with Previous and Next. A writer with no posts still sees the empty state. Not built: the tick boxes, tag, author and email filters, the Tags, Views and Attention columns, the row menu and the column picker, because they need features that do not exist. "New post" and "Write a post" stay off until the editor exists.
+**Why:** Every later piece (editor, publish, import, agents' drafts) needs a place to save posts, and the list is the first screen that reads them.
+**Note:** The page was checked in Chromium with the API faked, in light and dark. Nothing in the real UI can make a post yet, so the list is empty until the API or an agent makes drafts.
+**Source:** Phase 1, PR 12.

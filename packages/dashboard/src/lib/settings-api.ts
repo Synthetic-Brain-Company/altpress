@@ -86,7 +86,7 @@ export class ApiProblem extends Error {
   }
 }
 
-async function call<T>(
+export async function call<T>(
   path: string,
   init: RequestInit = {},
   base = "/api/v1/settings",

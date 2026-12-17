@@ -45,6 +45,7 @@ beforeEach(async () => {
     "settings",
     "secrets",
     "agent_keys",
+    "posts",
     "activity_entries",
     "user",
   ])

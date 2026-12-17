@@ -22,6 +22,7 @@ export type Actor =
 /** One name for each row of the role table in docs/ARCHITECTURE.md. */
 export type Action =
   | "drafts.write"
+  | "posts.read"
   | "posts.edit_any"
   | "posts.publish"
   | "issues.send"
@@ -45,6 +46,7 @@ export interface DecideContext {
 
 const EDITOR_ACTIONS: readonly Action[] = [
   "drafts.write",
+  "posts.read",
   "posts.edit_any",
   "posts.publish",
   "issues.send",
@@ -55,6 +57,7 @@ const EDITOR_ACTIONS: readonly Action[] = [
 /** Which scope lets a key start which action, and what happens next. */
 const KEY_RULES: Partial<Record<Action, { scope: Scope; decision: Decision }>> = {
   "drafts.write": { scope: "drafts:write", decision: "allow" },
+  "posts.read": { scope: "posts:read", decision: "allow" },
   "posts.publish": { scope: "publish:request", decision: "needs_approval" },
   "issues.send": { scope: "send:request", decision: "needs_approval" },
   "subscribers.read": { scope: "subscribers:read", decision: "allow" },
@@ -75,6 +78,8 @@ export function decide(actor: Actor, action: Action, context: DecideContext = {}
     case "editor":
       return EDITOR_ACTIONS.includes(action) ? "allow" : "deny";
     case "author":
+      // An author may open the list. The list itself shows only their own posts.
+      if (action === "posts.read") return "allow";
       if (action === "drafts.write") {
         return context.resource === "new" || context.resource === "own" ? "allow" : "deny";
       }

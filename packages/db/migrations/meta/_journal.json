@@ -43,6 +43,13 @@
       "when": 1797527993401,
       "tag": "0005_cuddly_maverick",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797532790924,
+      "tag": "0006_pretty_doctor_doom",
+      "breakpoints": true
     }
   ]
 }

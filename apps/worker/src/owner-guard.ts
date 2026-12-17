@@ -16,6 +16,26 @@ function refusal(code: string, message: string) {
  * and a JSON body on writes. The role check is repeated in packages/core, which has the last word.
  */
 export function ownerGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(["owner"], "Sign in to use settings.", "Only the owner can change settings.");
+}
+
+/**
+ * The start of a route for staff (owner, editor or author): a signed-in session and a JSON body on
+ * writes. Readers get 403. Agent keys do not use this guard yet. packages/core decides the rest.
+ */
+export function staffGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor", "author"],
+    "Sign in to use posts.",
+    "Only the people who write on this site can use posts.",
+  );
+}
+
+function sessionGuard(
+  roles: readonly string[],
+  signInMessage: string,
+  deniedMessage: string,
+): MiddlewareHandler<OwnerEnvironment> {
   return async (c, next) => {
     let actor: Actor | null = null;
     if (c.env.SITE_URL && c.env.BETTER_AUTH_SECRET && c.env.MASTER_KEY) {
@@ -27,9 +47,9 @@ export function ownerGuard(): MiddlewareHandler<OwnerEnvironment> {
       });
       actor = actorFromSession(await auth.api.getSession({ headers: c.req.raw.headers }));
     }
-    if (!actor) return c.json(refusal("not_signed_in", "Sign in to use settings."), 401);
-    if (actor.type !== "user" || actor.role !== "owner") {
-      return c.json(refusal("not_allowed", "Only the owner can change settings."), 403);
+    if (!actor) return c.json(refusal("not_signed_in", signInMessage), 401);
+    if (actor.type !== "user" || !roles.includes(actor.role)) {
+      return c.json(refusal("not_allowed", deniedMessage), 403);
     }
     const hasBody = ["POST", "PUT", "PATCH"].includes(c.req.method);
     if (hasBody && !c.req.header("content-type")?.startsWith("application/json")) {

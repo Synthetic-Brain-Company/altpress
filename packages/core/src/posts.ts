@@ -1,0 +1,277 @@
+import {
+  and,
+  type Db,
+  desc,
+  eq,
+  isNull,
+  POST_STATUSES,
+  type PostStatus,
+  posts,
+  sql,
+} from "@altpress/db";
+import { generateId } from "@altpress/ids";
+import { activityInsert } from "./activity";
+import { CoreError } from "./errors";
+import { type Actor, assertAllowed } from "./permissions";
+
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+const MAX_TITLE_LENGTH = 200;
+const MAX_SUBTITLE_LENGTH = 300;
+const MAX_CONTENT_LENGTH = 1_000_000;
+const MAX_SEARCH_LENGTH = 100;
+const MAX_SLUG_LENGTH = 60;
+const MAX_IDEMPOTENCY_KEY_LENGTH = 200;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+/** What the dashboard and the API may show about a post. The text is not here. */
+export interface PostSummary {
+  id: string;
+  kind: "post" | "page";
+  title: string;
+  subtitle: string;
+  slug: string;
+  status: PostStatus;
+  delivery: "none" | "web" | "email" | "both";
+  /** `agent` when a key made the draft, so the list can say "Agent draft". */
+  createdBy: "person" | "agent";
+  scheduledAt: Date | null;
+  publishedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface NewDraft {
+  title: string;
+  subtitle?: string;
+  /** Tiptap JSON. An empty document if left out. */
+  content?: unknown;
+  /** A retry with the same value gives back the first draft. */
+  idempotencyKey?: string;
+}
+
+export type PostCounts = Record<"all" | PostStatus, number>;
+
+function toSummary(row: typeof posts.$inferSelect): PostSummary {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    subtitle: row.subtitle,
+    slug: row.slug,
+    status: row.status,
+    delivery: row.delivery,
+    createdBy: row.createdByType === "agent_key" ? "agent" : "person",
+    scheduledAt: row.scheduledAt,
+    publishedAt: row.publishedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function invalid(message: string, field: string): CoreError {
+  return new CoreError("invalid_input", message, field);
+}
+
+function checkedText(value: unknown, field: string, max: number, required: boolean): string {
+  if (typeof value !== "string") throw invalid(`The ${field} must be text.`, field);
+  const text = value.trim();
+  if (required && text.length === 0) throw invalid(`Write a ${field}.`, field);
+  if (text.length > max) throw invalid(`The ${field} can be at most ${max} characters.`, field);
+  if (CONTROL_CHARACTERS.test(text)) {
+    throw invalid(`The ${field} cannot hold control characters.`, field);
+  }
+  return text;
+}
+
+/** A post's text must be a Tiptap document: an object with type "doc". Its size is capped. */
+function checkedContent(content: unknown): string {
+  const doc = content === undefined ? { type: "doc", content: [] } : content;
+  if (
+    typeof doc !== "object" ||
+    doc === null ||
+    Array.isArray(doc) ||
+    (doc as { type?: unknown }).type !== "doc"
+  ) {
+    throw invalid("The content must be a Tiptap document.", "content");
+  }
+  const json = JSON.stringify(doc);
+  if (json.length > MAX_CONTENT_LENGTH) throw invalid("The content is too long.", "content");
+  return json;
+}
+
+function slugFrom(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, MAX_SLUG_LENGTH)
+    .replace(/-+$/g, "");
+  return slug || "post";
+}
+
+async function freeSlug(db: Db, title: string): Promise<string> {
+  const base = slugFrom(title);
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const candidate = attempt === 1 ? base : `${base}-${attempt}`;
+    const taken = await db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(eq(posts.slug, candidate))
+      .limit(1);
+    if (taken.length === 0) return candidate;
+  }
+  return `${base}-${generateId("pst").slice(4, 10).toLowerCase()}`;
+}
+
+async function findByKey(db: Db, actor: Actor, key: string) {
+  if (actor.type === "system") return null;
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.createdById, actor.id), eq(posts.idempotencyKey, key)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Makes a draft. Nothing here can publish or send: a new post is always a draft with delivery "none".
+ * `created` is false when an `Idempotency-Key` gave back a draft that was made before.
+ */
+export async function createDraft(
+  db: Db,
+  actor: Actor,
+  input: NewDraft,
+): Promise<{ post: PostSummary; created: boolean }> {
+  assertAllowed(actor, "drafts.write", { resource: "new" });
+  if (actor.type === "system")
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+
+  const title = checkedText(input.title, "title", MAX_TITLE_LENGTH, true);
+  const subtitle = checkedText(input.subtitle ?? "", "subtitle", MAX_SUBTITLE_LENGTH, false);
+  const content = checkedContent(input.content);
+  let key: string | null = null;
+  if (input.idempotencyKey !== undefined) {
+    key = checkedText(input.idempotencyKey, "Idempotency-Key", MAX_IDEMPOTENCY_KEY_LENGTH, true);
+    const earlier = await findByKey(db, actor, key);
+    if (earlier) return { post: toSummary(earlier), created: false };
+  }
+
+  const id = generateId("pst");
+  const slug = await freeSlug(db, title);
+  const insert = db.insert(posts).values({
+    id,
+    title,
+    subtitle,
+    slug,
+    content,
+    createdByType: actor.type,
+    createdById: actor.id,
+    idempotencyKey: key,
+  });
+  try {
+    await db.batch([
+      insert,
+      activityInsert(db, actor, { action: "post.draft_created", targetType: "post", targetId: id }),
+    ]);
+  } catch (error) {
+    // Two requests with one Idempotency-Key at once: the second finds the first.
+    const earlier = key ? await findByKey(db, actor, key) : null;
+    if (earlier) return { post: toSummary(earlier), created: false };
+    throw error;
+  }
+  const rows = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
+  const row = rows[0];
+  if (!row) throw new Error("The draft was not saved.");
+  return { post: toSummary(row), created: true };
+}
+
+// A cursor is the edit time and ID of the last post on the page. It is only ever made and read here.
+function encodeCursor(at: Date, id: string): string {
+  return btoa(`${at.getTime()}:${id}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeCursor(cursor: string): { at: number; id: string } {
+  try {
+    const text = atob(cursor.replace(/-/g, "+").replace(/_/g, "/"));
+    const match = /^(\d{1,15}):([0-9A-Za-z_]+)$/.exec(text);
+    if (match) return { at: Number(match[1]), id: match[2] as string };
+  } catch {
+    // Falls through to the refusal below.
+  }
+  throw invalid("This page link is not valid. Start from the first page.", "cursor");
+}
+
+/** What this actor may see: an author sees only their own posts. Deleted posts are never shown. */
+function visibleTo(actor: Actor) {
+  const own =
+    actor.type === "user" && actor.role === "author" ? eq(posts.createdById, actor.id) : undefined;
+  return and(isNull(posts.deletedAt), own);
+}
+
+/** Lists posts, newest edit first, a page at a time. */
+export async function listPosts(
+  db: Db,
+  actor: Actor,
+  options: { status?: string; search?: string; cursor?: string; limit?: number } = {},
+): Promise<{ items: PostSummary[]; nextCursor: string | null; counts: PostCounts }> {
+  assertAllowed(actor, "posts.read");
+  const limit = Math.min(
+    Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
+    MAX_PAGE_SIZE,
+  );
+
+  let status: PostStatus | undefined;
+  if (options.status !== undefined) {
+    status = POST_STATUSES.find((value) => value === options.status);
+    if (!status) throw invalid("The status must be draft, scheduled or published.", "status");
+  }
+  const search = options.search?.trim() ?? "";
+  if (search.length > MAX_SEARCH_LENGTH) {
+    throw invalid(`The search can be at most ${MAX_SEARCH_LENGTH} characters.`, "q");
+  }
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+
+  const visible = visibleTo(actor);
+  // % and _ in the search are plain letters, not wildcards.
+  const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+  const where = and(
+    visible,
+    status ? eq(posts.status, status) : undefined,
+    search
+      ? sql`(${posts.title} like ${like} escape '\\' or ${posts.subtitle} like ${like} escape '\\')`
+      : undefined,
+    after
+      ? sql`(${posts.updatedAt} < ${after.at} or (${posts.updatedAt} = ${after.at} and ${posts.id} < ${after.id}))`
+      : undefined,
+  );
+
+  const [rows, grouped] = await Promise.all([
+    db
+      .select()
+      .from(posts)
+      .where(where)
+      .orderBy(desc(posts.updatedAt), desc(posts.id))
+      .limit(limit + 1),
+    db
+      .select({ status: posts.status, total: sql<number>`count(*)` })
+      .from(posts)
+      .where(visible)
+      .groupBy(posts.status),
+  ]);
+
+  const counts: PostCounts = { all: 0, draft: 0, scheduled: 0, published: 0 };
+  for (const group of grouped) {
+    counts[group.status] = Number(group.total);
+    counts.all += Number(group.total);
+  }
+  const items = rows.slice(0, limit).map(toSummary);
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextCursor: rows.length > limit && last ? encodeCursor(last.updatedAt, last.id) : null,
+    counts,
+  };
+}

@@ -3,6 +3,7 @@ import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { emailFor } from "./email";
 import { keysRoutes } from "./keys-routes";
+import { postsRoutes } from "./posts-routes";
 import { gateFetch } from "./resend-gate";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 
@@ -19,6 +20,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
 
   app.route("/api/v1/settings", settingsRoutes(options.settings));
   app.route("/api/v1/keys", keysRoutes());
+  app.route("/api/v1/posts", postsRoutes());
 
   app.all("/api/*", (c) =>
     c.json(error("not_found", "There is no API route at this path. Check the address."), 404),

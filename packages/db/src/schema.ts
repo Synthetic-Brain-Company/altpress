@@ -218,3 +218,53 @@ export const agentKeys = sqliteTable(
   },
   (table) => [index("agent_keys_created_at_idx").on(table.createdAt, table.id)],
 );
+
+export const POST_KINDS = ["post", "page"] as const;
+export const POST_STATUSES = ["draft", "scheduled", "published"] as const;
+export type PostStatus = (typeof POST_STATUSES)[number];
+/** Where a post goes: nowhere yet, the site, an email, or both. */
+export const POST_DELIVERIES = ["none", "web", "email", "both"] as const;
+
+/**
+ * Posts and pages. The text is Tiptap JSON, never HTML. Only a draft can be made without
+ * approval. Publishing and scheduling come later, through the approval gate in packages/core.
+ */
+export const posts = sqliteTable(
+  "posts",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("pst")),
+    kind: text("kind", { enum: POST_KINDS }).notNull().default("post"),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull().default(""),
+    slug: text("slug").notNull().unique(),
+    /** Tiptap JSON as text. */
+    content: text("content").notNull(),
+    status: text("status", { enum: POST_STATUSES }).notNull().default("draft"),
+    delivery: text("delivery", { enum: POST_DELIVERIES }).notNull().default("none"),
+    /** `user` or `agent_key`, so the list can say "Agent draft". */
+    createdByType: text("created_by_type", { enum: ["user", "agent_key"] }).notNull(),
+    /** A user ID or an agent key ID. */
+    createdById: text("created_by_id").notNull(),
+    /** The Idempotency-Key the draft was made with, so a retry does not make a second one. */
+    idempotencyKey: text("idempotency_key"),
+    scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    /** A deleted post stays 30 days in the trash. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("posts_kind_check", sql`${table.kind} in ('post', 'page')`),
+    check("posts_status_check", sql`${table.status} in ('draft', 'scheduled', 'published')`),
+    check("posts_delivery_check", sql`${table.delivery} in ('none', 'web', 'email', 'both')`),
+    check("posts_created_by_type_check", sql`${table.createdByType} in ('user', 'agent_key')`),
+    // The list reads newest edit first, a page at a time. `id` breaks ties for cursor paging.
+    index("posts_updated_at_idx").on(table.updatedAt, table.id),
+    index("posts_status_updated_at_idx").on(table.status, table.updatedAt, table.id),
+    index("posts_created_by_idx").on(table.createdById, table.updatedAt),
+    uniqueIndex("posts_idempotency_idx").on(table.createdById, table.idempotencyKey),
+  ],
+);

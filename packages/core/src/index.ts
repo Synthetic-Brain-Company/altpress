@@ -29,6 +29,13 @@ export {
   type Role,
   type Scope,
 } from "./permissions";
+export {
+  createDraft,
+  listPosts,
+  type NewDraft,
+  type PostCounts,
+  type PostSummary,
+} from "./posts";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
 export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";
