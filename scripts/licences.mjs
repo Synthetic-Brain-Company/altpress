@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 // Licences that can be combined with AGPL-3.0. Anything else needs Mridu to look at it first.
 // MPL-2.0 and LGPL-3.0-or-later are allowed for tools that run in development only
 // (axe-core, lightningcss, sharp's image libraries). Approved in PR #2.
+// OFL-1.1 is for the Inter and Mukta fonts (fonts only, no code). Approved by Mridu in PR 6.
 const ALLOWED = new Set([
   "MIT",
   "ISC",
@@ -17,6 +18,7 @@ const ALLOWED = new Set([
   "Apache-2.0",
   "CC0-1.0",
   "CC-BY-4.0",
+  "OFL-1.1",
   "Unlicense",
   "BlueOak-1.0.0",
   "Python-2.0",

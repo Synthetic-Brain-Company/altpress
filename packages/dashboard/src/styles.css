@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/mukta/devanagari-400.css";
+@import "@fontsource/mukta/devanagari-500.css";
+@import "@fontsource/mukta/devanagari-600.css";
+
+@source "./";
+
+/*
+ * Design tokens from DESIGN.md. Components use these names, never raw colours.
+ * Light is the default. `data-theme="dark"` forces dark. `data-theme="system"` follows the device.
+ */
+:root {
+  --bg-app: #fcfbf9;
+  --bg-sidebar: #f9f6f3;
+  --bg-raised: #ffffff;
+  --bg-element: #f2eeea;
+  --bg-hover: #ebe7e1;
+  --bg-selected: #e4ecff;
+  --border-subtle: #dbd5ce;
+  --border-control: #948e86;
+  --text: #201e1a;
+  --text-muted: #635c54;
+  --text-placeholder: #736e67;
+  --accent: #4845ca;
+  --accent-hover: #3d34b9;
+  --accent-text: #4c51ad;
+  --on-accent: #ffffff;
+  --focus-ring: #4845ca;
+  --agent-tint: #d2f8f5;
+  --agent-solid: #007c77;
+  --agent-text: #006d69;
+  --on-agent: #ffffff;
+  --success-tint: #d9f9df;
+  --success-border: #62a070;
+  --success-text: #266e3b;
+  --danger-tint: #ffded8;
+  --danger-border: #d56a64;
+  --danger-text: #a22e2e;
+  --shadow-1: 0 1px 2px rgb(27 22 17 / 6%);
+  --shadow-2: 0 4px 12px rgb(27 22 17 / 10%);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg-app: #0f0e0d;
+  --bg-sidebar: #151412;
+  --bg-raised: #1e1b18;
+  --bg-element: #1e1b18;
+  --bg-hover: #25221d;
+  --bg-selected: #151739;
+  --border-subtle: #36322c;
+  --border-control: #6e6860;
+  --text: #f1ede8;
+  --text-muted: #c4bcb3;
+  --text-placeholder: #8a857e;
+  --accent: #5b60d7;
+  --accent-hover: #686fe9;
+  --accent-text: #a7b4ff;
+  --focus-ring: #a7b4ff;
+  --agent-tint: #002220;
+  --agent-solid: #30b4ad;
+  --agent-text: #73d1ca;
+  --on-agent: #0f0e0d;
+  --success-tint: #08220f;
+  --success-border: #3b784b;
+  --success-text: #8ad299;
+  --danger-tint: #350b0a;
+  --danger-border: #a9433f;
+  --danger-text: #ff938b;
+  --shadow-1: none;
+  --shadow-2: none;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg-app: #0f0e0d;
+    --bg-sidebar: #151412;
+    --bg-raised: #1e1b18;
+    --bg-element: #1e1b18;
+    --bg-hover: #25221d;
+    --bg-selected: #151739;
+    --border-subtle: #36322c;
+    --border-control: #6e6860;
+    --text: #f1ede8;
+    --text-muted: #c4bcb3;
+    --text-placeholder: #8a857e;
+    --accent: #5b60d7;
+    --accent-hover: #686fe9;
+    --accent-text: #a7b4ff;
+    --focus-ring: #a7b4ff;
+    --agent-tint: #002220;
+    --agent-solid: #30b4ad;
+    --agent-text: #73d1ca;
+    --on-agent: #0f0e0d;
+    --success-tint: #08220f;
+    --success-border: #3b784b;
+    --success-text: #8ad299;
+    --danger-tint: #350b0a;
+    --danger-border: #a9433f;
+    --danger-text: #ff938b;
+    --shadow-1: none;
+    --shadow-2: none;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-sidebar: var(--bg-sidebar);
+  --color-raised: var(--bg-raised);
+  --color-element: var(--bg-element);
+  --color-hover: var(--bg-hover);
+  --color-selected: var(--bg-selected);
+  --color-subtle: var(--border-subtle);
+  --color-control: var(--border-control);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-placeholder: var(--text-placeholder);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-agent-solid: var(--agent-solid);
+  --color-on-agent: var(--on-agent);
+  --color-success-tint: var(--success-tint);
+  --color-success-border: var(--success-border);
+  --color-success-ink: var(--success-text);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-border: var(--danger-border);
+  --color-danger-ink: var(--danger-text);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --font-sans: "Inter Variable", "Mukta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  background: var(--bg-app);
+  color: var(--text);
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
