@@ -32,3 +32,6 @@ coverage/
 
 # Claude Code personal settings (the shared .claude/settings.json is committed)
 .claude/settings.local.json
+
+# temporary folder made by pnpm db:check
+.db-check-tmp/

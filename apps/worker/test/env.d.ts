@@ -7,3 +7,11 @@ declare namespace Cloudflare {
     BUCKET: R2Bucket;
   }
 }
+
+// Vitest runs on Vite, which adds import.meta.glob. Only the form used in db.test.ts is typed here.
+interface ImportMeta {
+  glob(
+    pattern: string,
+    options: { query: "?raw"; import: "default"; eager: true },
+  ): Record<string, string>;
+}

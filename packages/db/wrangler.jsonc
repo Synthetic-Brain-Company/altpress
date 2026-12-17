@@ -1,0 +1,14 @@
+{
+  // Only for the db:* scripts on your own computer: they use `--local`, so no Cloudflare account
+  // is touched. The Worker's own configuration is separate and comes with apps/worker.
+  "name": "altpress-db-tooling",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "altpress",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
