@@ -1,0 +1,27 @@
+---
+import { env } from "cloudflare:workers";
+import { Dashboard } from "@altpress/dashboard";
+import "@altpress/dashboard/styles.css";
+import { siteInfo } from "../../site";
+
+const site = await siteInfo(env);
+---
+
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{site.siteName}</title>
+    <script is:inline>
+      // Set the saved theme before the page paints, so it never flashes the wrong colours.
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("altpress-theme") || "system";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <Dashboard client:only="react" siteName={site.siteName} domain={site.domain} />
+  </body>
+</html>

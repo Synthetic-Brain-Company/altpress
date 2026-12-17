@@ -1,0 +1,155 @@
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useRouterState,
+} from "@tanstack/react-router";
+import { createContext, useContext, useState } from "react";
+import { Sidebar } from "./components/sidebar";
+import { Topbar } from "./components/topbar";
+import { authClient } from "./lib/auth-client";
+import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
+import { ComingSoon } from "./pages/coming-soon";
+import { EmptyPosts } from "./pages/empty-posts";
+import { SignIn } from "./pages/sign-in";
+
+export interface DashboardProps {
+  /** The publication's name, for the sign-in page and the side menu. */
+  siteName: string;
+  /** The site's domain, for example example.com. */
+  domain: string;
+}
+
+const SiteContext = createContext<DashboardProps>({ siteName: "AltPress", domain: "" });
+
+const TITLES = {
+  "/": "Home",
+  "/posts": "Posts",
+  "/newsletter": "Newsletter",
+  "/subscribers": "Subscribers",
+  "/analytics": "Analytics",
+  "/agents": "Agents",
+  "/approvals": "Approvals",
+  "/data": "Import and export",
+  "/settings": "Settings",
+  "/help": "Help and docs",
+} as const;
+
+function Frame() {
+  const site = useContext(SiteContext);
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const session = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => (await authClient().getSession()).data,
+  });
+  const [theme, setTheme] = useState<Theme>(getStoredTheme);
+
+  if (session.isPending) return null;
+  if (session.isError) {
+    return (
+      <p role="alert" className="p-8 text-[13px] text-danger-ink">
+        We could not check your sign-in. Reload the page to try again.
+      </p>
+    );
+  }
+  if (!session.data) return <Navigate to="/sign-in" />;
+
+  const resolved = resolveTheme(theme);
+  const title = (TITLES as Record<string, string>)[path] ?? "AltPress";
+
+  function toggleTheme() {
+    const next: Theme = resolved === "dark" ? "light" : "dark";
+    applyTheme(next);
+    setTheme(next);
+  }
+
+  async function signOut() {
+    await authClient().signOut();
+    window.location.assign("/admin/sign-in");
+  }
+
+  return (
+    <div className="flex h-screen">
+      <Sidebar
+        siteName={site.siteName}
+        domain={site.domain}
+        userName={session.data.user.name}
+        resolvedTheme={resolved}
+        onToggleTheme={toggleTheme}
+        onSignOut={signOut}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar title={title} />
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function SignInPage() {
+  const site = useContext(SiteContext);
+  return <SignIn siteName={site.siteName} domain={site.domain} />;
+}
+
+const rootRoute = createRootRoute({ component: Outlet });
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in",
+  component: SignInPage,
+});
+const frameRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "frame",
+  component: Frame,
+});
+
+function page<P extends string>(path: P, component: () => React.JSX.Element) {
+  return createRoute({ getParentRoute: () => frameRoute, path, component });
+}
+
+function soon<P extends keyof typeof TITLES>(path: P) {
+  return page(path, () => <ComingSoon title={TITLES[path]} />);
+}
+
+const routeTree = rootRoute.addChildren([
+  signInRoute,
+  frameRoute.addChildren([
+    soon("/"),
+    page("/posts", EmptyPosts),
+    soon("/newsletter"),
+    soon("/subscribers"),
+    soon("/analytics"),
+    soon("/agents"),
+    soon("/approvals"),
+    soon("/data"),
+    soon("/settings"),
+    soon("/help"),
+  ]),
+]);
+
+const router = createRouter({ routeTree, basepath: "/admin", defaultPreload: "intent" });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+/** The dashboard. Astro mounts it at /admin as one client-only island. */
+export function Dashboard(props: DashboardProps) {
+  return (
+    <SiteContext.Provider value={props}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </SiteContext.Provider>
+  );
+}

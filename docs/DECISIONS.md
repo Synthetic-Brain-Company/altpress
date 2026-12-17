@@ -192,3 +192,19 @@ Entry format:
 **New packages (approved by Mridu):** `astro` 7.5.2, `@astrojs/cloudflare` 15.0.0, `hono` 5.0.3 (all MIT) and `cf` 1.1.0 (dev tool).
 **Note:** `cf dev` keeps local data in `apps/worker/.cloudflare/state`, in its own database file. `pnpm db:migrate:local` uses wrangler and writes a different file, so `cf dev` starts with an empty database. Sign-in under `cf dev` also cannot send mail yet. Both come with the setup command PR. CI does not run `cf build` yet: that needs a workflow change that Mridu must name.
 **Source:** Phase 1, PR 5.
+
+## D-024: Dashboard shell at `/admin`
+
+**Status:** Proposed
+**Decision:**
+- **Where it lives.** `packages/dashboard` holds the React app. `apps/worker/src/pages/admin/[...path].astro` mounts it as one client-only island. Pages inside use TanStack Router with the base path `/admin`. Data uses TanStack Query. The side menu user menu uses one Radix package (`@radix-ui/react-dropdown-menu`). Icons are Lucide.
+- **Look.** Colours, sizes and shapes come from `DESIGN.md` as CSS variables in `packages/dashboard/src/styles.css`, with Tailwind 4. Light and dark both work. The built screens follow `SCREENS.pdf` that Mridu supplied on 17 Dec 2026: Sign in, Check your email, the side menu and top bar, and the empty Posts page.
+- **Fonts.** Inter (variable, all weights) and Mukta (Devanagari, weights 400, 500 and 600), from the Fontsource packages. Both are under the SIL Open Font Licence 1.1. `scripts/licences.mjs` now allows `OFL-1.1`. Mridu approved this. Other Indian scripts (Tamil, Gujarati, Punjabi) fall back to the system font until we add them.
+- **Sign-in page.** It uses the Better Auth browser client: magic link and passkey. It never says whether an address has an account. The page name comes from the `site.name` setting (default "AltPress") and the domain from `SITE_URL`.
+- **Theme.** The Light and Dark switch saves the choice in the browser (`localStorage`, key `altpress-theme`). `DESIGN.md` says the choice should follow the writer's account. That comes with the settings screen. The reader site script is a different thing: the ban on `localStorage` in `CLAUDE.md` is about readers.
+- **Not built yet, so shown but off or marked:** Search, the bell and New post in the top bar, "Write a post" and "Import posts" on the empty page, the Approvals count, and every other menu page (they say "This screen is not built yet").
+**Why:** Roadmap Phase 1 asks for a dashboard shell with sign-in and a side menu.
+**New packages (approved by Mridu):** `react`, `react-dom`, `@astrojs/react`, `tailwindcss`, `@tailwindcss/vite`, `@tanstack/react-router`, `@tanstack/react-query`, `@radix-ui/react-dropdown-menu`, `lucide-react` (ISC), `@fontsource-variable/inter` and `@fontsource/mukta` (OFL-1.1).
+**Note:** `SCREENS.pdf` is not in the repo (Mridu chose to keep it out), so a later session needs it uploaded again to match the next screens. No browser test runs in CI: the Playwright config has no web server, and changing it needs Mridu to name the change. The screens were checked by hand against the PDF in a headless browser.
+**Source:** Phase 1, PR 6.
+

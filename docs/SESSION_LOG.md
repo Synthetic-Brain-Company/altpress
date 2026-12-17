@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 07: Phase 1, PR 6: dashboard shell (branch `feat/dashboard-shell`)
+
+**Date:** 2026-12-17
+**Scope:** Build the dashboard shell so it matches the screens in `SCREENS.pdf`: sign in, Check your email, the side menu, top bar and the empty Posts page, in light and dark.
+**Done:** `packages/dashboard` (router, tokens, sign-in with magic link and passkey, side menu, top bar, user menu with Sign out, theme switch, empty Posts page, "not built yet" pages), the `/admin` Astro page, `siteInfo` (site name and domain), and the OFL-1.1 licence for fonts. 11 new packages, all approved by Mridu. D-024. No migration, no API change, no changeset.
+**Decisions:** D-024 (Proposed).
+**Checked:** typecheck 20 of 20, lint, `pnpm test` 67 of 67, `test:workers` 56 of 56, `cf build`. I ran the app with `cf dev` and compared screenshots with the PDF in a headless browser. I fixed two differences: a monospace font on the Ctrl K hint and the clipped active-item bar. I broke the code on purpose 3 ways. Two made a test fail. The third (a non-text site name) gave the same result, because a `try/catch` already hides it, so it is not a gap.
+**Not done:** Search, the bell, New post, the Approvals count, the Setup wizard, Home and the Posts table (later PRs). Theme saved per account. Other Indian scripts for fonts. A browser test in CI. A full passkey round trip in a browser. The PDF is not in the repo.
+**Status:** Complete
+
+---
+
 ## Session 06: Phase 1, PR 5: Worker shell (branch `feat/worker-shell`)
 
 **Date:** 2026-12-17
