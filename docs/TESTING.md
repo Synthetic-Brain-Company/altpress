@@ -113,3 +113,5 @@ A PR that goes over a budget fails. Make it smaller. Raising a budget needs Mrid
 ## Coverage
 
 `packages/core`, `packages/auth`, `packages/crypto` and `packages/email` keep at least 90% line coverage. Other packages at least 70% (proposed). Coverage never goes down in a PR.
+
+`pnpm test:coverage` enforces the limit for `packages/crypto` and `packages/email`. `packages/core` and `packages/auth` are tested inside workerd, where the coverage tool cannot measure them yet, so their limit is checked by hand until it can (D-022).

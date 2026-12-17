@@ -50,7 +50,15 @@ async function addUser(email: string, role?: "owner" | "editor" | "author" | "re
 
 // The test database is not reset between tests, so start each test from nothing.
 // Tables that point at `user` go first.
-const OUR_TABLES = ["account", "session", "verification", "settings", "activity_entries", "user"];
+const OUR_TABLES = [
+  "passkey",
+  "account",
+  "session",
+  "verification",
+  "settings",
+  "activity_entries",
+  "user",
+];
 
 beforeEach(async () => {
   for (const table of OUR_TABLES) await env.DB.prepare(`DROP TABLE IF EXISTS ${table}`).run();
@@ -66,6 +74,7 @@ describe("tables", () => {
     expect(names).toEqual([
       "account",
       "activity_entries",
+      "passkey",
       "session",
       "settings",
       "user",
@@ -73,13 +82,48 @@ describe("tables", () => {
     ]);
   });
 
-  it("has no column that could hold an IP address or a device description", async () => {
+  // Better Auth cannot start without session.ip_address and session.user_agent (D-022).
+  // Mridu approved this change to the old "no such column" test. It stays strict:
+  // those two columns may exist only on `session`, and they can never hold a value.
+  it("has an IP or device column only on session, and only the two Better Auth needs", async () => {
     const { results } = await env.DB.prepare(
       "SELECT m.name AS tbl, p.name AS col FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type = 'table'",
     ).all<{ tbl: string; col: string }>();
     expect(results.length).toBeGreaterThan(10);
-    const bad = results.filter((r) => /(^|_)ip(_|$)|ipaddress|user_?agent|useragent/i.test(r.col));
-    expect(bad).toEqual([]);
+    const found = results.filter((r) =>
+      /(^|_)ip(_|$)|ipaddress|user_?agent|useragent/i.test(r.col),
+    );
+    expect(found.map((r) => `${r.tbl}.${r.col}`).sort()).toEqual([
+      "session.ip_address",
+      "session.user_agent",
+    ]);
+  });
+
+  it("refuses to save an IP address or a device description in a session", async () => {
+    const u = await addUser("session-owner@example.com");
+    const insert = (column: string, value: string | null) =>
+      env.DB.prepare(
+        `INSERT INTO session (id, user_id, token, expires_at, created_at, updated_at, ${column}) VALUES (?, ?, ?, 1, 1, 1, ?)`,
+      )
+        .bind(
+          `ses_${Math.random().toString(36).slice(2, 26).padEnd(24, "0")}`,
+          u.id,
+          `tok-${Math.random()}`,
+          value,
+        )
+        .run();
+
+    await expect(insert("ip_address", "203.0.113.5")).rejects.toThrow(/must stay empty/);
+    await expect(insert("user_agent", "ExampleBrowser/1.0")).rejects.toThrow(/must stay empty/);
+    await insert("ip_address", null);
+
+    // Changing a session later is refused too.
+    await expect(
+      env.DB.prepare("UPDATE session SET ip_address = '203.0.113.5'").run(),
+    ).rejects.toThrow(/must stay empty/);
+    await expect(
+      env.DB.prepare("UPDATE session SET user_agent = 'ExampleBrowser/1.0'").run(),
+    ).rejects.toThrow(/must stay empty/);
   });
 });
 

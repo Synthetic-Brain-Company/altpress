@@ -9,5 +9,13 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@altpress/core": "workspace:*",
+    "@altpress/db": "workspace:*",
+    "@altpress/email": "workspace:*",
+    "@altpress/ids": "workspace:*",
+    "@better-auth/passkey": "1.7.30",
+    "better-auth": "1.7.30"
   }
 }

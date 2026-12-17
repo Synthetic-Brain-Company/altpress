@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 05: Phase 1, PR 4: email and sign-in (branch `feat/auth-email`)
+
+**Date:** 2026-12-17
+**Scope:** Build `packages/email` and `packages/auth`, and add the passkey table.
+**Done:** `packages/email`: `EmailProvider`, a test outbox that throws unless `ENV=test`, a Resend adapter on `fetch` (11 tests). `packages/auth`: `createAuth` (Better Auth, Drizzle adapter, magic link, passkey, no password, no sign-up, no IP tracking, our ID generator) and `actorFromSession`. `packages/db`: `passkey` table (migration 0001), `session.ip_address` and `session.user_agent` (0002), and triggers that keep both empty (0003). All three migrations are additive. 13 new tests in `apps/worker/test/auth.test.ts`. `pnpm test:coverage`. New packages `better-auth`, `@better-auth/passkey` and `@vitest/coverage-v8`, all MIT and approved by Mridu. D-022. No API or MCP change, no changeset.
+**Decisions:** D-022 (Proposed). Better Auth would not start without the two session columns. I asked Mridu, who chose locked columns and approved changing the old db test. That test is now: only `session` has such columns, only these two, and they refuse any value.
+**Checked:** typecheck 20 of 20, `test:workers` 45 of 45, `pnpm test` and `test:coverage` pass (crypto and email 100% lines), `db:check` passes. I broke the code on purpose 10 ways. Each made a test fail, except one: with passwords turned on, the old test still passed, so I made the test try a password sign-up. The same break now fails it. The break test also showed that Better Auth does try to save the IP and user agent, so the blanking hook is needed. Mistake: while cleaning up I ran a restore on the wrong file and put the email placeholder back. I noticed in the status output and restored it from my saved copy, then re-ran its tests.
+**Not done:** The `ResendGate` Durable Object and the encrypted Resend key (Worker PR). Passkey sign-in end to end in a browser. Google and GitHub sign-in. Coverage for core and auth. Invites for editors and authors. The first owner is made by the setup command (PR 6).
+**Status:** Complete
+
+---
+
 ## Session 04: Phase 1, PR 3: core package (branch `feat/core-package`)
 
 **Date:** 2026-12-17
