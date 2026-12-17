@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 02: Phase 1, PR 1: crypto package (branch `feat/crypto-package`)
+
+**Date:** 2026-12-17
+**Scope:** Start Phase 1. Plan it as six PRs, and build the first: `packages/crypto`.
+**Done:** `packages/crypto` with `createKeyRing`, `encryptSecret`, `decryptSecret`, `reencryptSecret`, `fingerprint` and `lastFour`, written test first (26 tests). Valid made-up keys in `apps/worker/.dev.vars.example`. D-019. A note on key format in `docs/SECURITY.md`. No new dependencies, no migrations, no API or MCP changes.
+**Decisions:** D-019 (Proposed). Phase 1 plan: PR 1 crypto, PR 2 db, PR 3 core, PR 4 email and auth, PR 5 worker and dashboard shell, PR 6 setup command.
+**Checked:** typecheck passes in all packages, lint clean, `pnpm test` all pass (26 new). I broke the code on purpose in two copies (no row binding in the encryption, and the same IV every time). Each copy failed 2 tests, so the tests do catch those mistakes. Not done: a coverage report. The 90% limit for `packages/crypto` is in `docs/TESTING.md`, but no coverage tool is installed. It needs a new package (`@vitest/coverage-v8`), so I am asking first.
+**Not done:** PRs 2 to 6. Open questions for Mridu: whether Phase 1 includes the Resend adapter (PR 4), and `cloudflare.config.ts` or a Wrangler file (PR 5).
+**Status:** Complete
+
+---
+
 ## Session 01: Phase 0 repo setup (branches `claude/focused-cannon-uidivt`, `chore/phase-0-setup`, `ci/phase-0-workflows`)
 
 **Date:** 2026-12-17

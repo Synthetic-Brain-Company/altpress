@@ -7,7 +7,7 @@ States: Not started · In progress · Done · Blocked
 | Phase | What | State |
 |---|---|---|
 | 0 | Repo setup | In progress |
-| 1 | Base: setup command, tables, owner sign-in, roles, settings | Not started |
+| 1 | Base: setup command, tables, owner sign-in, roles, settings | In progress |
 | 2 | Write and publish | Not started |
 | 3 | Newsletter | Not started |
 | 4 | Move in and move out | Not started |

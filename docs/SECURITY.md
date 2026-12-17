@@ -47,7 +47,9 @@ For every Resend, payment and model key, and every Resend ID:
 3. The additional data is the table, the column and the row ID, so a value copied to another row fails to decrypt.
 4. The row stores the IV, the encrypted value and the key version.
 5. Where we must look a value up (for example a Resend contact ID from a webhook), we store an HMAC fingerprint made with the separate fingerprint key, never the plain value.
-6. The dashboard shows only the last 4 characters.
+6. The dashboard shows only the last 4 characters. A value shorter than 8 characters shows nothing, so a short key is never shown whole.
+
+**Key format.** The master key and the fingerprint key are each 32 random bytes, base64 encoded. The master key lives in a key ring with a version number for each key. New values use the highest version, and each row stores the version it used. The additional data is a JSON list of table, column and row ID, so one part can never run into the next. The code is in `packages/crypto` (D-019).
 
 Worker secrets: the master key, the fingerprint key and the Better Auth secret. The setup command makes them on the owner's own Cloudflare account. They are never in D1, code, logs, fixtures, test snapshots or backups.
 
