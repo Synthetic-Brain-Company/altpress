@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars. The values are made up and only work on your own computer.
+# Never put a real key in this file. Real keys are set by the setup command or by CI.
+ENV=development
+MASTER_KEY=made-up-local-master-key-do-not-use-in-production
+FINGERPRINT_KEY=made-up-local-fingerprint-key-do-not-use
+BETTER_AUTH_SECRET=made-up-local-auth-secret-do-not-use

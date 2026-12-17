@@ -128,3 +128,10 @@ Entry format:
 **Decision:** Every deployment happens from `main`. Every new feature or session gets its own branch. When the feature is done, a PR goes into `main`. Mridu merges the PR, and the merge starts the deploy. Once that deploy succeeds, the branch is deleted. No auto-merge.
 **Why:** One place to deploy from, a person checks every change before it goes live, and old branches don't pile up.
 **Source:** Mridu's message, 17 Dec 2026. Full rule in `CLAUDE.md` > Branch strategy.
+
+## D-017: Use `@cloudflare/vitest-plugin` for the Workers test pool
+
+**Status:** Proposed
+**Decision:** The Workers test pool comes from `@cloudflare/vitest-plugin`. Cloudflare renamed `@cloudflare/vitest-pool-workers` to this package and stopped updating the old one. Same job, same licence (MIT), and it works with Vitest 4 and 5.
+**Why:** A deprecated package would get no more fixes.
+**Source:** Phase 0 setup session.
