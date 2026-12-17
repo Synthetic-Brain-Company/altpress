@@ -57,6 +57,7 @@ const OUR_TABLES = [
   "verification",
   "settings",
   "secrets",
+  "agent_keys",
   "activity_entries",
   "user",
 ];
@@ -75,6 +76,7 @@ describe("tables", () => {
     expect(names).toEqual([
       "account",
       "activity_entries",
+      "agent_keys",
       "passkey",
       "secrets",
       "session",

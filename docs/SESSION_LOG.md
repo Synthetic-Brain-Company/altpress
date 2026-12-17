@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 11: Phase 1, PR 10: Agent keys (branch `feat/agent-keys`)
+
+**Date:** 2026-12-17
+**Scope:** Mridu chose "Team and Agent keys". Only Agent keys were built, because Team has no design and no doc.
+**Done:** `agent_keys` table (migration 0005, additive), key functions in `packages/core` (make, list, revoke, authenticate), `GET`, `POST` and `DELETE /api/v1/keys`, a shared `ownerGuard`, the Agent keys and API page (MCP address, key table, new key form with the secret shown once, revoke, scopes box), and rows in the access matrix. No new package, no changeset. D-028. `docs/API.md` updated.
+**Decisions:** D-028 (Proposed). Open question for Mridu: no `Idempotency-Key` replay on `POST /keys`.
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 121 of 121, `test:workers` 108 of 108, `test:access` 16 of 16, `test:approval` 1 of 1, `db:check`, licence check, test-integrity check, migration 0005 applies locally, `cf build`. I opened the page in Chromium with the API faked and clicked through make, copy, saved and revoke. I broke the code on purpose 6 ways (revoked key works, secret stored plain, ended key works, secret in the list, editor allowed, scope check removed). The last one passed at first because only the route checked scopes, so I added a test on the service layer and it then failed as it should.
+**Not done:** Team section. No route or MCP tool accepts a key yet. The dark theme of the page was not looked at. A Playwright test for the page.
+**Status:** Complete
+
+---
+
 ## Session 10: Phase 1, PR 9: Site design settings (branch `feat/settings-publication`)
 
 **Date:** 2026-12-17

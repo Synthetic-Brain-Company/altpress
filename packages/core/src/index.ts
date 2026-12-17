@@ -1,5 +1,14 @@
 export { type ActivityInput, activityInsert, listActivity, recordActivity } from "./activity";
 export {
+  AGENT_SCOPES,
+  type AgentKeyRecord,
+  authenticateAgentKey,
+  createAgentKey,
+  listAgentKeys,
+  type NewAgentKey,
+  revokeAgentKey,
+} from "./agent-keys";
+export {
   type EmailSettings,
   type EmailSettingsChange,
   getEmailSettings,

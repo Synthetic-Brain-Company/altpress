@@ -12,6 +12,13 @@ const SECTIONS = [
   "Danger zone",
 ] as const;
 
+// The sections that are built, and where they live.
+const BUILT = {
+  "Site design": "/settings/design",
+  "Email sending": "/settings/email",
+  "Agent keys and API": "/settings/keys",
+} as const;
+
 /** The Settings page: a short menu on the left and the chosen section on the right. */
 export function Settings() {
   return (
@@ -21,9 +28,9 @@ export function Settings() {
         <ul>
           {SECTIONS.map((name) => (
             <li key={name}>
-              {name === "Email sending" || name === "Site design" ? (
+              {name in BUILT ? (
                 <Link
-                  to={name === "Email sending" ? "/settings/email" : "/settings/design"}
+                  to={BUILT[name as keyof typeof BUILT]}
                   className="flex h-8 items-center rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
                 >
                   {name}

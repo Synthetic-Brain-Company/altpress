@@ -141,6 +141,8 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 | `GET /analytics/posts/{id}`, `/issues/{id}`, `/list` | Stats | Owner, Editor, or `stats:read` |
 | `GET /activity` | Activity log | Owner |
 | `GET /keys`, `POST /keys`, `DELETE /keys/{id}` | Agent keys | Owner. Never a key |
+
+`POST /keys` takes `{ "name", "scopes", "expiresAt"? }` (`expiresAt` is an ISO 8601 time in the future, or `null`). It answers `201` with the key and, once, its `secret` (`ap_` and 40 letters and digits). The answer has `Cache-Control: no-store`. `GET /keys` lists the keys that are not revoked, newest first, as `{ "data": [{ id, name, lastFour, scopes, expiresAt, lastUsedAt, createdAt }] }`. It never holds a secret. `DELETE /keys/{id}` revokes a key and answers `204`. A key that is unknown or already revoked is `404 not_found`. `POST /keys` does not replay on an `Idempotency-Key`, because a replay would have to store the secret (D-028).
 | `GET /settings`, `PATCH /settings` | Site settings, Resend connection | Owner. Never a key |
 | `PUT /settings/email/resend-key` | Test a Resend key with Resend, then save it encrypted. Body `{ "apiKey" }`. Answers `{ connected, keyLastFour }`. A wrong or send-only key is `400 invalid_input` with field `apiKey` and nothing is saved | Owner. Never a key |
 | `GET /settings/email/segments` | The segments in the owner's Resend account, `{ data: [{ id, name }] }`. `422 resend_not_connected` before a key is saved | Owner. Never a key |

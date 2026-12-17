@@ -15,6 +15,7 @@ const OUR_TABLES = [
   "verification",
   "settings",
   "secrets",
+  "agent_keys",
   "activity_entries",
   "user",
 ];
