@@ -8,6 +8,19 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
-  }
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12"
+  },
+  "dependencies": {
+    "@altpress/ids": "workspace:*"
+  },
+  "bin": {
+    "create-altpress": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ]
 }

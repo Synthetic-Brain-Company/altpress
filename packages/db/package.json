@@ -11,8 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "db:check": "node scripts/check.mjs",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to ../../.wrangler/state",
-    "db:seed": "wrangler d1 execute DB --local --config wrangler.jsonc --persist-to ../../.wrangler/state --file seed/seed.sql"
+    "db:migrate:local": "pnpm --filter @altpress/worker exec cf d1 migrations apply 6f1d6a0e-4c0b-4b8e-9d3a-2f6f0a1b7c11 --local --dir ../../packages/db/migrations",
+    "db:seed": "pnpm --filter @altpress/worker exec cf d1 migrations apply 6f1d6a0e-4c0b-4b8e-9d3a-2f6f0a1b7c11 --local --dir ../../packages/db/seed --table seed_applied"
   },
   "dependencies": {
     "@altpress/ids": "workspace:*",

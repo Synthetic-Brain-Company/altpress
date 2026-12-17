@@ -130,7 +130,15 @@ importers:
         specifier: workspace:*
         version: link:../db
 
-  packages/create-altpress: {}
+  packages/create-altpress:
+    dependencies:
+      '@altpress/ids':
+        specifier: workspace:*
+        version: link:../ids
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
 
   packages/crypto: {}
 
@@ -5511,7 +5519,7 @@ snapshots:
 
   '@types/node-fetch@2.6.13':
     dependencies:
-      '@types/node': 18.19.130
+      '@types/node': 26.6.12
       form-data: 4.0.7
 
   '@types/node@18.19.130':

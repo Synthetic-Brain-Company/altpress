@@ -1,0 +1,199 @@
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Runner, RunOptions, RunResult } from "./cf.ts";
+import { describePlan, runSetup, type SetupAnswers, type SetupOptions } from "./setup.ts";
+
+const DB_ID = "11111111-2222-3333-4444-555555555555";
+const KV_ID = "0123456789abcdef0123456789abcdef";
+const SECRETS = {
+  MASTER_KEY: "master-key-value-for-tests-only",
+  FINGERPRINT_KEY: "fingerprint-key-value-for-tests-only",
+  BETTER_AUTH_SECRET: "auth-secret-value-for-tests-only",
+};
+
+const answers: SetupAnswers = {
+  siteName: "Small Print",
+  ownerName: "Kavya Menon",
+  ownerEmail: "kavya@example.test",
+  region: "apac",
+  siteUrl: "https://example.test",
+};
+
+interface Call {
+  args: string[];
+  options: RunOptions;
+}
+
+/** A fake runner. `replies` maps the start of a command to its answer. Nothing real is run. */
+function fakeRunner(replies: Record<string, Partial<RunResult>> = {}) {
+  const calls: Call[] = [];
+  const defaults: Record<string, string> = {
+    "d1 create": JSON.stringify({ result: { uuid: DB_ID } }),
+    "kv namespaces create": JSON.stringify({ result: { id: KV_ID } }),
+    "workers secrets list": "MASTER_KEY FINGERPRINT_KEY BETTER_AUTH_SECRET",
+    deploy: "Deployed to https://small-print.example.workers.dev",
+  };
+  const runner: Runner = {
+    async run(args, options = {}) {
+      calls.push({ args, options });
+      const key = args.slice(3).join(" ");
+      const match = Object.keys({ ...defaults, ...replies })
+        .filter((prefix) => key.startsWith(prefix))
+        .sort((a, b) => b.length - a.length)[0];
+      const reply = match ? (replies[match] ?? { stdout: defaults[match] }) : {};
+      return { code: 0, stdout: "", stderr: "", ...reply };
+    },
+  };
+  return { runner, calls };
+}
+
+let appDir: string;
+const logged: string[] = [];
+
+beforeEach(async () => {
+  appDir = await mkdtemp(join(tmpdir(), "altpress-setup-"));
+  await mkdir(join(appDir, "apps", "worker"), { recursive: true });
+  logged.length = 0;
+});
+afterEach(() => rm(appDir, { recursive: true, force: true }));
+
+const options = (runner: Runner, extra: Partial<SetupOptions> = {}): SetupOptions => ({
+  appDir,
+  dryRun: false,
+  runner,
+  log: (line) => logged.push(line),
+  now: () => 1_800_000_000_000,
+  secrets: SECRETS,
+  ...extra,
+});
+
+const commands = (calls: Call[]) => calls.map((call) => call.args.slice(3).join(" "));
+
+describe("runSetup", () => {
+  it("runs the steps in order", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup(answers, options(runner));
+    const steps = commands(calls).map((text) => text.split(" ").slice(0, 3).join(" "));
+    expect(steps.filter(Boolean)).toEqual([
+      "whoami --json",
+      "d1 create --name",
+      "kv namespaces create",
+      "r2 buckets create",
+      "d1 migrations apply",
+      "deploy",
+      "workers secrets list",
+      `d1 query ${DB_ID}`,
+    ]);
+    expect(calls[0]?.args.slice(0, 2)).toEqual(["pnpm", "install"]);
+  });
+
+  it("signs in only when Cloudflare says nobody is signed in", async () => {
+    const signedOut = fakeRunner({ "whoami --json": { code: 1 } });
+    await runSetup(answers, options(signedOut.runner));
+    const login = signedOut.calls.find((call) => call.args[3] === "login");
+    expect(login?.options.inherit).toBe(true);
+
+    const signedIn = fakeRunner();
+    await runSetup(answers, options(signedIn.runner));
+    expect(signedIn.calls.some((call) => call.args[3] === "login")).toBe(false);
+  });
+
+  it("keeps secrets out of every command line and out of the config file", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup(answers, options(runner));
+    for (const value of Object.values(SECRETS)) {
+      for (const call of calls) expect(call.args.join(" ")).not.toContain(value);
+      expect(
+        await readFile(join(appDir, "apps", "worker", "cloudflare.config.ts"), "utf8"),
+      ).not.toContain(value);
+      expect(logged.join("\n")).not.toContain(value);
+    }
+  });
+
+  it("gives the secrets only to the deploy, in its environment", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup(answers, options(runner));
+    const withSecrets = calls.filter((call) => call.options.env?.MASTER_KEY);
+    expect(withSecrets.map((call) => call.args[3])).toEqual(["deploy"]);
+    expect(withSecrets[0]?.options.env).toMatchObject(SECRETS);
+  });
+
+  it("writes the config with the new IDs and the site address", async () => {
+    const { runner } = fakeRunner();
+    await runSetup(answers, options(runner));
+    const config = await readFile(join(appDir, "apps", "worker", "cloudflare.config.ts"), "utf8");
+    expect(config).toContain(DB_ID);
+    expect(config).toContain(KV_ID);
+    expect(config).toContain('"https://example.test"');
+    expect(config).toContain('"altpress-small-print"');
+  });
+
+  it("uses the workers.dev address and deploys again when there is no domain", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup({ ...answers, siteUrl: "" }, options(runner));
+    expect(commands(calls).filter((text) => text === "deploy")).toHaveLength(2);
+    const config = await readFile(join(appDir, "apps", "worker", "cloudflare.config.ts"), "utf8");
+    expect(config).toContain("https://small-print.example.workers.dev");
+    expect(logged.join("\n")).toContain(
+      "Dashboard: https://small-print.example.workers.dev/admin/",
+    );
+  });
+
+  it("creates the owner with the address in a batch, not in the SQL text", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup(answers, options(runner));
+    const query = calls.find((call) => call.args[3] === "d1" && call.args[4] === "query");
+    const batch = JSON.parse(query?.args[query.args.indexOf("--batch") + 1] ?? "[]") as {
+      sql: string;
+      params: string[];
+    }[];
+    expect(batch).toHaveLength(2);
+    expect(batch[0]?.params).toContain("kavya@example.test");
+    expect(batch[0]?.sql).not.toContain("kavya@example.test");
+  });
+
+  it("prints the first sign-in link once, at the end", async () => {
+    const { runner } = fakeRunner();
+    await runSetup(answers, options(runner));
+    const links = logged.filter((line) => line.includes("/auth/magic-link/verify?token="));
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain("https://example.test/auth/magic-link/verify");
+    expect(logged.at(-1)).toContain("Resend");
+  });
+
+  it("warns when the secrets are not on the Worker", async () => {
+    const { runner } = fakeRunner({ "workers secrets list": { stdout: "MASTER_KEY" } });
+    await runSetup(answers, options(runner));
+    expect(logged.join("\n")).toContain("FINGERPRINT_KEY, BETTER_AUTH_SECRET");
+  });
+
+  it("stops at the first problem and says what to do", async () => {
+    const { runner, calls } = fakeRunner({ "d1 create": { code: 1 } });
+    await expect(runSetup(answers, options(runner))).rejects.toThrow(
+      /Creating the database did not work.*another site name/,
+    );
+    expect(commands(calls).some((text) => text.startsWith("kv "))).toBe(false);
+    expect(commands(calls).some((text) => text === "deploy")).toBe(false);
+  });
+
+  it("stops when a new database has no ID in the answer", async () => {
+    const { runner } = fakeRunner({ "d1 create": { stdout: "created" } });
+    await expect(runSetup(answers, options(runner))).rejects.toThrow(/ID is not in the answer/);
+  });
+
+  it("does not deploy if the migrations fail", async () => {
+    const { runner, calls } = fakeRunner({ "d1 migrations apply": { code: 1 } });
+    await expect(runSetup(answers, options(runner))).rejects.toThrow(/migrations did not work/);
+    expect(commands(calls).some((text) => text === "deploy")).toBe(false);
+  });
+
+  it("runs nothing on a dry run", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup(answers, options(runner, { dryRun: true }));
+    expect(calls).toHaveLength(0);
+    expect(logged.length).toBe(describePlan(answers).length + 1);
+    expect(logged.join("\n")).not.toContain("magic-link");
+  });
+});

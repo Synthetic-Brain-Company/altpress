@@ -1,0 +1,88 @@
+import { spawn } from "node:child_process";
+
+export interface RunResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+export interface RunOptions {
+  /** Extra environment for this command only. Secrets go here, never in the arguments. */
+  env?: Record<string, string>;
+  cwd?: string;
+  /** Show the command's own output and let it ask questions (for `cf login`). */
+  inherit?: boolean;
+}
+
+/** Runs one command. Tests give the setup a fake one, so no real Cloudflare account is used. */
+export interface Runner {
+  run(args: string[], options?: RunOptions): Promise<RunResult>;
+}
+
+export const nodeRunner: Runner = {
+  run(args, options = {}) {
+    const [command, ...rest] = args;
+    if (!command) return Promise.reject(new Error("No command to run."));
+    return new Promise((resolve, reject) => {
+      const child = spawn(command, rest, {
+        cwd: options.cwd,
+        env: { ...process.env, ...options.env },
+        stdio: options.inherit ? "inherit" : ["ignore", "pipe", "pipe"],
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout?.on("data", (chunk: Buffer) => {
+        stdout += chunk.toString();
+      });
+      child.stderr?.on("data", (chunk: Buffer) => {
+        stderr += chunk.toString();
+      });
+      child.on("error", reject);
+      child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    });
+  },
+};
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const KV_ID = /^[0-9a-f]{32}$/i;
+
+function findKey(value: unknown, keys: string[]): string | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  for (const [key, inner] of Object.entries(value)) {
+    if (keys.includes(key) && typeof inner === "string") return inner;
+  }
+  for (const inner of Object.values(value)) {
+    const found = findKey(inner, keys);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function parseJson(text: string): unknown {
+  const start = text.indexOf("{");
+  if (start < 0) return undefined;
+  try {
+    return JSON.parse(text.slice(start));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The ID of a new D1 database, from the output of `cf d1 create`. */
+export function parseDatabaseId(output: string): string | undefined {
+  const fromJson = findKey(parseJson(output), ["uuid", "id"]);
+  if (fromJson && UUID.test(fromJson)) return fromJson;
+  return output.match(UUID)?.[0];
+}
+
+/** The ID of a new KV namespace, from the output of `cf kv namespaces create`. */
+export function parseKvId(output: string): string | undefined {
+  const fromJson = findKey(parseJson(output), ["id"]);
+  if (fromJson && KV_ID.test(fromJson)) return fromJson;
+  return output.match(/\b[0-9a-f]{32}\b/i)?.[0];
+}
+
+/** The `workers.dev` address in the output of a deploy. */
+export function parseWorkersDevUrl(output: string): string | undefined {
+  return output.match(/https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev/i)?.[0];
+}

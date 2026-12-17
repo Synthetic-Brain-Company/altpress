@@ -71,6 +71,8 @@ The setup command, in `packages/create-altpress`:
 6. Runs the migrations and deploys with the `cf` CLI.
 7. Prints the dashboard link and the first sign-in link.
 
+Needs Node 22 or newer and pnpm (`corepack enable`). `--dry-run` shows the steps and changes nothing. The command makes the first owner and prints the first sign-in link, because a new site cannot send email until Resend is connected (D-025).
+
 Free plan works for a small blog. Imports, exports and agents need Workers Paid.
 
 A "Deploy to Cloudflare" button comes after the MVP.
