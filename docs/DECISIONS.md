@@ -142,3 +142,10 @@ Entry format:
 **Decision:** Only Mridu adds the `destructive-migration` label. An agent never adds it. An agent may add `approved-test-change` to a PR, but only for a change Mridu named in that session. Mridu still merges every PR.
 **Why:** `approved-test-change` lets a PR change tests, limits or workflow files, so it must follow a named, approved change. `destructive-migration` guards against losing a writer's data on a site we can't reach, so it stays with Mridu.
 **Source:** Mridu's messages, 17 Dec 2026. Rule text in `CLAUDE.md` > Hard rules 5 and `docs/DEPLOYMENT.md`.
+
+## D-019: Secret storage format
+
+**Status:** Proposed
+**Decision:** `packages/crypto` takes a key ring (version number to 32-byte key) and encrypts with the highest version. A stored value is `{ keyVersion, iv, ciphertext }`, with the IV and ciphertext in base64url. The additional data is a JSON list of table, column and row ID. A value shorter than 8 characters shows no last four. Rotation: add a new version, run `reencryptSecret` over every value, then remove the old key. Only Web Crypto is used, so there is no new dependency.
+**Why:** The version is stored with each row, so a rotation can happen with the site running. A JSON list stops two different table, column and row combinations from producing the same bytes.
+**Source:** Phase 1, PR 1. Rules in `docs/SECURITY.md` and `CLAUDE.md` > Hard rules 3.

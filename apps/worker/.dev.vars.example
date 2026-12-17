@@ -1,6 +1,7 @@
 # Copy this file to .dev.vars. The values are made up and only work on your own computer.
 # Never put a real key in this file. Real keys are set by the setup command or by CI.
+# MASTER_KEY and FINGERPRINT_KEY are each 32 random bytes, base64 encoded.
 ENV=development
-MASTER_KEY=made-up-local-master-key-do-not-use-in-production
-FINGERPRINT_KEY=made-up-local-fingerprint-key-do-not-use
+MASTER_KEY=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+FINGERPRINT_KEY=ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=
 BETTER_AUTH_SECRET=made-up-local-auth-secret-do-not-use
