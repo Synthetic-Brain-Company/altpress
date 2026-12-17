@@ -269,3 +269,15 @@ Entry format:
 **Note:** The screen was checked in a real browser with the API faked (light theme). `tests/access/matrix.ts` is still empty (it does not list the settings or keys routes). Filling it needs a change to a protected access file, so Mridu must name that change first.
 **Source:** Phase 1, PR 10.
 
+## D-029: Setup wizard
+
+**Status:** Proposed
+**Decision:**
+- **State.** Two settings, no new table: `site.name` and `setup.completed`. `completeSetup`, `saveSiteName` and `getSetupState` live in `packages/core` (owner only, written to the activity log by name, never by value). The name is trimmed and must be 1 to 80 characters with no control characters.
+- **Routes.** `GET` and `PATCH /api/v1/settings` gain two groups: `site: { name }` and `setup: { completed }`. `completed` can only be set to `true`, so a wizard cannot be re-opened by an API call. Additive only.
+- **Screen.** `/admin/setup` is a full page with no side menu, five steps from `SCREENS.pdf` (page 8). The owner is sent there until setup is finished. An editor or author never sees it. The Resend step reuses the key route from D-026, so the key is tested and then stored encrypted.
+- **Skip.** Steps 1 to 4 can be skipped. Skipped steps show the word "Skipped". Finishing always marks setup complete.
+- **Not built.** Connecting a domain, "Add records on Cloudflare" and the import step are shown disabled with a note, because those features do not exist yet.
+**Why:** A new owner needs a guided first run, and the wizard must not store more than the settings table already does.
+**Note:** Checked in Chromium with the API faked (light theme). The dark theme was not looked at.
+**Source:** Phase 1, PR 11.

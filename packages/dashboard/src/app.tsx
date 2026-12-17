@@ -12,12 +12,14 @@ import { createContext, useContext, useState } from "react";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 import { authClient } from "./lib/auth-client";
+import { settingsApi } from "./lib/settings-api";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
 import { AgentKeys } from "./pages/agent-keys";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
 import { EmptyPosts } from "./pages/empty-posts";
 import { Settings } from "./pages/settings";
+import { SetupWizard } from "./pages/setup-wizard";
 import { SignIn } from "./pages/sign-in";
 import { SiteDesignPage } from "./pages/site-design";
 
@@ -46,12 +48,22 @@ const TITLES = {
   "/help": "Help and docs",
 } as const;
 
+function useSession() {
+  return useQuery({
+    queryKey: ["session"],
+    queryFn: async () => (await authClient().getSession()).data,
+  });
+}
+
 function Frame() {
   const site = useContext(SiteContext);
   const path = useRouterState({ select: (state) => state.location.pathname });
-  const session = useQuery({
-    queryKey: ["session"],
-    queryFn: async () => (await authClient().getSession()).data,
+  const session = useSession();
+  // Only the owner can read setup state. Anyone else gets an error here and sees no wizard.
+  const setup = useQuery({
+    queryKey: ["setup"],
+    queryFn: settingsApi.setup,
+    enabled: Boolean(session.data),
   });
   const [theme, setTheme] = useState<Theme>(getStoredTheme);
 
@@ -64,6 +76,8 @@ function Frame() {
     );
   }
   if (!session.data) return <Navigate to="/sign-in" />;
+  if (setup.isPending) return null;
+  if (setup.data && !setup.data.completed) return <Navigate to="/setup" />;
 
   const resolved = resolveTheme(theme);
   const title = (TITLES as Record<string, string>)[path] ?? "AltPress";
@@ -104,7 +118,20 @@ function SignInPage() {
   return <SignIn siteName={site.siteName} domain={site.domain} />;
 }
 
+function SetupPage() {
+  const site = useContext(SiteContext);
+  const session = useSession();
+  if (session.isPending) return null;
+  if (session.isError || !session.data) return <Navigate to="/sign-in" />;
+  return <SetupWizard siteName={site.siteName} domain={site.domain} />;
+}
+
 const rootRoute = createRootRoute({ component: Outlet });
+const setupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/setup",
+  component: SetupPage,
+});
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-in",
@@ -162,6 +189,7 @@ const settingsEmailRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  setupRoute,
   frameRoute.addChildren([
     soon("/"),
     page("/posts", EmptyPosts),

@@ -1,14 +1,17 @@
 import {
   CoreError,
+  completeSetup,
   DESIGN_ACCENTS,
   DESIGN_HEADINGS,
   DESIGN_THEMES,
   getEmailSettings,
+  getSetupState,
   getSiteDesign,
   RESEND_KEY_SECRET,
   saveEmailSettings,
   saveResendKey,
   saveSiteDesign,
+  saveSiteName,
   useSecret,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
@@ -52,7 +55,19 @@ const designChange = z
   })
   .strict();
 const patchBody = z
-  .object({ email: emailChange.optional(), design: designChange.optional() })
+  .object({
+    email: emailChange.optional(),
+    design: designChange.optional(),
+    site: z
+      .object({ name: z.string().max(500).optional() })
+      .strict()
+      .optional(),
+    // Setup can be marked done, and never undone.
+    setup: z
+      .object({ completed: z.literal(true).optional() })
+      .strict()
+      .optional(),
+  })
   .strict();
 const keyBody = z.object({ apiKey: z.string().trim().min(1).max(500) }).strict();
 
@@ -79,22 +94,34 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
 
   const actor = (c: AppContext) => c.get("actor");
 
-  app.get("/", async (c) => {
+  /** Every settings group the dashboard reads. The key is never in it, only its last 4 characters. */
+  async function snapshot(c: AppContext) {
     const db = createDb(c.env.DB);
-    const email = await getEmailSettings(db, keyRing(c.env), actor(c));
-    return c.json({ email, design: await getSiteDesign(db, actor(c)) });
-  });
+    const [email, design, setup] = await Promise.all([
+      getEmailSettings(db, keyRing(c.env), actor(c)),
+      getSiteDesign(db, actor(c)),
+      getSetupState(db, actor(c)),
+    ]);
+    return {
+      email,
+      design,
+      site: { name: setup.siteName },
+      setup: { completed: setup.completed },
+    };
+  }
+
+  app.get("/", async (c) => c.json(await snapshot(c)));
 
   app.patch("/", async (c) => {
     const parsed = patchBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json(issue(parsed.error), 400);
     const db = createDb(c.env.DB);
-    await saveEmailSettings(db, keyRing(c.env), actor(c), parsed.data.email ?? {});
-    if (parsed.data.design) await saveSiteDesign(db, actor(c), parsed.data.design);
-    return c.json({
-      email: await getEmailSettings(db, keyRing(c.env), actor(c)),
-      design: await getSiteDesign(db, actor(c)),
-    });
+    const { email, design, site, setup } = parsed.data;
+    if (site?.name !== undefined) await saveSiteName(db, actor(c), site.name);
+    await saveEmailSettings(db, keyRing(c.env), actor(c), email ?? {});
+    if (design) await saveSiteDesign(db, actor(c), design);
+    if (setup?.completed) await completeSetup(db, actor(c));
+    return c.json(await snapshot(c));
   });
 
   /** Tests the key with Resend, and saves it only if Resend accepts it. */

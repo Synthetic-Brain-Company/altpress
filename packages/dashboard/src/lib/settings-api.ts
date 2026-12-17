@@ -126,7 +126,32 @@ async function call<T>(
   );
 }
 
+/** The first-run state: the publication's name (empty until set), and whether the wizard is done. */
+export interface SetupState {
+  name: string;
+  completed: boolean;
+  resendConnected: boolean;
+  resendLastFour: string;
+}
+
 export const settingsApi = {
+  setup: async (): Promise<SetupState> => {
+    const all = await call<{
+      email: EmailSettings;
+      site: { name: string };
+      setup: { completed: boolean };
+    }>("");
+    return {
+      name: all.site.name,
+      completed: all.setup.completed,
+      resendConnected: all.email.connected,
+      resendLastFour: all.email.keyLastFour,
+    };
+  },
+  saveSiteName: (name: string) =>
+    call<unknown>("", { method: "PATCH", body: JSON.stringify({ site: { name } }) }),
+  completeSetup: () =>
+    call<unknown>("", { method: "PATCH", body: JSON.stringify({ setup: { completed: true } }) }),
   design: async () => (await call<{ design: SiteDesign }>("")).design,
   saveDesign: async (change: Partial<SiteDesign>) =>
     (

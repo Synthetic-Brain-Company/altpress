@@ -7,6 +7,7 @@ import { createTestOutbox } from "@altpress/email";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { emailFor } from "../src/email";
+import { siteInfo } from "../src/site";
 import { resetDatabase } from "./migrate";
 
 const BASE_URL = "http://localhost:8787";
@@ -409,5 +410,68 @@ describe("site design", () => {
     const response = await request("", editor, "PATCH", { design: { theme: "column" } });
     expect(response.status).toBe(403);
     expect((await read()).theme).toBe("paper");
+  });
+});
+
+describe("setup state", () => {
+  const read = async () =>
+    (await (await request("", ownerCookie)).json()) as {
+      site: { name: string };
+      setup: { completed: boolean };
+    };
+
+  it("starts as not done, with no name", async () => {
+    const state = await read();
+    expect(state.setup.completed).toBe(false);
+    expect(state.site.name).toBe("");
+  });
+
+  it("saves the publication name, and the site shows it", async () => {
+    const response = await request("", ownerCookie, "PATCH", { site: { name: "  Small Print " } });
+    expect(response.status).toBe(200);
+    expect((await read()).site.name).toBe("Small Print");
+    expect((await siteInfo(testEnv)).siteName).toBe("Small Print");
+  });
+
+  it("refuses a bad name and keeps the old one", async () => {
+    await request("", ownerCookie, "PATCH", { site: { name: "Small Print" } });
+    for (const name of ["", "   ", "x".repeat(81), "Two\nlines"]) {
+      const response = await request("", ownerCookie, "PATCH", { site: { name } });
+      expect(response.status, JSON.stringify(name)).toBe(400);
+      const answer = (await response.json()) as { error: { code: string; field: string | null } };
+      expect(answer.error).toMatchObject({ code: "invalid_input", field: "name" });
+    }
+    expect((await read()).site.name).toBe("Small Print");
+  });
+
+  it("marks setup done, and never undoes it", async () => {
+    expect((await request("", ownerCookie, "PATCH", { setup: { completed: true } })).status).toBe(
+      200,
+    );
+    expect((await read()).setup.completed).toBe(true);
+    for (const body of [
+      { setup: { completed: false } },
+      { setup: { completed: "yes" } },
+      { setup: { other: 1 } },
+    ]) {
+      expect((await request("", ownerCookie, "PATCH", body)).status, JSON.stringify(body)).toBe(
+        400,
+      );
+    }
+    expect((await read()).setup.completed).toBe(true);
+  });
+
+  it("is closed to an editor", async () => {
+    const editor = await signIn("editor@example.com", "editor");
+    expect((await request("", editor, "PATCH", { setup: { completed: true } })).status).toBe(403);
+    expect((await request("", editor, "PATCH", { site: { name: "Mine" } })).status).toBe(403);
+    expect((await read()).setup.completed).toBe(false);
+  });
+
+  it("writes activity entries that name the setting and not the value", async () => {
+    await request("", ownerCookie, "PATCH", { site: { name: "A Particular Name" } });
+    const activity = JSON.stringify(await db().select().from(activityEntries));
+    expect(activity).toContain("site.name");
+    expect(activity).not.toContain("A Particular Name");
   });
 });

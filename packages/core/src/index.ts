@@ -31,6 +31,7 @@ export {
 } from "./permissions";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
+export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";
 export {
   DEFAULT_SITE_DESIGN,
   DESIGN_ACCENTS,
