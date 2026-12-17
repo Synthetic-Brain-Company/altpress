@@ -14,4 +14,11 @@ declare namespace Cloudflare {
   }
 }
 
+// The Durable Object classes this Worker exports, so `ctx.exports` is typed.
+declare namespace Cloudflare {
+  interface Exports {
+    ResendGate: DurableObjectNamespace<import("./resend-gate").ResendGate>;
+  }
+}
+
 interface Env extends Cloudflare.Env {}

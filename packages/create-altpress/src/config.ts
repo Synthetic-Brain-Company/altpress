@@ -19,7 +19,7 @@ function quote(label: string, value: string): string {
 
 /** The text of `apps/worker/cloudflare.config.ts` for one site. Secrets are not in it. */
 export function renderConfig(site: SiteConfig): string {
-  return `import { bindings, defineConfig } from "cf/config";
+  return `import { bindings, defineConfig, exports } from "cf/config";
 
 // Written by the AltPress setup command for this site.
 export default defineConfig({
@@ -28,6 +28,9 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     entrypoint: "src/worker.ts",
     observability: { enabled: true },
+    exports: {
+      ResendGate: exports.durableObject({ storage: "sqlite" }),
+    },
     env: {
       ENV: bindings.text("production"),
       SITE_URL: bindings.text(${quote("site address", site.siteUrl)}),

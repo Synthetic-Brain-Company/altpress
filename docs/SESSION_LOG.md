@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 09: Phase 1, PR 8: Settings and the Resend key (branch `feat/settings-resend`)
+
+**Date:** 2026-12-17
+**Scope:** The Email sending screen from `SCREENS.pdf`, with the encrypted Resend key, the live domain records, the audience picker and the ResendGate.
+**Done:** `secrets` table (migration 0004, additive), core functions for secrets and email settings, a Resend client for domains and segments, the `ResendGate` Durable Object (also in the setup command's config text), the settings routes, `emailFor` using the saved key, and the Settings and Email sending pages. New package `zod` (approved). D-026. API additions in `docs/API.md`. No changeset (nothing is released yet).
+**Decisions:** D-026 (Proposed). Mridu chose: everything on the PDF page, and the three rules shown on and locked.
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 111 of 111, `test:workers` 84 of 84, `test:access` 16 of 16, `test:approval` 1 of 1, `db:check`, licence check, test-integrity check, `pnpm db:migrate:local` applies 0004, and `cf build` declares the Durable Object. I broke the code on purpose 5 ways (owner check off, gate sends to any host, no spacing, fixed row ID in the encryption, key echoed in an answer). Each made a test fail. I added the new table to four test files' table lists and to the exact table list in `db.test.ts`.
+**Not done:** The screen was not opened in a browser. No run against a real Resend account. The other Settings sections. The setup wizard Resend step. Approval gate for creating segments. Email send through the gate on a deployed site.
+**Status:** Complete
+
+---
+
 ## Session 08: Phase 1, PR 7: setup command (branch `feat/setup-command`)
 
 **Date:** 2026-12-17

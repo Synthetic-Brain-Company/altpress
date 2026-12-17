@@ -1,6 +1,8 @@
 import { handle } from "@astrojs/cloudflare/handler";
 import { createApp } from "./app";
 
+export { ResendGate } from "./resend-gate";
+
 const app = createApp();
 
 /**
