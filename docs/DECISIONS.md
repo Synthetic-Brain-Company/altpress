@@ -179,3 +179,16 @@ Entry format:
 **Note:** Google and GitHub sign-in are not turned on. The OAuth token columns in `account` (D-020) stay empty until then and must be reviewed before they are turned on. The passkey flow was tested up to starting a sign-in and listing passkeys. A full browser round trip comes with the dashboard.
 **Source:** Phase 1, PR 4.
 
+## D-023: Worker shell, Astro 7 and the `cf` tool
+
+**Status:** Proposed
+**Decision:**
+- **Astro 7, not 6.** Astro 7.5 is the current version and `@astrojs/cloudflare` 15 needs it. This replaces "Astro 6" in D-005. Mridu chose Astro 7 on 17 Dec 2026.
+- **One Worker, one entry file.** `apps/worker/src/worker.ts` sends `/api/*` and `/auth/*` to Hono. Everything else goes to Astro. The Worker config is `apps/worker/cloudflare.config.ts` and is built with the `cf` tool (`pnpm dev`, `pnpm --filter @altpress/worker build`). Astro's session store (KV) is off, because sign-in uses D1.
+- **Links come from `SITE_URL`.** The sign-in link is built from the `SITE_URL` setting, never from the request address, so a forged Host header cannot change where a link points. Without `SITE_URL` or `BETTER_AUTH_SECRET`, sign-in answers `internal_error`.
+- **Email.** `emailFor(env)` gives the test outbox only when `ENV=test`. Any other value gives a provider that fails with a clear message, until the encrypted Resend key setting exists.
+- **Errors.** Every `/api/*` path that does not exist answers `404` with the standard error shape.
+**Why:** The docs asked for one Worker with Hono and Astro. The code now proves it builds and runs.
+**New packages (approved by Mridu):** `astro` 7.5.2, `@astrojs/cloudflare` 15.0.0, `hono` 5.0.3 (all MIT) and `cf` 1.1.0 (dev tool).
+**Note:** `cf dev` keeps local data in `apps/worker/.cloudflare/state`, in its own database file. `pnpm db:migrate:local` uses wrangler and writes a different file, so `cf dev` starts with an empty database. Sign-in under `cf dev` also cannot send mail yet. Both come with the setup command PR. CI does not run `cf build` yet: that needs a workflow change that Mridu must name.
+**Source:** Phase 1, PR 5.

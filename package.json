@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node scripts/not-yet.mjs \"pnpm dev\" \"Phase 1\"",
+    "dev": "pnpm --filter @altpress/worker dev",
     "typecheck": "turbo run typecheck",
     "lint": "biome check .",
     "test": "vitest run",

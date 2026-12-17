@@ -100,7 +100,7 @@ Versions are pinned in `package.json`. Do not upgrade a major version without as
 - **Language:** TypeScript (strict) everywhere
 - **Monorepo:** pnpm workspaces + Turborepo. **pnpm only.** Never npm, yarn or bun (users install with `npm create altpress@latest`, which is fine: that is the product's own command, not ours)
 - **Runtime:** Cloudflare Workers, **one Worker per site** (proposed). D1, R2, KV, Durable Objects, Queues, Workflows, Cron Triggers, Turnstile, rate limiting binding, Images binding, Workers static assets
-- **Reader site:** Astro 6 with the Cloudflare adapter (proposed)
+- **Reader site:** Astro 7 with the Cloudflare adapter (proposed)
 - **Dashboard:** React at `/admin` as one client-only Astro island, TanStack Router + TanStack Query, Tailwind CSS 4, Radix primitives, Lucide icons (proposed)
 - **Editor:** Tiptap, MIT open-source extensions only. Our own extensions for embeds, callouts and the paywall line
 - **API:** Hono + Zod + Hono OpenAPI, at `/api/v1`. Docs at `/api/docs`

@@ -1,0 +1,17 @@
+// The bindings of the Worker, as declared in cloudflare.config.ts.
+// Secrets are set by the setup command or by CI, never in code. See apps/worker/.dev.vars.example.
+declare namespace Cloudflare {
+  interface Env {
+    ENV: string;
+    DB: D1Database;
+    KV: KVNamespace;
+    BUCKET: R2Bucket;
+    /** The public address of this site, for example https://example.com. Sign-in links use it. */
+    SITE_URL: string;
+    MASTER_KEY: string;
+    FINGERPRINT_KEY: string;
+    BETTER_AUTH_SECRET: string;
+  }
+}
+
+interface Env extends Cloudflare.Env {}
