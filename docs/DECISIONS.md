@@ -266,6 +266,6 @@ Entry format:
 - **No Idempotency-Key replay on `POST /keys`.** `CLAUDE.md` says every create route accepts the header. Replaying a key creation would mean storing the secret, which breaks the rule that it is never stored. So the header is ignored here. Mridu: please confirm.
 - **Not built.** No route accepts an agent key yet, and the MCP server (`/mcp`) does not exist, so the page says tools cannot connect for now. The Team section has no design and no doc, so it stays "not built". End-date and scope changes on an existing key are not possible: revoke and make a new one.
 **Why:** The owner needs to make and revoke keys before any agent route or MCP tool is built, and the access rules need a key that can be tested.
-**Note:** The screen was checked in a real browser with the API faked (light theme). `tests/access/matrix.ts` now lists the settings and keys routes (owner only). Rows were only added.
+**Note:** The screen was checked in a real browser with the API faked (light theme). `tests/access/matrix.ts` is still empty (it does not list the settings or keys routes). Filling it needs a change to a protected access file, so Mridu must name that change first.
 **Source:** Phase 1, PR 10.
 
