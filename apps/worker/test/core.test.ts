@@ -38,6 +38,7 @@ const system: Actor = { type: "system" };
 // The test database is not reset between tests, so start each test with empty tables.
 beforeEach(async () => {
   for (const table of [
+    "passkey",
     "account",
     "session",
     "verification",

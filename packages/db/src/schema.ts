@@ -1,6 +1,6 @@
 import { generateId } from "@altpress/ids";
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // Times are stored as milliseconds since 1970 and read back as Date objects.
 const createdAt = () =>
@@ -52,6 +52,13 @@ export const session = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    /**
+     * Better Auth refuses to start without these two columns. We never fill them.
+     * Database triggers (migration 0003) refuse any value, so an IP address or a device
+     * description can never be saved here, even by a bug. See D-022.
+     */
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -97,6 +104,32 @@ export const verification = sqliteTable(
     updatedAt: updatedAt(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+/** A passkey (Face ID, fingerprint or security key) that a person added for sign-in. Made by the Better Auth passkey plugin. */
+export const passkey = sqliteTable(
+  "passkey",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("pky")),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: integer("backed_up", { mode: "boolean" }).notNull(),
+    transports: text("transports"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }),
+    aaguid: text("aaguid"),
+  },
+  (table) => [
+    index("passkey_user_id_idx").on(table.userId),
+    uniqueIndex("passkey_credential_id_idx").on(table.credentialID),
+  ],
 );
 
 // ---------------------------------------------------------------------------

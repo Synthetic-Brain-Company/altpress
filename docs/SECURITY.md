@@ -64,7 +64,7 @@ Worker secrets: the master key, the fingerprint key and the Better Auth secret. 
 - Magic links expire after 15 minutes and work once.
 - Sessions live in D1. The browser holds only a random ID in an HttpOnly, Secure, SameSite=Lax cookie.
 - Better Auth keeps a signed copy of the session for 1 minute, so a logout elsewhere can take up to a minute.
-- Better Auth IP tracking is off.
+- Better Auth IP tracking is off. Better Auth needs `session.ip_address` and `session.user_agent` to exist, so database triggers refuse any value in them (D-022).
 
 ---
 

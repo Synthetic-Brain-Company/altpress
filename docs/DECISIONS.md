@@ -166,3 +166,16 @@ Entry format:
 **Note:** `docs/ARCHITECTURE.md` lists "See or export subscribers" as one row with "If given `subscribers:read`" for keys. That row should be read as above. The approval gate itself (`needs_approval` becoming a request a person decides) comes in a later PR.
 **Source:** Phase 1, PR 3. Rules in `CLAUDE.md` > Hard rules 2 and `docs/API.md` > Scopes.
 
+## D-022: Sign-in, email and the locked session columns
+
+**Status:** Proposed
+**Decision:**
+- **Sign-in.** `packages/auth` uses Better Auth 1.7 with the Drizzle adapter on D1, magic link and passkey only, and no password. Routes live under `/auth`. A magic link works once, lasts 15 minutes, and only its hash is stored. A stranger cannot make an account by asking for a link: `disableSignUp` is on, and a link is sent only to an address that already has an account. The setup command makes the owner, and the owner invites everyone else. A sign-in request can never set a role (`input: false`).
+- **Session columns.** Better Auth refuses to start unless `session.ip_address` and `session.user_agent` exist. We add them, but two database triggers (migration 0003) refuse any value, and a Better Auth hook blanks both fields before a session is saved. So an IP address or a device description can never be stored, even by a bug. Mridu approved this, and the change to the old db test, in the session of 17 Dec 2026. The test now says: only `session` may have such columns, only these two, and they never hold a value.
+- **Email.** `packages/email` has the `EmailProvider` interface, a test outbox that throws unless `ENV=test`, and a Resend adapter that uses `fetch` (no Resend package). Every send carries an idempotency key. An error never holds the key, the address or the text. The adapter takes the `fetch` function from its caller, so the Worker can route it through the `ResendGate` Durable Object. That object and the encrypted Resend key in D1 come with the Worker PR.
+- **Coverage.** `pnpm test:coverage` enforces 90% lines for crypto and email. Core and auth are tested inside workerd, where the coverage tool cannot measure them yet, so their limit is not enforced yet.
+**Why:** Magic links and passkeys mean there is no password to leak (`docs/ARCHITECTURE.md`). Locking the columns keeps the promise of no stored IPs (`CLAUDE.md` > Hard rules 4) with a rule the database enforces, not only a setting.
+**New packages (approved by Mridu):** `better-auth` and `@better-auth/passkey` (MIT), `@vitest/coverage-v8` (MIT).
+**Note:** Google and GitHub sign-in are not turned on. The OAuth token columns in `account` (D-020) stay empty until then and must be reviewed before they are turned on. The passkey flow was tested up to starting a sign-in and listing passkeys. A full browser round trip comes with the dashboard.
+**Source:** Phase 1, PR 4.
+
