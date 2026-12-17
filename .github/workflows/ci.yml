@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # labeled and unlabeled: the test-integrity check reads PR labels, so it must run again when one changes.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
