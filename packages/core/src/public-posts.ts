@@ -1,5 +1,6 @@
 import { and, type Db, desc, eq, isNull, posts, postTags, sql, tags } from "@altpress/db";
 import { CoreError } from "./errors";
+import { loadExtras } from "./post-extras";
 import { tagsForPosts } from "./tags";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -14,6 +15,10 @@ export interface PublicPostSummary {
   slug: string;
   /** At most 5. Only what a reader needs: the name and the address part. */
   tags: { name: string; slug: string }[];
+  /** The cover picture, as the reader needs it. */
+  cover: { url: string; width: number; height: number } | null;
+  /** The name of the author the writer chose, or null. Never an email or an ID. */
+  author: { name: string } | null;
   publishedAt: Date;
 }
 
@@ -37,13 +42,18 @@ function parseContent(text: string): unknown {
 function toSummary(
   row: typeof posts.$inferSelect,
   tagged: Map<string, { name: string; slug: string }[]>,
+  extras: Awaited<ReturnType<typeof loadExtras>>,
 ): PublicPostSummary {
+  const cover = extras.coverOf(row);
+  const author = extras.authorOf(row);
   return {
     id: row.id,
     title: row.title,
     subtitle: row.subtitle,
     slug: row.slug,
     tags: tagged.get(row.id) ?? [],
+    cover: cover ? { url: cover.url, width: cover.width, height: cover.height } : null,
+    author: author ? { name: author.name } : null,
     // A published row always has the time. Its creation time is the fallback for a broken row.
     publishedAt: row.publishedAt ?? row.createdAt,
   };
@@ -110,8 +120,8 @@ export async function listPublishedPosts(
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(limit + 1);
   const page = rows.slice(0, limit);
-  const tagged = await publicTags(db, page);
-  const items = page.map((row) => toSummary(row, tagged));
+  const [tagged, extras] = await Promise.all([publicTags(db, page), loadExtras(db, page)]);
+  const items = page.map((row) => toSummary(row, tagged, extras));
   const last = items[items.length - 1];
   return {
     items,
@@ -128,7 +138,8 @@ export async function getPublishedPost(db: Db, slug: string): Promise<PublicPost
     .where(and(LIVE, eq(posts.slug, slug)))
     .limit(1);
   if (!row) return null;
-  return { ...toSummary(row, await publicTags(db, [row])), content: parseContent(row.content) };
+  const [tagged, extras] = await Promise.all([publicTags(db, [row]), loadExtras(db, [row])]);
+  return { ...toSummary(row, tagged, extras), content: parseContent(row.content) };
 }
 
 /** The newest live posts with their text, for the RSS feed. At most 50, so the feed stays small. */
@@ -139,6 +150,9 @@ export async function listPublishedWithContent(db: Db, limit = 20): Promise<Publ
     .where(and(LIVE, eq(posts.kind, "post")))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 50));
-  const tagged = await publicTags(db, rows);
-  return rows.map((row) => ({ ...toSummary(row, tagged), content: parseContent(row.content) }));
+  const [tagged, extras] = await Promise.all([publicTags(db, rows), loadExtras(db, rows)]);
+  return rows.map((row) => ({
+    ...toSummary(row, tagged, extras),
+    content: parseContent(row.content),
+  }));
 }

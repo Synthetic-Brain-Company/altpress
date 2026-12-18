@@ -38,6 +38,9 @@ const changeBody = z
     subtitle: z.string().max(1000).optional(),
     content: z.record(z.string(), z.unknown()).optional(),
     tags: z.array(z.string().max(200)).max(50).optional(),
+    // A picture ID, an author ID, or null to take it away. packages/core checks them.
+    coverMediaId: z.string().max(60).nullable().optional(),
+    authorId: z.string().max(100).nullable().optional(),
   })
   .strict();
 
@@ -64,6 +67,8 @@ function present(post: PostSummary) {
     delivery: post.delivery,
     createdBy: post.createdBy,
     tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
+    cover: post.cover,
+    author: post.author,
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
     createdAt: post.createdAt.toISOString(),

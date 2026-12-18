@@ -1,0 +1,362 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ImagePlus, Loader, X } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { NOT_A_PICTURE, PICTURE_ACCEPT, pictureApi, pictureFiles } from "../lib/images";
+import { authorToSend, authorValue, postSettingsApi } from "../lib/post-settings";
+import type { PostItem } from "../lib/posts";
+import { ApiProblem } from "../lib/settings-api";
+import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "../lib/tags";
+
+const BUTTON =
+  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+const FIELD =
+  "h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-50";
+
+function problemText(error: unknown): string {
+  return error instanceof ApiProblem
+    ? error.message
+    : "Something went wrong. Reload the page and try again.";
+}
+
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The post's settings in a drawer on the right: tags, cover picture and author. Each change is
+ * saved at once, so the server's answer can undo a choice it refuses. It stays mounted while
+ * closed, so what it holds is kept. More sections (categories, SEO) can be added below.
+ */
+export function PostSettings({
+  post,
+  open,
+  onClose,
+  returnFocus,
+}: {
+  post: Pick<PostItem, "id" | "tags" | "cover" | "author">;
+  open: boolean;
+  onClose: () => void;
+  /** The button that opened the drawer. It gets the focus back on close. */
+  returnFocus: RefObject<HTMLElement | null>;
+}) {
+  const queryClient = useQueryClient();
+  const [tagNames, setTagNames] = useState(post.tags.map((tag) => tag.name));
+  const [tagText, setTagText] = useState("");
+  const [cover, setCover] = useState(post.cover);
+  const [author, setAuthor] = useState(post.author);
+  const [busy, setBusy] = useState<"tags" | "cover" | "author" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const wasOpen = useRef(false);
+
+  const team = useQuery({
+    queryKey: ["authors"],
+    queryFn: () => postSettingsApi.authors(),
+    enabled: open,
+  });
+  const suggestions = useQuery({
+    queryKey: ["tags"],
+    queryFn: () => tagsApi.list(),
+    enabled: open,
+  });
+
+  // Focus goes into the drawer when it opens and back to its button when it closes.
+  useEffect(() => {
+    if (open) closeButton.current?.focus();
+    else if (wasOpen.current) returnFocus.current?.focus();
+    wasOpen.current = open;
+  }, [open, returnFocus]);
+
+  // Escape closes. Tab stays inside the drawer.
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !panel.current) return;
+      const items = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  function done() {
+    void queryClient.invalidateQueries({ queryKey: ["posts"] });
+    setSaved(true);
+  }
+
+  async function changeTags(next: string[]) {
+    const before = tagNames;
+    setTagNames(next);
+    setBusy("tags");
+    setProblem(null);
+    setSaved(false);
+    try {
+      const result = await tagsApi.save(post.id, next);
+      setTagNames(result.tags.map((tag) => tag.name));
+      void queryClient.invalidateQueries({ queryKey: ["tags"] });
+      done();
+    } catch (error) {
+      setTagNames(before);
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
+  function submitTag(value: string) {
+    const result = addTag(tagNames, value);
+    if ("problem" in result) {
+      setProblem(result.problem);
+      return;
+    }
+    setTagText("");
+    if (result.tags.length !== tagNames.length) void changeTags(result.tags);
+  }
+
+  async function changeCover(file: File | null) {
+    setBusy("cover");
+    setProblem(null);
+    setSaved(false);
+    try {
+      if (file && pictureFiles([file]).length === 0) {
+        setProblem(NOT_A_PICTURE);
+      } else {
+        const uploaded = file ? await pictureApi.upload(file) : null;
+        const result = await postSettingsApi.saveCover(post.id, uploaded?.id ?? null);
+        setCover(result.cover);
+        done();
+      }
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
+  async function changeAuthor(value: string) {
+    const before = author;
+    const person = team.data?.data.find((item) => item.id === value) ?? null;
+    setAuthor(person);
+    setBusy("author");
+    setProblem(null);
+    setSaved(false);
+    try {
+      const result = await postSettingsApi.saveAuthor(post.id, authorToSend(value));
+      setAuthor(result.author);
+      done();
+    } catch (error) {
+      setAuthor(before);
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
+  if (!open) return null;
+  const waiting = busy !== null;
+
+  return (
+    <>
+      <div aria-hidden className="fixed inset-0 z-30 bg-black/20" onClick={onClose} />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="post-settings-title"
+        className="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-subtle bg-raised shadow-lg"
+      >
+        <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
+          <h2 id="post-settings-title" className="flex-1 text-base font-semibold text-ink">
+            Post settings
+          </h2>
+          <span role="status" className="text-xs text-muted">
+            {waiting ? "Saving…" : saved ? "Saved" : ""}
+          </span>
+          <button
+            ref={closeButton}
+            type="button"
+            aria-label="Close post settings"
+            onClick={onClose}
+            className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
+          >
+            <X size={16} aria-hidden />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-6 px-5 py-4">
+          {problem ? (
+            <p role="alert" className="text-xs text-danger-ink">
+              {problem}
+            </p>
+          ) : null}
+
+          <section aria-labelledby="settings-organise" className="flex flex-col gap-3">
+            <h3 id="settings-organise" className="text-[13px] font-semibold text-ink">
+              Organise
+            </h3>
+            <div>
+              <label htmlFor="post-tags" className="text-xs font-medium text-ink">
+                Tags
+              </label>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                {tagNames.map((name) => (
+                  <span
+                    key={name}
+                    className="inline-flex items-center gap-1 rounded-full border border-subtle bg-element py-0.5 pr-1 pl-2.5 text-xs text-ink"
+                  >
+                    {name}
+                    <button
+                      type="button"
+                      aria-label={`Remove the tag ${name}`}
+                      disabled={waiting}
+                      onClick={() => void changeTags(removeTag(tagNames, name))}
+                      className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
+                    >
+                      <X size={12} aria-hidden />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <input
+                id="post-tags"
+                list="known-tags"
+                value={tagText}
+                maxLength={MAX_TAG_LENGTH + 1}
+                disabled={waiting || tagNames.length >= MAX_TAGS}
+                placeholder={tagNames.length >= MAX_TAGS ? "" : "Add a tag"}
+                aria-describedby="post-tags-hint"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  // A comma ends the tag, as Enter does.
+                  if (value.includes(",")) submitTag(value);
+                  else setTagText(value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    submitTag(tagText);
+                  }
+                }}
+                onBlur={() => {
+                  if (tagText.trim() !== "") submitTag(tagText);
+                }}
+                className={`mt-2 ${FIELD}`}
+              />
+              <datalist id="known-tags">
+                {(suggestions.data?.data ?? [])
+                  .filter((tag) => !tagNames.includes(tag.name))
+                  .map((tag) => (
+                    <option key={tag.id} value={tag.name} />
+                  ))}
+              </datalist>
+              <p id="post-tags-hint" className="mt-1 text-xs text-muted">
+                {tagsLeft(tagNames.length)}
+                {tagNames.length < MAX_TAGS ? " Press Enter or a comma to add one." : ""}
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="settings-details" className="flex flex-col gap-4">
+            <h3 id="settings-details" className="text-[13px] font-semibold text-ink">
+              Details
+            </h3>
+
+            <div>
+              <p className="text-xs font-medium text-ink">Cover picture</p>
+              {cover ? (
+                <img
+                  src={cover.url}
+                  width={cover.width}
+                  height={cover.height}
+                  alt="The cover of this post"
+                  className="mt-2 max-h-40 w-full rounded-md border border-subtle object-cover"
+                />
+              ) : null}
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => fileInput.current?.click()}
+                  className={BUTTON}
+                >
+                  {busy === "cover" ? (
+                    <Loader size={14} aria-hidden className="mr-1.5" />
+                  ) : (
+                    <ImagePlus size={14} aria-hidden className="mr-1.5" />
+                  )}
+                  {cover ? "Change picture" : "Choose a picture"}
+                </button>
+                {cover ? (
+                  <button
+                    type="button"
+                    disabled={waiting}
+                    onClick={() => void changeCover(null)}
+                    className={BUTTON}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept={PICTURE_ACCEPT}
+                  hidden
+                  aria-label="Choose a cover picture"
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0] ?? null;
+                    event.target.value = "";
+                    if (chosen) void changeCover(chosen);
+                  }}
+                />
+              </div>
+              <p className="mt-1 text-xs text-muted">Shown at the top of the post on your site.</p>
+            </div>
+
+            <div>
+              <label htmlFor="post-author" className="text-xs font-medium text-ink">
+                Author
+              </label>
+              <select
+                id="post-author"
+                value={authorValue(author)}
+                disabled={waiting || team.isPending}
+                onChange={(event) => void changeAuthor(event.target.value)}
+                aria-describedby="post-author-hint"
+                className={`mt-1 ${FIELD}`}
+              >
+                <option value="">No author shown</option>
+                {(team.data?.data ?? []).map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+                {author && !team.data?.data.some((person) => person.id === author.id) ? (
+                  <option value={author.id}>{author.name}</option>
+                ) : null}
+              </select>
+              <p id="post-author-hint" className="mt-1 text-xs text-muted">
+                {team.isError
+                  ? "The team list did not load. Close this and open it again."
+                  : "The name is shown with the date on your site."}
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

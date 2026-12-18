@@ -19,7 +19,7 @@ import {
   type LucideIcon,
   Pencil,
   Quote,
-  X,
+  Settings2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -47,7 +47,7 @@ import {
 } from "../lib/images";
 import { postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
-import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "../lib/tags";
+import { PostSettings } from "./post-settings";
 
 const SAVE_ICONS: Record<SaveState, LucideIcon> = {
   saved: Check,
@@ -104,11 +104,9 @@ function EditorBody({ post }: { post: PostDetail }) {
   // How many pictures are on their way to the server, and the words of the selected picture.
   const [adding, setAdding] = useState(0);
   const [pictureAlt, setPictureAlt] = useState<string | null>(null);
-  // The post's tag names, the words in the tag box, and whether a tag change is being saved.
-  const [tagNames, setTagNames] = useState(post.tags.map((tag) => tag.name));
-  const [tagText, setTagText] = useState("");
-  const [tagSaving, setTagSaving] = useState(false);
-  const suggestions = useQuery({ queryKey: ["tags"], queryFn: () => tagsApi.list() });
+  // The settings drawer. It keeps its own state, so it can be closed and opened again.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -314,34 +312,6 @@ function EditorBody({ post }: { post: PostDetail }) {
     setScheduling(true);
   }
 
-  // Tags are saved at once, not with the text: a tag is a small choice, and the server checks it.
-  async function changeTags(next: string[]) {
-    const before = tagNames;
-    setTagNames(next);
-    setTagSaving(true);
-    setProblem(null);
-    try {
-      const saved = await tagsApi.save(post.id, next);
-      setTagNames(saved.tags.map((tag) => tag.name));
-      void queryClient.invalidateQueries({ queryKey: ["posts"] });
-      void queryClient.invalidateQueries({ queryKey: ["tags"] });
-    } catch (error) {
-      setTagNames(before);
-      setProblem(problemText(error));
-    }
-    setTagSaving(false);
-  }
-
-  function submitTag() {
-    const result = addTag(tagNames, tagText);
-    if ("problem" in result) {
-      setProblem(result.problem);
-      return;
-    }
-    setTagText("");
-    if (result.tags.length !== tagNames.length) void changeTags(result.tags);
-  }
-
   // Uploads the pictures one after another and puts each in the text. A refused file says why, and
   // the others go on. The text is saved by the usual autosave.
   async function addPictures(files: File[], at?: number) {
@@ -444,6 +414,17 @@ function EditorBody({ post }: { post: PostDetail }) {
             {saveLabel(saveState)}
           </span>
         )}
+        <button
+          ref={settingsButton}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen(true)}
+          className={`${BUTTON} gap-1.5`}
+        >
+          <Settings2 size={14} aria-hidden />
+          Settings
+        </button>
         {unsupported ? null : scheduling ? (
           <span className="flex shrink-0 items-center gap-2">
             <input
@@ -566,71 +547,6 @@ function EditorBody({ post }: { post: PostDetail }) {
         className="mt-2 w-full bg-transparent text-lg text-muted placeholder:text-placeholder focus:outline-none"
       />
 
-      <div className="mt-4">
-        <label htmlFor="post-tags" className="text-xs font-medium text-ink">
-          Tags
-        </label>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          {tagNames.map((name) => (
-            <span
-              key={name}
-              className="inline-flex items-center gap-1 rounded-full border border-subtle bg-element py-0.5 pr-1 pl-2.5 text-xs text-ink"
-            >
-              {name}
-              <button
-                type="button"
-                aria-label={`Remove the tag ${name}`}
-                disabled={tagSaving}
-                onClick={() => void changeTags(removeTag(tagNames, name))}
-                className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-              >
-                <X size={12} aria-hidden />
-              </button>
-            </span>
-          ))}
-          <input
-            id="post-tags"
-            list="known-tags"
-            value={tagText}
-            maxLength={MAX_TAG_LENGTH + 1}
-            disabled={tagSaving || tagNames.length >= MAX_TAGS}
-            placeholder={tagNames.length >= MAX_TAGS ? "" : "Add a tag"}
-            aria-describedby="post-tags-hint"
-            onChange={(event) => {
-              const value = event.target.value;
-              // A comma ends the tag, as Enter does.
-              if (value.includes(",")) {
-                const result = addTag(tagNames, value);
-                if ("problem" in result) setProblem(result.problem);
-                else if (result.tags.length !== tagNames.length) void changeTags(result.tags);
-                setTagText("");
-              } else setTagText(value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                submitTag();
-              }
-            }}
-            onBlur={() => {
-              if (tagText.trim() !== "") submitTag();
-            }}
-            className="h-7 min-w-32 flex-1 bg-transparent text-[13px] text-ink placeholder:text-placeholder focus:outline-none"
-          />
-          <datalist id="known-tags">
-            {(suggestions.data?.data ?? [])
-              .filter((tag) => !tagNames.includes(tag.name))
-              .map((tag) => (
-                <option key={tag.id} value={tag.name} />
-              ))}
-          </datalist>
-        </div>
-        <p id="post-tags-hint" className="mt-1 text-xs text-muted">
-          {tagsLeft(tagNames.length)}
-          {tagNames.length < MAX_TAGS ? " Press Enter or a comma to add one." : ""}
-        </p>
-      </div>
-
       <div
         role="toolbar"
         aria-label="Text formatting"
@@ -702,6 +618,13 @@ function EditorBody({ post }: { post: PostDetail }) {
           <EditorContent editor={editor} />
         </div>
       )}
+
+      <PostSettings
+        post={post}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        returnFocus={settingsButton}
+      />
     </div>
   );
 }

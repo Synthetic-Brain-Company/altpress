@@ -24,6 +24,8 @@ function post(over: Partial<PostItem>): PostItem {
     delivery: "none",
     createdBy: "person",
     tags: [],
+    cover: null,
+    author: null,
     scheduledAt: null,
     publishedAt: null,
     createdAt: "2026-12-14T08:00:00Z",

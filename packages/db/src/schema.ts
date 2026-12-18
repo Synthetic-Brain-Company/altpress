@@ -286,6 +286,10 @@ export const posts = sqliteTable(
     idempotencyKey: text("idempotency_key"),
     scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    /** The cover picture: a `media` ID. Empty when the post has none. packages/core checks that it exists. */
+    coverMediaId: text("cover_media_id"),
+    /** The staff member shown as the author on the reader site. Empty shows no name. packages/core checks the person. */
+    authorId: text("author_id"),
     /** A deleted post stays 30 days in the trash. */
     deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),

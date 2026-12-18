@@ -19,6 +19,7 @@ export {
   gate,
   listApprovals,
 } from "./approvals";
+export { listAuthors } from "./authors";
 export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {
   type EmailSettings,
@@ -53,6 +54,7 @@ export {
   type Role,
   type Scope,
 } from "./permissions";
+export type { PostAuthor, PostCover } from "./post-extras";
 export {
   createDraft,
   deletePost,

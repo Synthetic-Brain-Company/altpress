@@ -4,12 +4,14 @@ import {
   desc,
   eq,
   isNull,
+  media,
   POST_STATUSES,
   type PostStatus,
   posts,
   postTags,
   sql,
   tags,
+  user,
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
@@ -17,6 +19,7 @@ import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
 import { bumpContentVersion, contentVersionBump } from "./content-version";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
+import { loadExtras, type PostAuthor, type PostCover } from "./post-extras";
 import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
 import { checkedTagName, checkedTags, type TagRecord, tagStatements, tagsForPosts } from "./tags";
 
@@ -44,6 +47,9 @@ export interface PostSummary {
   createdBy: "person" | "agent";
   /** At most 5, in the order the writer gave them. */
   tags: TagRecord[];
+  cover: PostCover | null;
+  /** The person shown as the author on the reader site, or null for no name. */
+  author: PostAuthor | null;
   scheduledAt: Date | null;
   publishedAt: Date | null;
   createdAt: Date;
@@ -63,7 +69,9 @@ export interface NewDraft {
 
 export type PostCounts = Record<"all" | PostStatus, number>;
 
-function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[] = []): PostSummary {
+type Extras = Awaited<ReturnType<typeof loadExtras>>;
+
+function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Extras): PostSummary {
   return {
     id: row.id,
     kind: row.kind,
@@ -74,6 +82,8 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[] = []): Post
     delivery: row.delivery,
     createdBy: row.createdByType === "agent_key" ? "agent" : "person",
     tags,
+    cover: extras.coverOf(row),
+    author: extras.authorOf(row),
     scheduledAt: row.scheduledAt,
     publishedAt: row.publishedAt,
     createdAt: row.createdAt,
@@ -81,10 +91,47 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[] = []): Post
   };
 }
 
+/** A cover picture must be one that was uploaded. Null takes the cover off. */
+async function checkedCover(db: Db, value: unknown): Promise<string | null> {
+  if (value === null) return null;
+  if (typeof value !== "string" || !/^med_[0-9A-Za-z]{24}$/.test(value)) {
+    throw invalid("The cover must be a picture you uploaded.", "coverMediaId");
+  }
+  const [found] = await db.select({ id: media.id }).from(media).where(eq(media.id, value)).limit(1);
+  if (!found) throw invalid("This picture was not found. Upload it again.", "coverMediaId");
+  return value;
+}
+
+/**
+ * The author is a person's decision, so a key can never set it. An Author may name only
+ * themselves. The person must be staff (Owner, Editor or Author). Null shows no author.
+ */
+async function checkedAuthor(db: Db, actor: Actor, value: unknown): Promise<string | null> {
+  if (actor.type !== "user") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length === 0 || value.length > 100) {
+    throw invalid("The author must be a person on your team.", "authorId");
+  }
+  if (actor.role === "author" && value !== actor.id) {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const [person] = await db
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.id, value))
+    .limit(1);
+  if (!person || !["owner", "editor", "author"].includes(person.role)) {
+    throw invalid("The author must be a person on your team.", "authorId");
+  }
+  return person.id;
+}
+
 /** One post's summary with its tags. A list asks for all its tags at once instead. */
 async function summaryOf(db: Db, row: typeof posts.$inferSelect): Promise<PostSummary> {
-  const found = await tagsForPosts(db, [row.id]);
-  return toSummary(row, found.get(row.id) ?? []);
+  const [found, extras] = await Promise.all([tagsForPosts(db, [row.id]), loadExtras(db, [row])]);
+  return toSummary(row, found.get(row.id) ?? [], extras);
 }
 
 function invalid(message: string, field: string): CoreError {
@@ -309,11 +356,14 @@ export async function listPosts(
     counts.all += Number(group.total);
   }
   const page = rows.slice(0, limit);
-  const tagged = await tagsForPosts(
-    db,
-    page.map((row) => row.id),
-  );
-  const items = page.map((row) => toSummary(row, tagged.get(row.id) ?? []));
+  const [tagged, extras] = await Promise.all([
+    tagsForPosts(
+      db,
+      page.map((row) => row.id),
+    ),
+    loadExtras(db, page),
+  ]);
+  const items = page.map((row) => toSummary(row, tagged.get(row.id) ?? [], extras));
   const last = items[items.length - 1];
   return {
     items,
@@ -475,6 +525,10 @@ export interface PostChange {
   content?: unknown;
   /** Tag names, at most 5. They replace the tags the post has now. An empty list removes them all. */
   tags?: unknown;
+  /** A `media` ID, or null to remove the cover picture. */
+  coverMediaId?: string | null;
+  /** A staff member's ID, or null to show no author. */
+  authorId?: string | null;
 }
 
 /**
@@ -518,6 +572,14 @@ export async function updatePost(
   }
   const wantedTags = change.tags === undefined ? null : checkedTags(change.tags);
   if (wantedTags) fields.push("tags");
+  if (change.coverMediaId !== undefined) {
+    set.coverMediaId = await checkedCover(db, change.coverMediaId);
+    fields.push("cover");
+  }
+  if (change.authorId !== undefined) {
+    set.authorId = await checkedAuthor(db, actor, change.authorId);
+    fields.push("author");
+  }
   if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
 
   const cancelled = await cancelWaiting(db, "posts.publish", "post", id);

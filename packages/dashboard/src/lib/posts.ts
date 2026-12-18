@@ -15,6 +15,8 @@ export interface PostItem {
   delivery: "none" | "web" | "email" | "both";
   createdBy: "person" | "agent";
   tags: TagItem[];
+  cover: { id: string; url: string; width: number; height: number } | null;
+  author: { id: string; name: string } | null;
   scheduledAt: string | null;
   publishedAt: string | null;
   createdAt: string;
