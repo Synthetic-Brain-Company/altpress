@@ -18,6 +18,7 @@ declare namespace Cloudflare {
 declare namespace Cloudflare {
   interface Exports {
     ResendGate: DurableObjectNamespace<import("./resend-gate").ResendGate>;
+    PublishWorkflow: Workflow<import("./publish-workflow").PublishParams>;
   }
 }
 

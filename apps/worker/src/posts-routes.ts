@@ -7,12 +7,14 @@ import {
   type PostSummary,
   publishPost,
   unpublishPost,
+  unschedulePost,
   updatePost,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
+import { startPublishWorkflow } from "./schedule";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -35,6 +37,9 @@ const changeBody = z
     content: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
+
+// An optional time (ISO 8601). Without it the post goes live at once. packages/core checks the time.
+const publishBody = z.object({ scheduledAt: z.string().max(40).optional() }).strict();
 
 const listQuery = z.object({
   status: z.string().max(20).optional(),
@@ -122,15 +127,39 @@ export function postsRoutes() {
   });
 
   /**
-   * Makes a post live. A person with the right role: 200 with the post. A key with `publish:request`
-   * would get 202 with the approval request. The post does not change until a person approves.
+   * Makes a post live, or sets the time it goes live (`scheduledAt`). A person with the right role:
+   * 200 with the post (`published`, or `scheduled`). A key with `publish:request` gets 202 with the
+   * approval request. The post does not change until a person approves.
    */
   app.post("/:id/publish", async (c) => {
-    const result = await publishPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    const parsed = publishBody.safeParse((await c.req.json().catch(() => null)) ?? {});
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const result = await publishPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"), {
+      scheduledAt: parsed.data.scheduledAt,
+    });
     if (result.outcome === "waiting") {
-      return c.json({ approval: { id: result.approval.id, status: "waiting" } }, 202);
+      return c.json(
+        {
+          approval: {
+            id: result.approval.id,
+            status: "waiting",
+            scheduledFor: result.approval.scheduledFor?.toISOString() ?? null,
+          },
+        },
+        202,
+      );
+    }
+    if (result.outcome === "scheduled" && result.post.scheduledAt) {
+      await startPublishWorkflow(() => c.executionCtx, result.post.id, result.post.scheduledAt);
     }
     return c.json(present(result.post));
+  });
+
+  /** Cancels a schedule. The post goes back to a draft. Owner or Editor only. */
+  app.post("/:id/unschedule", async (c) => {
+    return c.json(
+      present(await unschedulePost(createDb(c.env.DB), c.get("actor"), c.req.param("id"))),
+    );
   });
 
   /** Takes a live post down. It goes back to a draft. Owner or Editor only. */

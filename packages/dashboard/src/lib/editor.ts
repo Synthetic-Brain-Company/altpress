@@ -1,4 +1,4 @@
-import type { PostItem } from "./posts";
+import { dateLabel, type PostItem } from "./posts";
 import { call } from "./settings-api";
 
 /** One post with its text (Tiptap JSON), as `GET /api/v1/posts/{id}` sends it. */
@@ -62,4 +62,54 @@ export function publishView(
 ): { kind: "publish"; label: string; confirm: string } | { kind: "live" } | { kind: "scheduled" } {
   if (status === "draft") return { kind: "publish", label: "Publish", confirm: "Publish now" };
   return status === "published" ? { kind: "live" } : { kind: "scheduled" };
+}
+
+const MINUTE_MS = 60_000;
+const YEAR_MS = 365 * 86_400_000;
+
+/** A time in the form a `datetime-local` box uses, in the writer's own time zone: 2026-12-18T07:00. */
+export function toLocalInput(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
+/** The first time the box offers: an hour from now, on the hour. */
+export function defaultScheduleValue(now: Date = new Date()): string {
+  const next = new Date(now.getTime() + 60 * MINUTE_MS);
+  next.setMinutes(0, 0, 0);
+  return toLocalInput(next);
+}
+
+export type ScheduleChoice =
+  { ok: true; iso: string; label: string } | { ok: false; message: string };
+
+/**
+ * Reads the box. The time is the writer's own local time. It must be in the future and within a
+ * year (the API has the last word on both).
+ */
+export function readScheduleValue(
+  value: string,
+  now: Date = new Date(),
+  timeZone?: string,
+): ScheduleChoice {
+  const at = new Date(value);
+  if (value.trim() === "" || Number.isNaN(at.getTime())) {
+    return { ok: false, message: "Pick a date and a time." };
+  }
+  if (at.getTime() <= now.getTime()) return { ok: false, message: "Pick a time in the future." };
+  if (at.getTime() > now.getTime() + YEAR_MS) {
+    return { ok: false, message: "Pick a time within the next year." };
+  }
+  return { ok: true, iso: at.toISOString(), label: scheduleLabel(at.toISOString(), now, timeZone) };
+}
+
+/** "Wed 16 Dec, 7:00 AM". */
+export function scheduleLabel(iso: string, now: Date = new Date(), timeZone?: string): string {
+  return dateLabel(
+    { status: "scheduled", scheduledAt: iso, publishedAt: null, updatedAt: iso },
+    now,
+    timeZone,
+  );
 }

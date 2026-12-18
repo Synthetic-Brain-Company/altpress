@@ -14,7 +14,7 @@ import { activityInsert } from "./activity";
 import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
-import { applyPublish } from "./publish";
+import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -336,7 +336,9 @@ function plainText(node: unknown, parts: string[] = []): string {
 }
 
 export type PublishResult =
-  { outcome: "published"; post: PostSummary } | { outcome: "waiting"; approval: ApprovalRecord };
+  | { outcome: "published"; post: PostSummary }
+  | { outcome: "scheduled"; post: PostSummary }
+  | { outcome: "waiting"; approval: ApprovalRecord };
 
 /**
  * Asks to make a post live. The approval gate decides:
@@ -348,13 +350,17 @@ export async function publishPost(
   db: Db,
   actor: Actor,
   id: string,
-  options: { authorsMayPublish?: boolean } = {},
+  options: { authorsMayPublish?: boolean; scheduledAt?: unknown } = {},
 ): Promise<PublishResult> {
   // Someone who could never publish, even in the best case, learns nothing about the post.
   if (decide(actor, "posts.publish", { resource: "own", authorsMayPublish: true }) === "deny") {
     throw new CoreError("not_allowed", "You do not have permission to do this.");
   }
   const row = await visiblePost(db, actor, id);
+  const at = options.scheduledAt === undefined ? null : checkedScheduleTime(options.scheduledAt);
+  if (at && row.status === "published") {
+    throw new CoreError("conflict", "This post is already published.");
+  }
   const own = actor.type === "user" && row.createdById === actor.id;
   const outcome = await gate(
     db,
@@ -364,18 +370,48 @@ export async function publishPost(
       targetType: "post",
       targetId: row.id,
       title: row.title,
-      willHappen: `Publish "${row.title}" on your site.`,
+      willHappen: at
+        ? `Publish "${row.title}" on your site on ${at.toUTCString()}.`
+        : `Publish "${row.title}" on your site.`,
       preview: [row.subtitle, plainText(parseContent(row.content))]
         .filter((part) => part !== "")
         .join("\n\n")
         .slice(0, PREVIEW_LENGTH),
+      scheduledFor: at ?? undefined,
     },
     { resource: own ? "own" : "other", authorsMayPublish: options.authorsMayPublish === true },
   );
   if (outcome.outcome === "waiting") return { outcome: "waiting", approval: outcome.approval };
 
+  if (at) {
+    await applySchedule(db, actor, row.id, at);
+    return { outcome: "scheduled", post: toSummary(await visiblePost(db, actor, id)) };
+  }
   await applyPublish(db, actor, row.id);
   return { outcome: "published", post: toSummary(await visiblePost(db, actor, id)) };
+}
+
+/** Cancels a schedule. The post goes back to a draft and nothing goes live. Owner or Editor only. */
+export async function unschedulePost(db: Db, actor: Actor, id: string): Promise<PostSummary> {
+  if (decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const row = await visiblePost(db, actor, id);
+  if (row.status !== "scheduled") {
+    throw new CoreError("conflict", "This post is not scheduled.");
+  }
+  const changed = await db
+    .update(posts)
+    .set({ status: "draft", scheduledAt: null, updatedAt: new Date() })
+    .where(and(eq(posts.id, id), eq(posts.status, "scheduled")))
+    .returning({ id: posts.id });
+  if (changed.length === 0) throw new CoreError("conflict", "This post is not scheduled.");
+  await activityInsert(db, actor, {
+    action: "post.unscheduled",
+    targetType: "post",
+    targetId: id,
+  });
+  return toSummary(await visiblePost(db, actor, id));
 }
 
 /** Takes a live post down. It goes back to a draft. Owner or Editor only. */

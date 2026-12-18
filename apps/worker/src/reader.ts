@@ -1,5 +1,5 @@
 import type { PublicPost, PublicPostSummary, SiteDesign } from "@altpress/core";
-import { escapeMarkdown, renderMarkdown } from "@altpress/editor";
+import { escapeMarkdown, excerpt, renderHtml, renderMarkdown } from "@altpress/editor";
 
 /**
  * Headers for every page a reader sees. The reader site sends no JavaScript, so the policy allows
@@ -70,4 +70,94 @@ export function llmsText(
     lines.push(`- [${escapeMarkdown(post.title)}](${origin}/${post.slug}.md)${note}`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+// Characters that XML 1.0 does not allow at all. They are dropped, never escaped.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
+const XML_FORBIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g;
+
+/** Text for the inside of an XML tag or attribute. */
+export function escapeXml(text: string): string {
+  return text
+    .replace(XML_FORBIDDEN, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/** `/robots.txt`: everyone may read the site. The dashboard and the API are not for search engines. */
+export function robotsText(origin: string): string {
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /admin",
+    "Disallow: /api/",
+    "",
+    `Sitemap: ${origin}/sitemap.xml`,
+    "",
+  ].join("\n");
+}
+
+/** `/sitemap.xml`: the home page and every live post. Drafts and scheduled posts are never in it. */
+export function sitemapXml(
+  origin: string,
+  posts: Pick<PublicPostSummary, "slug" | "publishedAt">[],
+) {
+  const urls = [
+    `<url><loc>${escapeXml(`${origin}/`)}</loc></url>`,
+    ...posts.map(
+      (post) =>
+        `<url><loc>${escapeXml(`${origin}/${post.slug}`)}</loc><lastmod>${post.publishedAt.toISOString()}</lastmod></url>`,
+    ),
+  ];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+}
+
+/** Puts text in a CDATA block. A `]]>` inside would end the block early, so it is split in two. */
+export function cdata(text: string): string {
+  return `<![CDATA[${text.replace(XML_FORBIDDEN, "").replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
+}
+
+/** `/rss.xml`: the newest live posts, with their full text as safe HTML. */
+export function rssXml(
+  site: { siteName: string },
+  design: Pick<SiteDesign, "tagline">,
+  posts: PublicPost[],
+  origin: string,
+): string {
+  const items = posts.map((post) => {
+    const link = `${origin}/${post.slug}`;
+    const summary = post.subtitle || excerpt(post.content);
+    return [
+      "<item>",
+      `<title>${escapeXml(post.title)}</title>`,
+      `<link>${escapeXml(link)}</link>`,
+      `<guid isPermaLink="true">${escapeXml(link)}</guid>`,
+      `<pubDate>${post.publishedAt.toUTCString()}</pubDate>`,
+      summary ? `<description>${escapeXml(summary)}</description>` : "",
+      `<content:encoded>${cdata(renderHtml(post.content))}</content:encoded>`,
+      "</item>",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+  const newest = posts[0];
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">',
+    "<channel>",
+    `<title>${escapeXml(site.siteName)}</title>`,
+    `<link>${escapeXml(`${origin}/`)}</link>`,
+    `<description>${escapeXml(design.tagline || site.siteName)}</description>`,
+    `<atom:link href="${escapeXml(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml" />`,
+    newest ? `<lastBuildDate>${newest.publishedAt.toUTCString()}</lastBuildDate>` : "",
+    ...items,
+    "</channel>",
+    "</rss>",
+    "",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
 }

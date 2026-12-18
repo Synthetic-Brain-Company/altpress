@@ -48,6 +48,16 @@ export const postsApi = {
   publish: (id: string) =>
     call<PostItem>(`/${id}/publish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
   remove: (id: string) => call<undefined>(`/${id}`, { method: "DELETE" }, "/api/v1/posts"),
+  /** Sets the time the post goes live. `at` is an ISO 8601 time. The answer is the post, now `scheduled`. */
+  schedule: (id: string, at: string) =>
+    call<PostItem>(
+      `/${id}/publish`,
+      { method: "POST", body: JSON.stringify({ scheduledAt: at }) },
+      "/api/v1/posts",
+    ),
+  /** Cancels the schedule. The post goes back to a draft. */
+  unschedule: (id: string) =>
+    call<PostItem>(`/${id}/unschedule`, { method: "POST", body: "{}" }, "/api/v1/posts"),
   unpublish: (id: string) =>
     call<PostItem>(`/${id}/unpublish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
 };

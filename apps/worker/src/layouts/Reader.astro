@@ -12,10 +12,25 @@ interface Props {
   accent: "indigo" | "teal" | "red" | "brown" | "ink";
   headings: "serif" | "sans";
   markdownPath?: string;
+  /** Set on a post page: the day it went live, as an ISO date. Makes the page an article. */
+  publishedTime?: string;
+  /** Set on the "not found" page, so search engines leave it out. */
+  noindex?: boolean;
 }
 
-const { title, siteName, tagline, description, path, origin, accent, headings, markdownPath } =
-  Astro.props;
+const {
+  title,
+  siteName,
+  tagline,
+  description,
+  path,
+  origin,
+  accent,
+  headings,
+  markdownPath,
+  publishedTime,
+  noindex,
+} = Astro.props;
 const colours = accentFor({ accent });
 const canonical = origin && path ? `${origin}${path}` : undefined;
 ---
@@ -29,9 +44,17 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
     {description && <meta name="description" content={description} />}
     {canonical && <link rel="canonical" href={canonical} />}
     {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    {origin && <link rel="alternate" type="application/rss+xml" title={siteName} href={`${origin}/rss.xml`} />}
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
+    <meta property="og:type" content={publishedTime ? "article" : "website"} />
+    {canonical && <meta property="og:url" content={canonical} />}
     {description && <meta property="og:description" content={description} />}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
     <style is:inline set:html={`:root{--accent:${colours.light};--accentDark:${colours.dark}}`}></style>
     <style is:inline>
       :root {
