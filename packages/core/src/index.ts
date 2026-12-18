@@ -60,6 +60,7 @@ export {
   deletePost,
   getPost,
   listPosts,
+  listTrash,
   type NewDraft,
   type PostChange,
   type PostCounts,
@@ -67,6 +68,8 @@ export {
   type PostSummary,
   type PublishResult,
   publishPost,
+  restorePost,
+  type TrashedPost,
   unpublishPost,
   unschedulePost,
   updatePost,
@@ -103,3 +106,4 @@ export {
   type TagWithCount,
   tagSlug,
 } from "./tags";
+export { purgeTime, purgeTrash, TRASH_DAYS } from "./trash";

@@ -4,8 +4,11 @@ import {
   deletePost,
   getPost,
   listPosts,
+  listTrash,
   type PostSummary,
   publishPost,
+  restorePost,
+  type TrashedPost,
   unpublishPost,
   unschedulePost,
   updatePost,
@@ -81,6 +84,19 @@ function present(post: PostSummary) {
   };
 }
 
+const trashQuery = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+function presentTrashed(post: TrashedPost) {
+  return {
+    ...present(post),
+    deletedAt: post.deletedAt.toISOString(),
+    purgeAt: post.purgeAt.toISOString(),
+  };
+}
+
 function refuse(issue: z.core.$ZodIssue | undefined) {
   return error(
     "invalid_input",
@@ -103,6 +119,14 @@ export function postsRoutes() {
       search: q,
     });
     return c.json({ data: items.map(present), nextCursor, counts });
+  });
+
+  /** The trash: deleted posts, newest deletion first, with the day each goes for good. Owner or Editor. */
+  app.get("/trash", async (c) => {
+    const parsed = trashQuery.safeParse(c.req.query());
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const { items, nextCursor } = await listTrash(createDb(c.env.DB), c.get("actor"), parsed.data);
+    return c.json({ data: items.map(presentTrashed), nextCursor });
   });
 
   /** Makes a draft, never a live post. `Idempotency-Key` makes a retry safe: 200 with the first draft. */
@@ -139,6 +163,13 @@ export function postsRoutes() {
   app.delete("/:id", async (c) => {
     await deletePost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
     return c.body(null, 204);
+  });
+
+  /** Brings a deleted post back, as a draft. Owner or Editor only. */
+  app.post("/:id/restore", async (c) => {
+    return c.json(
+      present(await restorePost(createDb(c.env.DB), c.get("actor"), c.req.param("id"))),
+    );
   });
 
   /**
