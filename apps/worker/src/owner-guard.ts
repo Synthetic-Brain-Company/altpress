@@ -1,5 +1,5 @@
 import { type Auth, actorFromSession, createAuth } from "@altpress/auth";
-import type { Actor } from "@altpress/core";
+import { type Actor, authenticateAgentKey } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import type { MiddlewareHandler } from "hono";
 import { emailFor } from "./email";
@@ -26,36 +26,63 @@ export function ownerGuard(
 
 /**
  * The start of a route for staff (owner, editor or author): a signed-in session and a JSON body on
- * writes. Readers get 403. Agent keys do not use this guard yet. packages/core decides the rest.
+ * writes. Readers get 403. An agent key (`Authorization: Bearer ap_…`) may use it too. A key has no
+ * role: packages/core checks its scopes on every call and has the last word.
  */
 export function staffGuard(): MiddlewareHandler<OwnerEnvironment> {
   return sessionGuard(
     ["owner", "editor", "author"],
     "Sign in to use posts.",
     "Only the people who write on this site can use posts.",
+    ALL_METHODS,
   );
 }
 
 /**
  * The start of a route for the people who may decide approvals (owner or editor): a signed-in
- * session, never an agent key. packages/core has the last word.
+ * session. A key may only read (GET, its own requests). It can never approve or reject, least of
+ * all its own request. packages/core has the last word.
  */
 export function reviewerGuard(): MiddlewareHandler<OwnerEnvironment> {
   return sessionGuard(
     ["owner", "editor"],
     "Sign in to see approvals.",
     "Only the owner or an editor can see and decide approvals.",
+    ["GET"],
   );
 }
 
+const ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+
+/** The secret in `Authorization: Bearer …`, or null when the header is missing or not a Bearer one. */
+function bearerSecret(header: string | undefined): string | null {
+  const match = /^Bearer\s+(\S+)$/i.exec(header ?? "");
+  return match ? (match[1] as string) : null;
+}
+
+/**
+ * `keyMethods` are the HTTP methods where an agent key is accepted. Everywhere else a key gets 401,
+ * as if it had not signed in. An unknown, revoked or ended key also gets 401, so a caller cannot
+ * tell which it was.
+ */
 function sessionGuard(
   roles: readonly string[],
   signInMessage: string,
   deniedMessage: string,
+  keyMethods: readonly string[] = [],
 ): MiddlewareHandler<OwnerEnvironment> {
   return async (c, next) => {
     let actor: Actor | null = null;
-    if (c.env.SITE_URL && c.env.BETTER_AUTH_SECRET && c.env.MASTER_KEY) {
+    const secret = bearerSecret(c.req.header("authorization"));
+    if (secret !== null) {
+      // A key never falls back to a cookie: a request that shows a key is judged as a key.
+      actor = await authenticateAgentKey(createDb(c.env.DB), secret);
+      if (!actor) return c.json(refusal("not_signed_in", signInMessage), 401);
+      // Where keys are not accepted the answer is the same as for no sign-in at all (docs/API.md).
+      if (!keyMethods.includes(c.req.method)) {
+        return c.json(refusal("not_signed_in", signInMessage), 401);
+      }
+    } else if (c.env.SITE_URL && c.env.BETTER_AUTH_SECRET && c.env.MASTER_KEY) {
       const auth: Auth = createAuth({
         db: createDb(c.env.DB),
         email: emailFor(c.env),
@@ -65,7 +92,10 @@ function sessionGuard(
       actor = actorFromSession(await auth.api.getSession({ headers: c.req.raw.headers }));
     }
     if (!actor) return c.json(refusal("not_signed_in", signInMessage), 401);
-    if (actor.type !== "user" || !roles.includes(actor.role)) {
+    if (actor.type === "user" && !roles.includes(actor.role)) {
+      return c.json(refusal("not_allowed", deniedMessage), 403);
+    }
+    if (actor.type !== "user" && actor.type !== "agent_key") {
       return c.json(refusal("not_allowed", deniedMessage), 403);
     }
     const hasBody = ["POST", "PUT", "PATCH"].includes(c.req.method);
