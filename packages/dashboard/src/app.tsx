@@ -22,6 +22,7 @@ import { AgentKeys } from "./pages/agent-keys";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
+import { Home } from "./pages/home";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
 import { Settings } from "./pages/settings";
@@ -170,6 +171,10 @@ function soon<P extends keyof typeof TITLES>(path: P) {
   return page(path, () => <ComingSoon title={TITLES[path]} />);
 }
 
+function HomeRoute() {
+  return <Home userName={useSession().data?.user.name ?? null} />;
+}
+
 function EmailSendingPage() {
   return <EmailSending domain={useContext(SiteContext).domain} />;
 }
@@ -221,7 +226,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   setupRoute,
   frameRoute.addChildren([
-    soon("/"),
+    page("/", HomeRoute),
     page("/posts", Posts),
     postEditorRoute,
     soon("/newsletter"),

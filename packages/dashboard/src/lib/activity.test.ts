@@ -8,6 +8,21 @@ describe("describe", () => {
     expect(words({ action: "post.draft_created", targetId: "pst_x", details: {} })).toBe(
       "Made a draft",
     );
+    expect(
+      [
+        "post.published",
+        "post.unpublished",
+        "post.updated",
+        "post.deleted",
+        "approval.requested",
+      ].map((action) => words({ action, targetId: null, details: {} })),
+    ).toEqual([
+      "Published a post",
+      "Took a post down",
+      "Edited a post",
+      "Deleted a post",
+      "Asked for approval",
+    ]);
     expect(words({ action: "key.created", targetId: null, details: { name: "Zapier" } })).toBe(
       'Made the agent key "Zapier"',
     );
