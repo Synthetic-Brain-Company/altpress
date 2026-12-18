@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 21: Phase 2, PR 20: Home screen (branch `feat/dashboard-home`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Home page (dashboard)".
+**Done:** The Home page in `packages/dashboard` (`pages/home.tsx`, `lib/home.ts`). Greeting, next-out line, four tiles, Needs you, Finish setting up, Recent activity. Words for five more activity actions in `lib/activity.ts`. 12 new unit tests (new file) and one added to the activity tests. No new package, no migration, no API change, no changeset. D-038.
+**Decisions:** D-038 (Proposed). Tiles show posts and approvals only, because newsletter and analytics data do not exist. "Last send" is left out.
+**Checked:** typecheck, lint, `pnpm test` (181), `test:workers` (194), `test:access` (16), `test:approval` (43), `db:check`, licence check, `cf build`. Looked at the page in Chromium with the API faked: full (light and dark), empty, failing, and no access to activity. I broke `lib/home.ts` 5 ways (order, row limit, greeting hour, key count, agent draft flag). The row-limit break first passed because the test used the constant itself. I made the test use the number 5 and it was caught.
+**Not done:** Subscriber and reader numbers, charts, the "Last send" card, a theme step and an agents step in setup. An automated browser test for the page.
+**Status:** Complete
+
+---
+
 ## Session 20: Phase 2, PR 19: Reader site (branch `feat/reader-site`)
 
 **Date:** 2026-12-18

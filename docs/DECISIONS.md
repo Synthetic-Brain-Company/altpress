@@ -401,3 +401,18 @@ Entry format:
 **Why:** Until now a writer could publish a post but no reader could see it. This is the first time the product does what it says.
 **Note:** The Astro pages themselves have no automated test (the project has no way to run them in CI yet). The logic is in tested modules. I started the real dev server on the local database, with live, draft, scheduled and deleted posts and a post full of `<script>` text and bad links, and fetched every address with curl and in Chromium (light and dark).
 **Source:** Phase 2, PR 19.
+
+## D-038: Home screen
+
+**Status:** Proposed
+**Decision:**
+- **Screen.** `SCREENS.pdf` screen 4, `/admin`: a greeting ("Good morning, Kavya", first name, by the hour on the writer's device), a line with the date and what goes out next, four number tiles, "Needs you", "Finish setting up" and "Recent activity". No new package, no API change, no migration.
+- **Only real data.** The picture shows subscribers, attention, finished reads and delivery, plus a "Last send" report. None of that exists yet (no newsletter, no analytics). So the four tiles show what does exist: Published, Drafts, Scheduled and Waiting for your OK. There are no charts or percent changes (there is no history to draw). The "Last send" card is left out. A line under the tiles says reader numbers come later. When those features arrive, the tiles change to match the picture.
+- **Needs you.** Requests that wait for approval come first (button "Review", opens Approvals), then drafts (button "Keep writing", or "Open" for a draft an agent wrote, with the teal "Agent draft" word). Five rows at most. A link shows the full count of waiting requests.
+- **Finish setting up.** Four steps that can be known today: name the publication, connect Resend, make an agent key, publish a first post. Each open step links to the screen that does it. The card goes away when all are done. The picture has five steps ("Pick a theme", "Meet your agents") but the app cannot tell whether a theme was picked or an agent was met. A step the person may not read (setup and keys are owner only) is left out.
+- **Recent activity.** The last 5 entries of the activity log from the past 7 days, owner only (other roles do not see the card). Agent entries have a teal mark and the word "Agent" for screen readers. `lib/activity.ts` got words for `post.published`, `post.unpublished`, `post.updated`, `post.deleted` and `approval.requested`, so the log and Home do not show raw action names for these.
+- **States.** Loading, empty and error text on each card. A failure in one card does not hide the others.
+**Why:** Every visit starts on Home. It was a "coming soon" page.
+**Note:** Checked in Chromium with the API faked: full, empty, failing posts, and a signed-in person who may not read activity or settings (light and dark for the full case). The page has no automated test (same gap as D-036). The rules are in `lib/home.ts` with 12 unit tests, and 5 deliberate breaks were all caught (one needed a stronger test and got it).
+**Source:** Phase 2, PR 20.
+

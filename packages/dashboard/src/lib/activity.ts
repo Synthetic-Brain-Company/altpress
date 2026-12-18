@@ -69,6 +69,16 @@ export function describe(entry: Pick<ActivityEntry, "action" | "targetId" | "det
   switch (entry.action) {
     case "post.draft_created":
       return "Made a draft";
+    case "post.published":
+      return "Published a post";
+    case "post.unpublished":
+      return "Took a post down";
+    case "post.updated":
+      return "Edited a post";
+    case "post.deleted":
+      return "Deleted a post";
+    case "approval.requested":
+      return "Asked for approval";
     case "key.created":
       return `Made the agent key "${text(entry.details.name)}"`;
     case "key.revoked":
