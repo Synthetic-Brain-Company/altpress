@@ -42,6 +42,14 @@ export {
 export { CoreError, type CoreErrorCode } from "./errors";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
 export {
+  deleteCategory,
+  deleteTag,
+  findRenamedSlug,
+  listPublicTerms,
+  renameCategory,
+  renameTag,
+} from "./labels";
+export {
   CEILING_MAX_BYTES,
   cleanFilename,
   DEFAULT_MAX_BYTES,

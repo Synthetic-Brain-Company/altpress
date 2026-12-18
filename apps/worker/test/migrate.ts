@@ -19,6 +19,7 @@ const OUR_TABLES = [
   "post_search",
   "post_tags",
   "categories",
+  "term_redirects",
   "tags",
   "posts",
   "media",

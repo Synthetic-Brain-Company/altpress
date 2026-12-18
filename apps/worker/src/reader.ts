@@ -72,12 +72,19 @@ export function postMarkdown(post: PublicPost): string {
   return `${parts.join("\n\n")}\n`;
 }
 
+/** The tags and categories that have a live post: a name and the address part. */
+export interface PublicTerms {
+  tags: { name: string; slug: string }[];
+  categories: { name: string; slug: string }[];
+}
+
 /** `/llms.txt`: the site and its live posts, as Markdown links to the Markdown pages. */
 export function llmsText(
   site: { siteName: string },
   design: Pick<SiteDesign, "tagline">,
   posts: PublicPostSummary[],
   origin: string,
+  terms: PublicTerms = { tags: [], categories: [] },
 ): string {
   const lines = [`# ${escapeMarkdown(site.siteName)}`, ""];
   if (design.tagline) lines.push(`> ${escapeMarkdown(design.tagline)}`, "");
@@ -85,6 +92,18 @@ export function llmsText(
   for (const post of posts) {
     const note = post.subtitle ? `: ${escapeMarkdown(post.subtitle)}` : "";
     lines.push(`- [${escapeMarkdown(post.title)}](${origin}/${post.slug}.md)${note}`);
+  }
+  for (const [heading, path, list] of [
+    ["Categories", "category", terms.categories],
+    ["Tags", "tag", terms.tags],
+  ] as const) {
+    if (list.length === 0) continue;
+    lines.push("", `## ${heading}`, "");
+    for (const term of list) {
+      lines.push(
+        `- [${escapeMarkdown(term.name)}](${origin}/${path}/${encodeURIComponent(term.slug)})`,
+      );
+    }
   }
   return `${lines.join("\n")}\n`;
 }
@@ -117,13 +136,22 @@ export function robotsText(origin: string): string {
   ].join("\n");
 }
 
-/** `/sitemap.xml`: the home page and every live post. Drafts and scheduled posts are never in it. */
+/** `/sitemap.xml`: the home page, every live post, and each tag and category that has a live post. Drafts and scheduled posts are never in it. */
 export function sitemapXml(
   origin: string,
   posts: Pick<PublicPostSummary, "slug" | "publishedAt">[],
+  terms: Partial<PublicTerms> = {},
 ) {
   const urls = [
     `<url><loc>${escapeXml(`${origin}/`)}</loc></url>`,
+    ...(terms.categories ?? []).map(
+      (term) =>
+        `<url><loc>${escapeXml(`${origin}/category/${encodeURIComponent(term.slug)}`)}</loc></url>`,
+    ),
+    ...(terms.tags ?? []).map(
+      (term) =>
+        `<url><loc>${escapeXml(`${origin}/tag/${encodeURIComponent(term.slug)}`)}</loc></url>`,
+    ),
     ...posts.map(
       (post) =>
         `<url><loc>${escapeXml(`${origin}/${post.slug}`)}</loc><lastmod>${post.publishedAt.toISOString()}</lastmod></url>`,

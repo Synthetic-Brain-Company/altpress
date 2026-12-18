@@ -1,6 +1,11 @@
 ---
 import { env } from "cloudflare:workers";
-import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
+import {
+  CoreError,
+  findRenamedSlug,
+  listPublishedPosts,
+  readSiteDesignForServer,
+} from "@altpress/core";
 import { createDb } from "@altpress/db";
 import Reader from "../../layouts/Reader.astro";
 import { dateText, READER_HEADERS, siteOrigin } from "../../reader";
@@ -28,7 +33,12 @@ try {
 // A tag with no live post is "not found": a reader cannot learn the name of a tag that only a draft has.
 const name = page.items[0]?.tags.find((tag) => tag.slug === slug)?.name;
 const found = page.items.length > 0 && name !== undefined;
-if (!found) Astro.response.status = 404;
+if (!found) {
+  // A renamed tag: the old address goes to the new one (a temporary redirect, so a rename back works).
+  const moved = await findRenamedSlug(db, "tag", slug).catch(() => null);
+  if (moved) return Astro.redirect(`/tag/${encodeURIComponent(moved)}`, 302);
+  Astro.response.status = 404;
+}
 ---
 
 {found ? (

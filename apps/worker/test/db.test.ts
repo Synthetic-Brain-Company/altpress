@@ -61,6 +61,7 @@ const OUR_TABLES = [
   "post_search",
   "post_tags",
   "categories",
+  "term_redirects",
   "tags",
   "posts",
   "media",
@@ -100,6 +101,7 @@ describe("tables", () => {
       "session",
       "settings",
       "tags",
+      "term_redirects",
       "user",
       "verification",
     ]);
