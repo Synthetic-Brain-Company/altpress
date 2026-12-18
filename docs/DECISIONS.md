@@ -370,3 +370,18 @@ Entry format:
 **Why:** This closes the gap named in D-033 (an edit must cancel a waiting publish request), and the API contract lists both routes.
 **Note:** No migration, no new package. New tests are in new files: `tests/approval/edit-delete.test.ts`, `apps/worker/test/edit-delete.test.ts`.
 **Source:** Phase 1, PR 17.
+
+## D-036: The editor (Tiptap)
+
+**Status:** Proposed
+**Decision:**
+- **Packages (approved by Mridu, 18 Dec 2026).** `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` and `@tiptap/extension-placeholder`, all MIT, all pinned at 3.35.2, in `packages/dashboard` only. They add about 48 packages (ProseMirror and its parts). The licence check passes.
+- **Screen.** `SCREENS.pdf` screen 7, `/admin/posts/{id}`: a title, a subtitle, a small toolbar (bold, italic, two heading sizes, bulleted and numbered lists, quote) and the text. The top row has "Posts", the save state (an icon and a word: Saved, Unsaved changes, Saving, Could not save) and the one indigo button, "Publish". Publish asks "Publish now / Cancel" in place, saves first, then calls `POST /posts/{id}/publish`. A live post shows a "Published" chip.
+- **Saving.** It saves by itself one second after the last change, through `PATCH /posts/{id}` (one save at a time, and again if the writer kept typing). A blank title is saved as "Untitled post". On a failed save the words say so, the message says why, and "Try again" retries. The page warns before it is closed with unsaved changes.
+- **Starting a post.** "New post" (top bar) and "Write a post" (empty list) make a draft called "Untitled post" and open it. The top bar's "New post" is hidden in the editor, so there is one main button.
+- **Content the editor does not know.** The editor drops blocks it has no definition for. A post from an import or an agent could hold such a block, and a save would then erase it. So the page checks the text against the editor's schema first. If it does not fit, the post opens read-only with a plain message, and nothing is written back. This will matter more when embeds and callouts exist.
+- **Text from an agent is text.** It is loaded as a Tiptap document, never as HTML. A `<script>` typed by an agent shows as words.
+- **Not built.** The side panel (Post, Research and SEO tabs), the slash menu, images and embeds (R2 is not set up), links in the toolbar (typed links work), the teal bar on agent text, Preview, the Publish drawer (audience and time), scheduling, a word count, and the "who is editing" warning. An Author who opens a live post gets a refusal on save.
+**Why:** It is the main screen of the product. Posts could only be made through the API until now.
+**Note:** No migration, no API change. Checked in Chromium with the API faked (light, dark, failed save, read-only post, text from an agent). The editor page itself has no automated test yet (the project has no browser test for the dashboard in CI); the saving rules are in `lib/editor.ts` with unit tests.
+**Source:** Phase 2 start (the roadmap lists the editor in Phase 2), PR 18.

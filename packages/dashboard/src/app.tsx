@@ -16,11 +16,13 @@ import { approvalsApi } from "./lib/approvals";
 import { authClient } from "./lib/auth-client";
 import { settingsApi } from "./lib/settings-api";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
+import { useNewPost } from "./lib/use-new-post";
 import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
+import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
 import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
@@ -78,6 +80,7 @@ function Frame() {
     refetchInterval: 60_000,
   });
   const [theme, setTheme] = useState<Theme>(getStoredTheme);
+  const newPost = useNewPost();
 
   if (session.isPending) return null;
   if (session.isError) {
@@ -92,7 +95,10 @@ function Frame() {
   if (setup.data && !setup.data.completed) return <Navigate to="/setup" />;
 
   const resolved = resolveTheme(theme);
-  const title = (TITLES as Record<string, string>)[path] ?? "AltPress";
+  const inEditor = path.startsWith("/posts/");
+  const title = inEditor
+    ? "Posts › Editor"
+    : ((TITLES as Record<string, string>)[path] ?? "AltPress");
 
   function toggleTheme() {
     const next: Theme = resolved === "dark" ? "light" : "dark";
@@ -117,7 +123,7 @@ function Frame() {
         onSignOut={signOut}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar title={title} />
+        <Topbar title={title} newPost={inEditor ? undefined : newPost} />
         <main className="flex-1 overflow-y-auto">
           <Outlet />
         </main>
@@ -178,6 +184,17 @@ function AgentKeysRoute() {
   return <AgentKeys siteName={site.siteName} domain={site.domain} />;
 }
 
+function PostEditorRoute() {
+  const { id } = postEditorRoute.useParams();
+  return <PostEditor id={id} />;
+}
+
+const postEditorRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: "/posts/$id",
+  component: PostEditorRoute,
+});
+
 const settingsRoute = page("/settings", Settings);
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -206,6 +223,7 @@ const routeTree = rootRoute.addChildren([
   frameRoute.addChildren([
     soon("/"),
     page("/posts", Posts),
+    postEditorRoute,
     soon("/newsletter"),
     soon("/subscribers"),
     soon("/analytics"),
