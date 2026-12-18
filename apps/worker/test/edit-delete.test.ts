@@ -78,7 +78,7 @@ describe("PATCH /api/v1/posts/{id}", () => {
     const id = await newDraft(cookie);
     for (const body of [
       {},
-      { slug: "mine" },
+      { nonsense: "x" },
       { title: "" },
       { content: { type: "html" } },
       { status: "published" },

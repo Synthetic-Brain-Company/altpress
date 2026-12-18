@@ -41,6 +41,9 @@ const changeBody = z
     // A picture ID, an author ID, or null to take it away. packages/core checks them.
     coverMediaId: z.string().max(60).nullable().optional(),
     authorId: z.string().max(100).nullable().optional(),
+    seoTitle: z.string().max(500).optional(),
+    seoDescription: z.string().max(1000).optional(),
+    slug: z.string().max(200).optional(),
   })
   .strict();
 
@@ -66,6 +69,8 @@ function present(post: PostSummary) {
     status: post.status,
     delivery: post.delivery,
     createdBy: post.createdBy,
+    seoTitle: post.seoTitle,
+    seoDescription: post.seoDescription,
     tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
     cover: post.cover,
     author: post.author,

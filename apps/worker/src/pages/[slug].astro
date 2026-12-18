@@ -2,9 +2,9 @@
 import { env } from "cloudflare:workers";
 import { getPublishedPost, readSiteDesignForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { excerpt, renderHtml } from "@altpress/editor";
+import { renderHtml } from "@altpress/editor";
 import Reader from "../layouts/Reader.astro";
-import { dateText, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
+import { dateText, postHead, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
 import { siteInfo } from "../site";
 
 for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
@@ -31,14 +31,16 @@ if (post && wantsMarkdown) {
 const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
 if (!post) Astro.response.status = 404;
+const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : null;
 ---
 
-{post ? (
+{post && head ? (
   <Reader
-    title={`${post.title} | ${site.siteName}`}
+    title={head.title}
     siteName={site.siteName}
     tagline={design.tagline}
-    description={excerpt(post.content) || post.subtitle || undefined}
+    description={head.description}
+    image={head.image}
     path={`/${post.slug}`}
     origin={siteOrigin(env.SITE_URL)}
     markdownPath={`/${post.slug}.md`}

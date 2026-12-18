@@ -24,6 +24,40 @@ export const postSettingsApi = {
     ),
 };
 
+export type SeoField = "seoTitle" | "seoDescription" | "slug";
+
+export const MAX_SLUG_LENGTH = 60;
+/** What search engines show best. These are hints, not limits. */
+export const SEO_TITLE_HINT = 60;
+export const SEO_DESCRIPTION_HINT = 160;
+
+/** Saves one search field. An empty title or description goes back to the default. */
+export function saveSeoField(postId: string, field: SeoField, value: string) {
+  return call<{ seoTitle: string; seoDescription: string; slug: string }>(
+    `/${postId}`,
+    { method: "PATCH", body: JSON.stringify({ [field]: value }) },
+    "/api/v1/posts",
+  );
+}
+
+/** What the writer typed as an address, made safe: lower case, letters and numbers, single dashes. */
+export function cleanAddress(typed: string): string {
+  return typed
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, MAX_SLUG_LENGTH)
+    .replace(/-+$/g, "");
+}
+
+/** "42 characters. About 60 show best." for the box under a search field. */
+export function lengthHint(length: number, best: number): string {
+  const noun = length === 1 ? "character" : "characters";
+  return `${length} ${noun}. About ${best} show best in search.`;
+}
+
 /** The value of the author box: the person's ID, or "" for no author. */
 export function authorValue(author: AuthorItem | null): string {
   return author?.id ?? "";

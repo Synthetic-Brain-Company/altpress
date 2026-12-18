@@ -30,6 +30,9 @@ const MAX_SUBTITLE_LENGTH = 300;
 const MAX_CONTENT_LENGTH = 1_000_000;
 const MAX_SEARCH_LENGTH = 100;
 const MAX_SLUG_LENGTH = 60;
+const MAX_SEO_TITLE_LENGTH = 120;
+const MAX_SEO_DESCRIPTION_LENGTH = 320;
+const SLUG_FORMAT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_IDEMPOTENCY_KEY_LENGTH = 200;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
@@ -45,6 +48,10 @@ export interface PostSummary {
   delivery: "none" | "web" | "email" | "both";
   /** `agent` when a key made the draft, so the list can say "Agent draft". */
   createdBy: "person" | "agent";
+  /** What search engines and link previews show as the title. Empty means the post title. */
+  seoTitle: string;
+  /** The same for the description. Empty means the start of the text. */
+  seoDescription: string;
   /** At most 5, in the order the writer gave them. */
   tags: TagRecord[];
   cover: PostCover | null;
@@ -81,6 +88,8 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     status: row.status,
     delivery: row.delivery,
     createdBy: row.createdByType === "agent_key" ? "agent" : "person",
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     tags,
     cover: extras.coverOf(row),
     author: extras.authorOf(row),
@@ -89,6 +98,50 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function takenError(): CoreError {
+  return new CoreError("conflict", "Another post already uses this address. Pick another.", "slug");
+}
+
+async function slugTaken(db: Db, slug: string, exceptId: string): Promise<boolean> {
+  const [other] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.slug, slug), sql`${posts.id} <> ${exceptId}`))
+    .limit(1);
+  return Boolean(other);
+}
+
+/**
+ * A new address: lower case letters and numbers with single dashes. It cannot be one the site
+ * uses, or one another post has (a deleted post keeps its address). A live post keeps its address,
+ * so links to it keep working.
+ */
+async function checkedSlug(
+  db: Db,
+  row: typeof posts.$inferSelect,
+  value: unknown,
+): Promise<string> {
+  if (typeof value !== "string") throw invalid("The address must be text.", "slug");
+  const slug = value.trim();
+  if (slug.length === 0 || slug.length > MAX_SLUG_LENGTH || !SLUG_FORMAT.test(slug)) {
+    throw invalid(
+      `An address can use lower case letters, numbers and single dashes, up to ${MAX_SLUG_LENGTH} characters.`,
+      "slug",
+    );
+  }
+  if (slug === row.slug) return slug;
+  if (row.status === "published") {
+    throw new CoreError(
+      "conflict",
+      "A live post keeps its address, so links to it keep working. Take the post down to change it.",
+      "slug",
+    );
+  }
+  if (RESERVED_SLUGS.has(slug)) throw invalid("The site uses this address. Pick another.", "slug");
+  if (await slugTaken(db, slug, row.id)) throw takenError();
+  return slug;
 }
 
 /** A cover picture must be one that was uploaded. Null takes the cover off. */
@@ -529,10 +582,16 @@ export interface PostChange {
   coverMediaId?: string | null;
   /** A staff member's ID, or null to show no author. */
   authorId?: string | null;
+  /** The title for search engines and link previews. "" goes back to the post title. */
+  seoTitle?: string;
+  /** The description for search engines and link previews. "" goes back to the start of the text. */
+  seoDescription?: string;
+  /** The post's address. A live post's address cannot change. */
+  slug?: string;
 }
 
 /**
- * Edits a post. The slug does not change, so links keep working.
+ * Edits a post. The address (slug) can change only while the post is not live, so links keep working.
  * - Owner and Editor: any post, live or not.
  * - An Author: their own drafts. A key with `drafts:write`: drafts that this same key made.
  *   Nobody but a person with the Owner or Editor role may change a live or scheduled post.
@@ -580,24 +639,47 @@ export async function updatePost(
     set.authorId = await checkedAuthor(db, actor, change.authorId);
     fields.push("author");
   }
+  if (change.seoTitle !== undefined) {
+    set.seoTitle = checkedText(change.seoTitle, "seoTitle", MAX_SEO_TITLE_LENGTH, false);
+    fields.push("seoTitle");
+  }
+  if (change.seoDescription !== undefined) {
+    set.seoDescription = checkedText(
+      change.seoDescription,
+      "seoDescription",
+      MAX_SEO_DESCRIPTION_LENGTH,
+      false,
+    );
+    fields.push("seoDescription");
+  }
+  if (change.slug !== undefined) {
+    set.slug = await checkedSlug(db, row, change.slug);
+    fields.push("slug");
+  }
   if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
 
   const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
-  await db.batch([
-    db
-      .update(posts)
-      .set({ ...set, updatedAt: new Date() })
-      .where(and(eq(posts.id, id), isNull(posts.deletedAt))),
-    ...(wantedTags ? await tagStatements(db, actor, id, wantedTags) : []),
-    activityInsert(db, actor, {
-      action: "post.updated",
-      targetType: "post",
-      targetId: id,
-      details: { fields, cancelledRequests: cancelled },
-    }),
-    // Only a live post is on the reader site. A draft changes nothing there.
-    ...(row.status === "published" ? [contentVersionBump(db)] : []),
-  ]);
+  try {
+    await db.batch([
+      db
+        .update(posts)
+        .set({ ...set, updatedAt: new Date() })
+        .where(and(eq(posts.id, id), isNull(posts.deletedAt))),
+      ...(wantedTags ? await tagStatements(db, actor, id, wantedTags) : []),
+      activityInsert(db, actor, {
+        action: "post.updated",
+        targetType: "post",
+        targetId: id,
+        details: { fields, cancelledRequests: cancelled },
+      }),
+      // Only a live post is on the reader site. A draft changes nothing there.
+      ...(row.status === "published" ? [contentVersionBump(db)] : []),
+    ]);
+  } catch (error) {
+    // Two posts asked for one address at the same moment: the database let only one win.
+    if (set.slug && (await slugTaken(db, set.slug, id))) throw takenError();
+    throw error;
+  }
   return await summaryOf(db, await visiblePost(db, actor, id));
 }
 

@@ -14,6 +14,8 @@ export interface PostItem {
   status: PostStatus;
   delivery: "none" | "web" | "email" | "both";
   createdBy: "person" | "agent";
+  seoTitle: string;
+  seoDescription: string;
   tags: TagItem[];
   cover: { id: string; url: string; width: number; height: number } | null;
   author: { id: string; name: string } | null;

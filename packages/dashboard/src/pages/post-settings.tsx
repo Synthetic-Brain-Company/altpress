@@ -1,8 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader, X } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { NOT_A_PICTURE, PICTURE_ACCEPT, pictureApi, pictureFiles } from "../lib/images";
-import { authorToSend, authorValue, postSettingsApi } from "../lib/post-settings";
+import {
+  authorToSend,
+  authorValue,
+  cleanAddress,
+  lengthHint,
+  postSettingsApi,
+  SEO_DESCRIPTION_HINT,
+  SEO_TITLE_HINT,
+  type SeoField,
+  saveSeoField,
+} from "../lib/post-settings";
 import type { PostItem } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "../lib/tags";
@@ -28,11 +38,17 @@ const FOCUSABLE =
  */
 export function PostSettings({
   post,
+  status,
+  title,
   open,
   onClose,
   returnFocus,
 }: {
-  post: Pick<PostItem, "id" | "tags" | "cover" | "author">;
+  post: Pick<PostItem, "id" | "tags" | "cover" | "author" | "seoTitle" | "seoDescription" | "slug">;
+  /** The post's state now: a live post keeps its address. */
+  status: PostItem["status"];
+  /** The title as typed, shown as what the search title falls back to. */
+  title: string;
   open: boolean;
   onClose: () => void;
   /** The button that opened the drawer. It gets the focus back on close. */
@@ -43,7 +59,14 @@ export function PostSettings({
   const [tagText, setTagText] = useState("");
   const [cover, setCover] = useState(post.cover);
   const [author, setAuthor] = useState(post.author);
-  const [busy, setBusy] = useState<"tags" | "cover" | "author" | null>(null);
+  // What is in the search boxes, and what the server last saved.
+  const [seo, setSeo] = useState({
+    seoTitle: post.seoTitle,
+    seoDescription: post.seoDescription,
+    slug: post.slug,
+  });
+  const savedSeo = useRef({ ...seo });
+  const [busy, setBusy] = useState<"tags" | "cover" | "author" | "seo" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -69,13 +92,20 @@ export function PostSettings({
     wasOpen.current = open;
   }, [open, returnFocus]);
 
+  // Leaving a box saves it. Closing the drawer takes the focus out of the box first, so what was
+  // typed is saved and not lost.
+  const close = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    onClose();
+  }, [onClose]);
+
   // Escape closes. Tab stays inside the drawer.
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        close();
         return;
       }
       if (event.key !== "Tab" || !panel.current) return;
@@ -94,7 +124,7 @@ export function PostSettings({
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, close]);
 
   function done() {
     void queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -166,12 +196,39 @@ export function PostSettings({
     setBusy(null);
   }
 
+  // Saved when the writer leaves the box, if the text changed. A refusal puts the old text back.
+  async function saveSeo(field: SeoField) {
+    const value = field === "slug" ? cleanAddress(seo[field]) : seo[field].trim();
+    if (value !== seo[field]) setSeo((now) => ({ ...now, [field]: value }));
+    if (value === savedSeo.current[field]) return;
+    setBusy("seo");
+    setProblem(null);
+    setSaved(false);
+    try {
+      const result = await saveSeoField(post.id, field, value);
+      savedSeo.current = {
+        seoTitle: result.seoTitle,
+        seoDescription: result.seoDescription,
+        slug: result.slug,
+      };
+      setSeo({ ...savedSeo.current });
+      done();
+    } catch (error) {
+      setSeo((now) => ({ ...now, [field]: savedSeo.current[field] }));
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
   if (!open) return null;
+  const live = status === "published";
   const waiting = busy !== null;
+  // The search boxes stay usable while one of them saves, so the focus is not lost on a click.
+  const othersBusy = busy !== null && busy !== "seo";
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-30 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-30 bg-black/20" onClick={close} />
       <div
         ref={panel}
         role="dialog"
@@ -190,7 +247,7 @@ export function PostSettings({
             ref={closeButton}
             type="button"
             aria-label="Close post settings"
-            onClick={onClose}
+            onClick={close}
             className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
           >
             <X size={16} aria-hidden />
@@ -354,6 +411,88 @@ export function PostSettings({
                   : "The name is shown with the date on your site."}
               </p>
             </div>
+          </section>
+
+          <section aria-labelledby="settings-seo" className="flex flex-col gap-4">
+            <h3 id="settings-seo" className="text-[13px] font-semibold text-ink">
+              SEO
+            </h3>
+
+            <div>
+              <label htmlFor="seo-title" className="text-xs font-medium text-ink">
+                Search title
+              </label>
+              <input
+                id="seo-title"
+                value={seo.seoTitle}
+                disabled={othersBusy}
+                maxLength={120}
+                placeholder={title.trim() === "" ? "Uses the post title" : title}
+                aria-describedby="seo-title-hint"
+                onChange={(event) => setSeo((now) => ({ ...now, seoTitle: event.target.value }))}
+                onBlur={() => void saveSeo("seoTitle")}
+                className={`mt-1 ${FIELD}`}
+              />
+              <p id="seo-title-hint" className="mt-1 text-xs text-muted">
+                {lengthHint(seo.seoTitle.length, SEO_TITLE_HINT)} Empty uses the post title.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="seo-description" className="text-xs font-medium text-ink">
+                Search description
+              </label>
+              <textarea
+                id="seo-description"
+                value={seo.seoDescription}
+                disabled={othersBusy}
+                maxLength={320}
+                rows={3}
+                placeholder="Uses the start of your text"
+                aria-describedby="seo-description-hint"
+                onChange={(event) =>
+                  setSeo((now) => ({ ...now, seoDescription: event.target.value }))
+                }
+                onBlur={() => void saveSeo("seoDescription")}
+                className="mt-1 w-full rounded-md border border-control bg-raised px-2 py-1.5 text-[13px] text-ink disabled:opacity-50"
+              />
+              <p id="seo-description-hint" className="mt-1 text-xs text-muted">
+                {lengthHint(seo.seoDescription.length, SEO_DESCRIPTION_HINT)} Empty uses the start
+                of your text.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="seo-address" className="text-xs font-medium text-ink">
+                Address
+              </label>
+              <div className="mt-1 flex items-center gap-1">
+                <span aria-hidden className="text-[13px] text-muted">
+                  /
+                </span>
+                <input
+                  id="seo-address"
+                  value={seo.slug}
+                  disabled={othersBusy || live}
+                  maxLength={60}
+                  aria-describedby="seo-address-hint"
+                  onChange={(event) => setSeo((now) => ({ ...now, slug: event.target.value }))}
+                  onBlur={() => void saveSeo("slug")}
+                  className={FIELD}
+                />
+              </div>
+              <p id="seo-address-hint" className="mt-1 text-xs text-muted">
+                {live
+                  ? "A live post keeps its address so links to it keep working. Take the post down to change it."
+                  : "Lower case letters, numbers and dashes. It is fixed once the post is live."}
+              </p>
+            </div>
+
+            <p className="text-xs text-muted">
+              {cover
+                ? "Shared links show the cover picture."
+                : "Add a cover picture to show a picture when this post is shared."}
+            </p>
           </section>
         </div>
       </div>
