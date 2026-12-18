@@ -343,3 +343,17 @@ Entry format:
 **Why:** This is the first real use of the approval gate. It proves that a key cannot put a post live and that a person's Approve does.
 **Note:** The new tests are in a new file, `tests/approval/publish.test.ts` (nothing removed). Mridu: please confirm that "Take down" sets `delivery` back to `none`.
 **Source:** Phase 1, PR 15.
+
+## D-034: The agent key door
+
+**Status:** Proposed
+**Decision:**
+- **One guard.** `sessionGuard` in `apps/worker/src/owner-guard.ts` now reads `Authorization: Bearer ap_…` and calls `authenticateAgentKey`. It lists, for each route group, the HTTP methods where a key is accepted. Posts routes: all methods. Approvals: `GET` only. Settings, keys, activity: none.
+- **Same answers as before where keys are not taken.** A key on those routes gets `401 not_signed_in`, as `docs/API.md` already said. An unknown, revoked or ended key gets the same `401`.
+- **A key is judged as a key.** If a request has both a key and a cookie, the cookie is ignored, even when the key is bad. So a key cannot borrow the owner's session by accident.
+- **No role checks for keys in the route.** The guard only finds the actor. `packages/core` checks scopes (`403 not_allowed`) as for a person. The route has no permission rules of its own.
+- **Result.** A key with `publish:request` calling `POST /posts/{id}/publish` gets `202` and a waiting request. Approving it (by a person, with a session) makes the post live. A key cannot approve or reject, whatever its scopes.
+- **Not built.** The MCP server (`/mcp`), rate limits per key, and rows in `tests/access/matrix.ts` (protected file).
+**Why:** The product is for the AI agent age. Agents need the same API as the dashboard, with the gate in front of every publish.
+**Note:** No migration, no new package. New tests are in `apps/worker/test/key-door.test.ts`, a new file.
+**Source:** Phase 1, PR 16.

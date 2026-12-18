@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 17: Phase 1, PR 16: Agent key door (branch `feat/agent-key-door`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Agent key door".
+**Done:** The route guard now accepts `Authorization: Bearer ap_…` on the posts routes (all methods) and on `GET /approvals`. Other routes still answer a key with `401`. A key with `publish:request` gets `202` from `POST /posts/{id}/publish`. 11 new tests in a new file, `apps/worker/test/key-door.test.ts`. No migration, no new package, no changeset. D-034. `docs/API.md` updated.
+**Decisions:** D-034 (Proposed).
+**Checked:** typecheck 20 of 20, lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build` (see the PR). I broke the guard on purpose 4 ways (a key may approve, keys on every route, a bad key falls back to the cookie, keys ignored). All were caught. The third one first passed because my test was missing, so I added a test and ran it again.
+**Not done:** The MCP server. Rate limits per key. Rows for the key routes in `tests/access/matrix.ts` (protected file; needs Mridu to name the change). Questions from before are still open (D-028, D-032, D-033).
+**Status:** Complete
+
+---
+
 ## Session 16: Phase 1, PR 15: Publish a post (branch `feat/publish-post`)
 
 **Date:** 2026-12-18
