@@ -12,11 +12,13 @@ import {
 import { createContext, useContext, useState } from "react";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
+import { approvalsApi } from "./lib/approvals";
 import { authClient } from "./lib/auth-client";
 import { settingsApi } from "./lib/settings-api";
 import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/theme";
 import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
+import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
 import { Posts } from "./pages/posts";
@@ -68,6 +70,13 @@ function Frame() {
     queryFn: settingsApi.setup,
     enabled: Boolean(session.data),
   });
+  // The badge in the side menu. Only the owner and editors can read approvals, so others get no badge.
+  const waiting = useQuery({
+    queryKey: ["approvals", "waiting"],
+    queryFn: approvalsApi.waiting,
+    enabled: Boolean(session.data),
+    refetchInterval: 60_000,
+  });
   const [theme, setTheme] = useState<Theme>(getStoredTheme);
 
   if (session.isPending) return null;
@@ -99,6 +108,7 @@ function Frame() {
   return (
     <div className="flex h-screen">
       <Sidebar
+        approvalsWaiting={waiting.data?.counts.waiting}
         siteName={site.siteName}
         domain={site.domain}
         userName={session.data.user.name}
@@ -209,7 +219,7 @@ const routeTree = rootRoute.addChildren([
       </ComingSoon>
     )),
     page("/agents/activity", ActivityLog),
-    soon("/approvals"),
+    page("/approvals", Approvals),
     soon("/data"),
     settingsRoute.addChildren([
       settingsIndexRoute,

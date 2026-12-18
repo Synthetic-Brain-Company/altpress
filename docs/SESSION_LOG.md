@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 15: Phase 1, PR 14: Approval gate and Approvals screen (branch `feat/approval-gate`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Approval gate + Approvals screen".
+**Done:** `approval_requests` table (migration 0007, additive), `gate`, `listApprovals` and `decideApproval` in `packages/core` (with a new `approvals.read` action and a `conflict` error code), `GET /api/v1/approvals` and `POST /:id/approve` and `/:id/reject` with a new `reviewerGuard`, the Approvals page, and a count badge in the side menu. 19 approval tests in a new file, `tests/approval/gate.test.ts`. No new package, no changeset. D-032. `docs/API.md` updated.
+**Decisions:** D-032 (Proposed). Questions for Mridu: the order of the three buttons (`CLAUDE.md` and the picture differ).
+**Checked:** typecheck 20 of 20, lint clean, `pnpm test` 145, `test:workers` 160, `test:access` 16, `test:approval` 19, `db:check`, licence check, migration 0007 applies locally, `cf build`. I opened the page in Chromium with the API faked (light, dark, empty, conflict, error), moved with J and K, approved with A and rejected with the button, and checked that script text from an agent shows as text. I broke the code on purpose 8 ways (a key runs at once, decide twice, a key decides, an expired request can be approved, a key sees others' requests, the route guard open, and two stronger versions where a second layer had hidden the break). All were caught.
+**Not done:** Nothing calls `gate` yet (publish and send do not exist), so no request can be made from outside. Edit first. Amber "Needs approval". History of decided requests. Rows for the approvals routes in `tests/access/matrix.ts` (protected file; needs Mridu to name the change). A Playwright test for the page.
+**Status:** Complete
+
+---
+
 ## Session 14: Phase 1, PR 13: Activity log (branch `feat/activity-log`)
 
 **Date:** 2026-12-17

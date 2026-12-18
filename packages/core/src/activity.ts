@@ -132,7 +132,7 @@ export async function listActivity(
 }
 
 /** The names of the people and keys on one page. Two small queries at most. */
-async function actorNames(db: Db, rows: { actorType: string; actorId: string | null }[]) {
+export async function actorNames(db: Db, rows: { actorType: string; actorId: string | null }[]) {
   const ids = (type: string) => [
     ...new Set(
       rows

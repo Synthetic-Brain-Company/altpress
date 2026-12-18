@@ -36,6 +36,18 @@ export function staffGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/**
+ * The start of a route for the people who may decide approvals (owner or editor): a signed-in
+ * session, never an agent key. packages/core has the last word.
+ */
+export function reviewerGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to see approvals.",
+    "Only the owner or an editor can see and decide approvals.",
+  );
+}
+
 function sessionGuard(
   roles: readonly string[],
   signInMessage: string,

@@ -30,6 +30,7 @@ export type Action =
   | "subscribers.export"
   | "settings.manage"
   | "keys.manage"
+  | "approvals.read"
   | "approvals.decide"
   | "activity.read"
   | "exports.create";
@@ -51,6 +52,7 @@ const EDITOR_ACTIONS: readonly Action[] = [
   "posts.publish",
   "issues.send",
   "subscribers.read",
+  "approvals.read",
   "approvals.decide",
 ];
 
@@ -58,6 +60,8 @@ const EDITOR_ACTIONS: readonly Action[] = [
 const KEY_RULES: Partial<Record<Action, { scope: Scope; decision: Decision }>> = {
   "drafts.write": { scope: "drafts:write", decision: "allow" },
   "posts.read": { scope: "posts:read", decision: "allow" },
+  // A key may read only its own requests. The list filters for that.
+  "approvals.read": { scope: "approvals:read", decision: "allow" },
   "posts.publish": { scope: "publish:request", decision: "needs_approval" },
   "issues.send": { scope: "send:request", decision: "needs_approval" },
   "subscribers.read": { scope: "subscribers:read", decision: "allow" },

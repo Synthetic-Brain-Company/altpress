@@ -68,6 +68,8 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
 ];
 
 export interface SidebarProps {
+  /** How many requests wait for a person. Zero shows no badge. */
+  approvalsWaiting?: number;
   siteName: string;
   domain: string;
   userName: string;
@@ -113,6 +115,12 @@ export function Sidebar(props: SidebarProps) {
                         ) : null}
                         <item.icon size={16} strokeWidth={1.5} aria-hidden />
                         <span className="flex-1">{item.label}</span>
+                        {item.to === "/approvals" && props.approvalsWaiting ? (
+                          <span className="min-w-5 rounded-full bg-agent-solid px-1.5 text-center text-xs font-medium text-on-agent">
+                            {props.approvalsWaiting}
+                            <span className="sr-only"> waiting</span>
+                          </span>
+                        ) : null}
                       </>
                     )}
                   </Link>
