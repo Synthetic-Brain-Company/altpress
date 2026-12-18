@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 25: Phase 2, PR 24: Edge cache (branch `feat/edge-cache`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Edge cache".
+**Done:** `apps/worker/src/edge-cache.ts` (the page cache, in front of Astro), `packages/core/src/content-version.ts` (read and raise the version), bumps in publish, take down, edit, delete, settings saves and the clock job. No new package, no migration, no new table (the version is a row in `settings`). Tests: 12 for the cache (new file), 9 for the version (new file). D-042. `docs/API.md` and the roadmap updated.
+**Decisions:** D-042 (Proposed). One test line in `core.test.ts` changed (see below).
+**Checked:** typecheck (20), lint, `pnpm test` (191), `test:workers` (265), `test:access` (16), `test:approval` (59), `db:check`, licence check, `cf build`. Real dev server: first request miss, second hit, `/admin` and a 404 never cached, a junk query served from the same copy, and a taken-down post gone about 6 seconds after the version went up. I broke the code 10 ways (no bump on publish, take down, delete, settings; a bump on draft edits; no version in the key; caching a 404; cookie check; private prefix check; the query in the key). One passed at first (a page with a cookie: the runtime refuses to store it anyway), so I added a check on our own marking.
+**Not done:** A run on Cloudflare's network. A per-page purge. Images (next gap). A test for the Astro pages themselves. **Test change:** `apps/worker/test/core.test.ts` "changes the same row on a second save" counted all rows in `settings`. It now counts the `site.name` row only, because the version row is there too.
+**Status:** Complete
+
+---
+
 ## Session 24: Phase 5, PR 23: OAuth for the MCP server (branch `feat/mcp-oauth`)
 
 **Date:** 2026-12-18

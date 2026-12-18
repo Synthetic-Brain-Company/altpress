@@ -1,5 +1,6 @@
 import { type Db, eq, settings } from "@altpress/db";
 import { activityInsert } from "./activity";
+import { contentVersionBump } from "./content-version";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed } from "./permissions";
 
@@ -47,5 +48,7 @@ export async function setSetting(db: Db, actor: Actor, key: string, value: unkno
       targetType: "setting",
       targetId: key,
     }),
+    // A setting may change what readers see (the site's name, its design), so cached pages go stale.
+    contentVersionBump(db),
   ]);
 }

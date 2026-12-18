@@ -2,12 +2,16 @@ import { publishDue } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { handle } from "@astrojs/cloudflare/handler";
 import { createApp } from "./app";
+import { withEdgeCache } from "./edge-cache";
 import { withOAuth } from "./oauth";
 
 export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
 
 const app = createApp();
+
+/** Reader pages (Astro) come from the edge cache when they can. The dashboard page is never cached. */
+const cachedPages = withEdgeCache((request, env, ctx) => handle(request, env, ctx));
 
 /** Everything the OAuth provider does not answer itself: /api, /auth, /authorize and /mcp go to Hono, the rest to Astro. */
 const routes = (request: Request, env: Env, ctx: ExecutionContext) => {
@@ -20,7 +24,7 @@ const routes = (request: Request, env: Env, ctx: ExecutionContext) => {
   ) {
     return app.fetch(request, env, ctx);
   }
-  return handle(request, env, ctx);
+  return cachedPages(request, env, ctx);
 };
 
 const front = withOAuth(routes, app);

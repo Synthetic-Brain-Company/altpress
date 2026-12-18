@@ -19,6 +19,7 @@ export {
   gate,
   listApprovals,
 } from "./approvals";
+export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {
   type EmailSettings,
   type EmailSettingsChange,

@@ -3,8 +3,9 @@ import { escapeMarkdown, excerpt, renderHtml, renderMarkdown } from "@altpress/e
 
 /**
  * Headers for every page a reader sees. The reader site sends no JavaScript, so the policy allows
- * none: even if bad markup got through, nothing could run. Pages are not cached yet (the edge cache
- * and the content version come later), so a post that is taken down disappears at once.
+ * none: even if bad markup got through, nothing could run. A page says `no-store` here. The edge
+ * cache (`edge-cache.ts`) replaces that for a plain 200 answer, and the content version makes a
+ * post that is taken down disappear within about 5 seconds.
  */
 export const READER_HEADERS: Record<string, string> = {
   "content-security-policy":
