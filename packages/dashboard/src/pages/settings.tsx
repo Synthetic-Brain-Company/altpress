@@ -16,6 +16,7 @@ const SECTIONS = [
 const BUILT = {
   "Site design": "/settings/design",
   "Email sending": "/settings/email",
+  Team: "/settings/team",
   "Agent keys and API": "/settings/keys",
 } as const;
 

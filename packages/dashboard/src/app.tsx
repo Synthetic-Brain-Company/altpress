@@ -30,6 +30,7 @@ import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
 import { SignIn } from "./pages/sign-in";
 import { SiteDesignPage } from "./pages/site-design";
+import { Team } from "./pages/team";
 
 export interface DashboardProps {
   /** The publication's name, for the sign-in page and the side menu. */
@@ -53,6 +54,7 @@ const TITLES = {
   "/settings": "Settings",
   "/settings/email": "Settings › Email sending",
   "/settings/design": "Settings › Site design",
+  "/settings/team": "Settings › Team",
   "/settings/keys": "Settings › Agent keys and API",
   "/help": "Help and docs",
 } as const;
@@ -212,6 +214,11 @@ const settingsKeysRoute = createRoute({
   path: "/keys",
   component: AgentKeysRoute,
 });
+const settingsTeamRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/team",
+  component: Team,
+});
 const settingsDesignRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/design",
@@ -250,6 +257,7 @@ const routeTree = rootRoute.addChildren([
       settingsIndexRoute,
       settingsDesignRoute,
       settingsEmailRoute,
+      settingsTeamRoute,
       settingsKeysRoute,
     ]),
     soon("/help"),

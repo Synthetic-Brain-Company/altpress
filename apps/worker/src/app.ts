@@ -14,6 +14,7 @@ import { postsRoutes } from "./posts-routes";
 import { gateFetch } from "./resend-gate";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 import { tagsRoutes } from "./tags-routes";
+import { teamRoutes } from "./team-routes";
 
 /** The one error shape for every API route (docs/API.md > Errors). */
 function error(code: string, message: string, field: string | null = null) {
@@ -33,6 +34,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   app.route("/api/v1/posts", postsRoutes());
   app.route("/api/v1/tags", tagsRoutes());
   app.route("/api/v1/categories", categoriesRoutes());
+  app.route("/api/v1/team", teamRoutes());
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());
