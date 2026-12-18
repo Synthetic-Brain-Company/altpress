@@ -23,6 +23,7 @@ import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
+import { Media } from "./pages/media";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
 import { Settings } from "./pages/settings";
@@ -228,6 +229,7 @@ const routeTree = rootRoute.addChildren([
   frameRoute.addChildren([
     page("/", HomeRoute),
     page("/posts", Posts),
+    page("/media", Media),
     postEditorRoute,
     soon("/newsletter"),
     soon("/subscribers"),

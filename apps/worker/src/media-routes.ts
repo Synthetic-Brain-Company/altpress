@@ -1,11 +1,24 @@
-import { CoreError, IMAGE_TYPES, maxUploadBytes, mediaKey, uploadMedia } from "@altpress/core";
+import {
+  CoreError,
+  IMAGE_TYPES,
+  listMedia,
+  maxUploadBytes,
+  mediaKey,
+  uploadMedia,
+} from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
+import { z } from "zod";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
 }
+
+const listQuery = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
 
 // A form has some framing around the file. This much extra is allowed on top of the file limit.
 const FORM_OVERHEAD_BYTES = 64 * 1024;
@@ -17,6 +30,30 @@ const FORM_OVERHEAD_BYTES = 64 * 1024;
 export function mediaRoutes() {
   const app = new Hono<OwnerEnvironment>();
   app.use("*", staffGuard({ upload: true }));
+
+  /** The library: uploaded pictures, newest first, a page at a time. */
+  app.get("/", async (c) => {
+    const parsed = listQuery.safeParse(c.req.query());
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return c.json(
+        error(
+          "invalid_input",
+          issue?.message ?? "Check the values and try again.",
+          issue?.path.join(".") || null,
+        ),
+        400,
+      );
+    }
+    const { items, nextCursor } = await listMedia(createDb(c.env.DB), c.get("actor"), parsed.data);
+    return c.json({
+      data: items.map(({ createdAt, ...picture }) => ({
+        ...picture,
+        createdAt: createdAt.toISOString(),
+      })),
+      nextCursor,
+    });
+  });
 
   app.post("/", async (c) => {
     const db = createDb(c.env.DB);

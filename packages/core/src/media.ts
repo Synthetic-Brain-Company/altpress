@@ -1,8 +1,9 @@
-import { type Db, media } from "@altpress/db";
+import { and, type Db, desc, media, sql } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
+import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
-import { type ImageType, readImageInfo } from "./image-info";
+import { IMAGE_TYPES, type ImageType, readImageInfo } from "./image-info";
 import { type Actor, assertAllowed } from "./permissions";
 import { readSettingForServer } from "./settings";
 
@@ -129,5 +130,64 @@ export async function uploadMedia(
     size: file.bytes.byteLength,
     width: info.width,
     height: info.height,
+  };
+}
+
+const DEFAULT_LIST_SIZE = 24;
+const MAX_LIST_SIZE = 100;
+
+/** A picture in the library, with the time it was added. */
+export interface LibraryPicture extends MediaRecord {
+  createdAt: Date;
+}
+
+/**
+ * The pictures that were uploaded, newest first, a page at a time. Whoever may add a picture may
+ * see the library (staff, or a key with `media:write`). Pictures are public on the site anyway.
+ */
+export async function listMedia(
+  db: Db,
+  actor: Actor,
+  options: { cursor?: string; limit?: number } = {},
+): Promise<{ items: LibraryPicture[]; nextCursor: string | null }> {
+  assertAllowed(actor, "media.upload");
+  const limit = Math.min(
+    Math.max(Math.trunc(options.limit ?? DEFAULT_LIST_SIZE), 1),
+    MAX_LIST_SIZE,
+  );
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const rows = await db
+    .select()
+    .from(media)
+    .where(
+      and(
+        after
+          ? sql`(${media.createdAt} < ${after.at} or (${media.createdAt} = ${after.at} and ${media.id} < ${after.id}))`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(media.createdAt), desc(media.id))
+    .limit(limit + 1);
+  const items = rows.slice(0, limit).flatMap((row) => {
+    const contentType = IMAGE_TYPES.find((type) => type === row.contentType);
+    return contentType
+      ? [
+          {
+            id: row.id,
+            url: mediaPath(row.id),
+            filename: row.filename,
+            contentType,
+            size: row.byteSize,
+            width: row.width,
+            height: row.height,
+            createdAt: row.createdAt,
+          },
+        ]
+      : [];
+  });
+  const last = rows[limit - 1];
+  return {
+    items,
+    nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null,
   };
 }

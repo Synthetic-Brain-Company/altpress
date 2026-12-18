@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 30: Phase 2, PR 29: Media library (branch `feat/media-library`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Media library screen". Mridu also said the 30-day purge from PR 32 may stay as the clock's job.
+**Done:** No migration. `packages/core`: `listMedia` (media.ts), `cursor.ts` (the cursor helpers moved out of `posts.ts`). Worker: `GET /api/v1/media`. Dashboard: a Media page (grid, add pictures, show more, empty, loading and error states), a "Media" link in the sidebar, and a "Your pictures" picker in the cover box of the Settings drawer. No new package. D-047. `docs/API.md`, `docs/SCREENS.md` (screen 26, proposed) and `docs/ROADMAP.md` updated.
+**Decisions:** D-047 (Proposed). It uses the upload permission, so no new access rule.
+**Checked:** biome, `pnpm lint`, `pnpm typecheck`, `pnpm test` (244), `pnpm test:workers` (343), `test:access` (19), `test:approval` (62), `db:check`, licence check, `cf build`. Browser check with a fake API (grid, show more, add two pictures, a text file refused, empty and error states, the picker sets the cover and marks the current one). Real dev server: list, upload with a key, list again, file served, `401` with no sign-in, `400` for a bad limit. 13 code breaks: 5 passed at first, I added tests, and then all failed a test.
+**Not done:** delete, search, alt text, copy link, resizing. Mridu has not seen a design for the Media screen. **Test file changes:** none to existing tests. New files only: `apps/worker/test/media-list.test.ts`, `packages/dashboard/src/lib/library.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 29: Phase 2, PR 28: Trash, restore and purge (branch `feat/trash-restore`)
 
 **Date:** 2026-12-18
