@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 29: Phase 2, PR 28: Trash, restore and purge (branch `feat/trash-restore`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Trash and restore". Deleted posts stay 30 days, can be restored, and are removed for good after that.
+**Done:** No migration (the `deletedAt` column already existed). `packages/core`: `listTrash`, `restorePost` (in `posts.ts`), `purgeTrash` and `TRASH_DAYS` (new `trash.ts`). `isNotNull` exported from `packages/db`. Worker: `GET /api/v1/posts/trash`, `POST /api/v1/posts/{id}/restore`, and `runClock` (new `clock.ts`) that the 5-minute cron now calls: `publishDue`, then `purgeTrash`. Dashboard: a Trash button and a Trash view in Posts (Restore, days left, empty, loading and error states), a note in the delete confirm, words for `post.restored` and `post.purged` in the activity log. No new package. D-046. `docs/API.md` and `docs/ROADMAP.md` updated.
+**Decisions:** D-046 (Proposed). A restored post is always a draft. The purge runs as the system.
+**Checked:** biome, `pnpm lint`, `pnpm typecheck`, `pnpm test` (240), `pnpm test:workers` (335), `test:access` (19), `test:approval` (62), `db:check`, licence check, `cf build`. Browser check of the Trash view with a fake API (delete note, list, refusal keeps the rows, restore message, empty state, back to posts). Real dev server: both routes `401` with no sign-in, `403` with a key (so `/trash` is not caught by `/:id`). I broke the code 11 ways. 10 failed a test at once. The 11th (no second "still deleted" check in the purge delete) passed, so I added a race test, and then it failed as it should.
+**Not done:** A button or route to delete for good before 30 days. A trash count in the Posts tabs. A run on Cloudflare's network (the cron purge has only run in tests). **Test file changes:** none to existing tests. New files only: `apps/worker/test/trash.test.ts`, `tests/approval/trash.test.ts`, `packages/dashboard/src/lib/trash.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 28: Phase 2, PR 27: SEO and metadata in the drawer (branch `feat/seo-metadata`)
 
 **Date:** 2026-12-18

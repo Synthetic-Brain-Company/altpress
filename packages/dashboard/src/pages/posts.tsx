@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, CalendarClock, Check, Pencil, Search } from "lucide-react";
+import { Bot, CalendarClock, Check, Pencil, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   dateLabel,
@@ -16,10 +16,12 @@ import {
 } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { tagsApi, tagsSummary } from "../lib/tags";
+import { TRASH_NOTE } from "../lib/trash";
 
 type RowKind = "publish" | "unpublish" | "delete";
 
 import { EmptyPosts } from "./empty-posts";
+import { Trash } from "./trash";
 
 const PAGE_BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
@@ -60,6 +62,7 @@ export function Posts() {
   const [search, setSearch] = useState("");
   // Cursors of the pages already seen. The last one is the page on screen.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [inTrash, setInTrash] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(typed), 250);
@@ -107,6 +110,8 @@ export function Posts() {
     setCursors([null]);
   }
 
+  if (inTrash) return <Trash onBack={() => setInTrash(false)} />;
+
   if (posts.isError && !posts.data) {
     return (
       <div className="px-8 py-6">
@@ -131,14 +136,37 @@ export function Posts() {
 
   const { data: items, counts, nextCursor } = posts.data;
   // A new writer sees the friendly start, not an empty table.
-  if (counts.all === 0) return <EmptyPosts />;
+  // The trash link stays, so a writer whose only post was deleted can still restore it.
+  if (counts.all === 0) {
+    return (
+      <>
+        <EmptyPosts />
+        <p className="pb-8 text-center text-[13px] text-muted">
+          Deleted a post by mistake?{" "}
+          <button
+            type="button"
+            onClick={() => setInTrash(true)}
+            className="text-accent-ink underline"
+          >
+            Open the trash
+          </button>
+        </p>
+      </>
+    );
+  }
 
   const start = (cursors.length - 1) * PAGE_SIZE;
   const filtered = search.trim() !== "" || tag !== "";
 
   return (
     <div className="px-8 py-6">
-      <h1 className={HEADING}>Posts</h1>
+      <div className="flex items-center justify-between">
+        <h1 className={HEADING}>Posts</h1>
+        <button type="button" onClick={() => setInTrash(true)} className={`${PAGE_BUTTON} gap-1.5`}>
+          <Trash2 size={14} aria-hidden />
+          Trash
+        </button>
+      </div>
 
       <nav
         aria-label="Filter by status"
@@ -281,7 +309,9 @@ export function Posts() {
                       return (
                         <span className="inline-flex flex-col items-end gap-1">
                           {confirming.kind === "delete" ? (
-                            <span className="text-xs text-muted">{deleteWarning(post)}</span>
+                            <span className="text-xs text-muted">
+                              {deleteWarning(post)} {TRASH_NOTE}
+                            </span>
                           ) : null}
                           <span className="inline-flex gap-2">
                             <button

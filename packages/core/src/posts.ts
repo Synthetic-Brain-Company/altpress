@@ -3,6 +3,7 @@ import {
   type Db,
   desc,
   eq,
+  isNotNull,
   isNull,
   media,
   POST_STATUSES,
@@ -22,6 +23,7 @@ import { type Actor, assertAllowed, decide } from "./permissions";
 import { loadExtras, type PostAuthor, type PostCover } from "./post-extras";
 import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
 import { checkedTagName, checkedTags, type TagRecord, tagStatements, tagsForPosts } from "./tags";
+import { purgeTime } from "./trash";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -707,4 +709,103 @@ export async function deletePost(db: Db, actor: Actor, id: string): Promise<void
     }),
     ...(row.status === "published" ? [contentVersionBump(db)] : []),
   ]);
+}
+
+/** A post in the trash, with the day it goes for good. */
+export interface TrashedPost extends PostSummary {
+  deletedAt: Date;
+  purgeAt: Date;
+}
+
+/** The posts in the trash, the most recently deleted first. Owner or Editor only. */
+export async function listTrash(
+  db: Db,
+  actor: Actor,
+  options: { cursor?: string; limit?: number } = {},
+): Promise<{ items: TrashedPost[]; nextCursor: string | null }> {
+  if (decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const limit = Math.min(
+    Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
+    MAX_PAGE_SIZE,
+  );
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(
+      and(
+        isNotNull(posts.deletedAt),
+        after
+          ? sql`(${posts.deletedAt} < ${after.at} or (${posts.deletedAt} = ${after.at} and ${posts.id} < ${after.id}))`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(posts.deletedAt), desc(posts.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const [tagged, extras] = await Promise.all([
+    tagsForPosts(
+      db,
+      page.map((row) => row.id),
+    ),
+    loadExtras(db, page),
+  ]);
+  const items = page.flatMap((row) =>
+    row.deletedAt
+      ? [
+          {
+            ...toSummary(row, tagged.get(row.id) ?? [], extras),
+            deletedAt: row.deletedAt,
+            purgeAt: purgeTime(row.deletedAt),
+          },
+        ]
+      : [],
+  );
+  const last = items[items.length - 1];
+  return {
+    items,
+    nextCursor: rows.length > limit && last ? encodeCursor(last.deletedAt, last.id) : null,
+  };
+}
+
+/**
+ * Brings a deleted post back. Owner or Editor only, never a key. It comes back as a draft, even if
+ * it was live: nothing goes live without a person choosing to publish it again. The address is
+ * still its own (a deleted post keeps its address).
+ */
+export async function restorePost(db: Db, actor: Actor, id: string): Promise<PostSummary> {
+  if (decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const [row] = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.id, id), isNotNull(posts.deletedAt)))
+    .limit(1);
+  if (!row) throw new CoreError("not_found", "No post in the trash has this ID.");
+  const changed = await db.batch([
+    db
+      .update(posts)
+      .set({
+        deletedAt: null,
+        status: "draft",
+        delivery: "none",
+        publishedAt: null,
+        scheduledAt: null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(posts.id, id), isNotNull(posts.deletedAt)))
+      .returning({ id: posts.id }),
+  ]);
+  if (changed[0].length === 0)
+    throw new CoreError("not_found", "No post in the trash has this ID.");
+  await activityInsert(db, actor, {
+    action: "post.restored",
+    targetType: "post",
+    targetId: id,
+    details: { wasStatus: row.status },
+  });
+  return await summaryOf(db, await visiblePost(db, actor, id));
 }
