@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 24: Phase 5, PR 23: OAuth for the MCP server (branch `feat/mcp-oauth`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "OAuth for /mcp".
+**Done:** The OAuth provider in front of the Worker (`apps/worker/src/oauth.ts`), the `/authorize` consent page (`authorize.ts`), `authenticateKeyId` in `packages/core`, `MCP_SCOPES` in `packages/mcp`, an `OAUTH_KV` binding in the Worker config and in the config the setup command writes. `/mcp` now says where to sign in when a key is missing. Package `@cloudflare/workers-oauth-provider` 1.5.0 (approved earlier). Tests: 19 in workerd (new file `oauth.test.ts`), 1 assertion added in the setup tests. No migration, no new table. D-041. `docs/API.md` updated.
+**Decisions:** D-041 (Proposed). A connected app is an agent key, so revoking the key ends the connection.
+**Checked:** typecheck (20), lint, `pnpm test` (191), `test:workers` (244), `test:access` (16), `test:approval` (59), `db:check`, licence check, `cf build`. Create-altpress tests (28). Real dev server: discovery document, the `401` challenge with `resource_metadata`, `/authorize` signed out, home page still 200. I broke the code 6 ways (owner check off, no escaping, all scopes given, revoked keys still work, `ap_` keys sent to the provider, cancel treated as allow). Every one failed a test.
+**Not done:** A real Claude or ChatGPT connection, and a run on a deployed site. A list of connected apps (they show as agent keys). Coming back to the consent page after sign-in. Remembered consent. The config the setup command writes still has no `PublishWorkflow` export or cron trigger from PR 21 (older gap, not touched here). The KV wording question in D-041.
+**Status:** Complete
+
+---
+
 ## Session 23: Phase 5, PR 22: MCP server (branch `feat/mcp-server`)
 
 **Date:** 2026-12-18

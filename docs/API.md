@@ -195,7 +195,10 @@ These pages send no JavaScript and a strict Content Security Policy (no scripts,
 
 Built with `createMcpHandler` from the Agents SDK (stateless, Streamable HTTP) and the MCP SDK v2 (`@modelcontextprotocol/server`). Each tool checks its own scope in our code, through `packages/core`, before it runs. Each tool has an input and an output schema.
 
-**Sign in (now):** `Authorization: Bearer ap_…` with an agent key. No key, a wrong key, a revoked key and an ended key all get the same `401` (`not_signed_in`) with a `WWW-Authenticate: Bearer` header. Cookies are never used. The `Host` header must match `SITE_URL`. **OAuth for Claude and ChatGPT connectors (`workers-oauth-provider`) comes in a later release.**
+**Two ways to sign in. Both end in an agent key with scopes, so a connected app has no power an agent key does not have.**
+
+1. **Agent key:** `Authorization: Bearer ap_…`. No key, a wrong key, a revoked key and an ended key all get the same `401` (`not_signed_in`). The `WWW-Authenticate` header says `Bearer realm="altpress"` and gives `resource_metadata`, the address where an OAuth client finds out how to sign in. Cookies are never used. The `Host` header must match `SITE_URL`.
+2. **Connected app (OAuth 2.1), for Claude, ChatGPT and other MCP clients.** The client finds the sign-in through `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`, registers itself at `/oauth/register`, and sends the owner to `/authorize`. Only the signed-in **owner** can say yes. The page shows the app's name, where access goes, and the powers, each with a tick box (PKCE is required). The scopes on offer are `posts:read`, `drafts:write`, `publish:request` and `approvals:read`. Nothing that sends or deletes is ever offered. The token comes from `/oauth/token` (access token 1 hour, refresh token 30 days). When the owner says yes, AltPress makes an agent key named "<app> (connected app)" with the ticked scopes, and the token points at that key. **Ending the connection means revoking that key in Settings, Agent keys. It stops working at once.** The key's secret is never shown and cannot be used on its own.
 
 | Tool | Does | Scope | Built |
 |---|---|---|---|

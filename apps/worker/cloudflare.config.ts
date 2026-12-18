@@ -19,6 +19,7 @@ export default defineConfig({
       SITE_URL: bindings.text("http://localhost:8787"),
       DB: bindings.d1({ id: "6f1d6a0e-4c0b-4b8e-9d3a-2f6f0a1b7c11", name: "altpress" }),
       KV: bindings.kv(),
+      OAUTH_KV: bindings.kv(),
       BUCKET: bindings.r2(),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),

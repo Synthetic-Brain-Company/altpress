@@ -5,6 +5,8 @@ declare namespace Cloudflare {
     ENV: string;
     DB: D1Database;
     KV: KVNamespace;
+    /** Where the OAuth library keeps tokens and grants for connected apps (Claude, ChatGPT). */
+    OAUTH_KV: KVNamespace;
     BUCKET: R2Bucket;
     /** The public address of this site, for example https://example.com. Sign-in links use it. */
     SITE_URL: string;

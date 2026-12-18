@@ -3,6 +3,7 @@ export {
   AGENT_SCOPES,
   type AgentKeyRecord,
   authenticateAgentKey,
+  authenticateKeyId,
   createAgentKey,
   listAgentKeys,
   type NewAgentKey,

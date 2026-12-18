@@ -36,6 +36,7 @@ export default defineConfig({
       SITE_URL: bindings.text(${quote("site address", site.siteUrl)}),
       DB: bindings.d1({ id: ${quote("database ID", site.databaseId)}, name: ${quote("site name", site.name)} }),
       KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
+      OAUTH_KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
       BUCKET: bindings.r2({ name: ${quote("bucket name", site.bucket)} }),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
