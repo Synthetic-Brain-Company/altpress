@@ -581,3 +581,18 @@ Entry format:
 - A new test file (`config-parity.test.ts`) reads the real config and checks that the written config exports the same classes and has the same clock line. If someone adds an export to the real config and forgets the setup command, the test fails.
 - No existing test was changed. No new package.
 **Why:** Found while building PR 32 to 34: three features depend on the clock, and a fresh site would have shipped without it. Not run on Cloudflare yet (nothing is deployed from here).
+
+## D-050: Categories
+
+**Status:** Proposed
+**Decision:**
+- **One category for each post.** Mridu chose this over several categories or a tree. Tags stay free-form (up to 5). A category is a list the owner keeps tidy.
+- **Data.** Migration 0015 (additive): a `categories` table (`id` with the new prefix `cat_`, `name`, unique `slug`, `created_at`) and a nullable `posts.category_id`. There is no foreign key, the same as `cover_media_id` and `author_id`: `packages/core` checks that the category exists. The prefix `cat_` is in the CLAUDE.md table.
+- **Who.** Only an Owner or an Editor makes a category (they use the same permission as "edit any post", so no new access rule). Naming a new category on a post does not make it, as tags do. An Author and a key with `drafts:write` can only pick from the list, for the drafts they may edit. A key can never make one. Listing needs `posts:read` (staff, or a key with that scope).
+- **API.** `GET /categories`, `POST /categories`, `categoryId` on `PATCH /posts/{id}`, `category` on every post. All additive. `POST /posts` does not take `categoryId` yet.
+- **Dashboard.** A Category box in the Organise part of the Settings drawer: a list, "No category", and (for Owner and Editor) a box to add a new one that also picks it. The role comes from the session. The server checks it again.
+- **Reader site.** `/category/{slug}` lists live posts (20 a page, a `404` for a category with no live post, so a category that only a draft is in is never shown). A post page shows its category as a link in the line with the author and date. `/rss.xml` has a `category` element for it. Readers get only `{ name, slug }`.
+- **Not built:** rename and delete a category, a category list or page in the dashboard, categories in the sitemap, `/slug.md`, `llms.txt` and search, `categoryId` on `POST /posts`, a category in the MCP tools, a category filter on `GET /posts`.
+- **Existing tests (additions only, no loosening):** `category` was added to the post builders in `seo.test.ts` and `home.test.ts`, to the field lists in `reader.test.ts` and `search.test.ts` (a reader sees `category`), and `categories` to the table lists in `migrate.ts`, `auth.test.ts`, `core.test.ts` and `db.test.ts` (twice). Mridu should confirm these lines.
+**Why:** The PRD lists "Tags and categories" as a Must. Mridu asked for categories in the Settings drawer.
+

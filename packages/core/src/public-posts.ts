@@ -1,4 +1,15 @@
-import { and, type Db, desc, eq, isNull, posts, postTags, sql, tags } from "@altpress/db";
+import {
+  and,
+  categories,
+  type Db,
+  desc,
+  eq,
+  isNull,
+  posts,
+  postTags,
+  sql,
+  tags,
+} from "@altpress/db";
 import { CoreError } from "./errors";
 import { loadExtras } from "./post-extras";
 import { searchMatch } from "./search";
@@ -16,6 +27,8 @@ export interface PublicPostSummary {
   slug: string;
   /** At most 5. Only what a reader needs: the name and the address part. */
   tags: { name: string; slug: string }[];
+  /** The one category, as a reader needs it, or null. */
+  category: { name: string; slug: string } | null;
   /** For `<title>` and link previews. Empty means use the title. */
   seoTitle: string;
   /** For the description meta tag. Empty means use the start of the text. */
@@ -51,6 +64,7 @@ function toSummary(
 ): PublicPostSummary {
   const cover = extras.coverOf(row);
   const author = extras.authorOf(row);
+  const category = extras.categoryOf(row);
   return {
     id: row.id,
     title: row.title,
@@ -59,6 +73,7 @@ function toSummary(
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     tags: tagged.get(row.id) ?? [],
+    category: category ? { name: category.name, slug: category.slug } : null,
     cover: cover ? { url: cover.url, width: cover.width, height: cover.height } : null,
     author: author ? { name: author.name } : null,
     // A published row always has the time. Its creation time is the fallback for a broken row.
@@ -98,11 +113,11 @@ async function publicTags(db: Db, rows: (typeof posts.$inferSelect)[]) {
 
 /**
  * The live posts (not pages), newest first, a page at a time. For the home page, the tag pages
- * (`tag` is the tag's address part) and llms.txt.
+ * (`tag` is the tag's address part), the category pages (`category` is the same for a category) and llms.txt.
  */
 export async function listPublishedPosts(
   db: Db,
-  options: { cursor?: string; limit?: number; tag?: string } = {},
+  options: { cursor?: string; limit?: number; tag?: string; category?: string } = {},
 ): Promise<{ items: PublicPostSummary[]; nextCursor: string | null }> {
   const limit = Math.min(
     Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
@@ -119,6 +134,9 @@ export async function listPublishedPosts(
         options.tag === undefined
           ? undefined
           : sql`exists (select 1 from ${postTags} join ${tags} on ${tags.id} = ${postTags.tagId} where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${options.tag.slice(0, MAX_SLUG_LENGTH)})`,
+        options.category === undefined
+          ? undefined
+          : sql`exists (select 1 from ${categories} where ${categories.id} = ${posts.categoryId} and ${categories.slug} = ${options.category.slice(0, MAX_SLUG_LENGTH)})`,
         after
           ? sql`(${posts.publishedAt} < ${after.at} or (${posts.publishedAt} = ${after.at} and ${posts.id} < ${after.id}))`
           : undefined,

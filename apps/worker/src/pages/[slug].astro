@@ -52,7 +52,7 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
       {post.cover && <img class="cover" src={post.cover.url} width={post.cover.width} height={post.cover.height} alt="" />}
       <h1>{post.title}</h1>
       {post.subtitle && <p class="subtitle">{post.subtitle}</p>}
-      <p class="meta" style={post.tags.length > 0 ? "margin-bottom: 0.75rem" : undefined}>{post.author && <>By {post.author.name} · </>}<time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
+      <p class="meta" style={post.tags.length > 0 ? "margin-bottom: 0.75rem" : undefined}>{post.category && <><a href={`/category/${encodeURIComponent(post.category.slug)}`}>{post.category.name}</a> · </>}{post.author && <>By {post.author.name} · </>}<time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
       {post.tags.length > 0 && (
         <ul class="tags" aria-label="Tags">
           {post.tags.map((tag) => <li><a href={`/tag/${encodeURIComponent(tag.slug)}`}>{tag.name}</a></li>)}

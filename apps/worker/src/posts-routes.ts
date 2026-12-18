@@ -44,6 +44,8 @@ const changeBody = z
     // A picture ID, an author ID, or null to take it away. packages/core checks them.
     coverMediaId: z.string().max(60).nullable().optional(),
     authorId: z.string().max(100).nullable().optional(),
+    // A category ID, or null to take the post out of its category.
+    categoryId: z.string().max(60).nullable().optional(),
     seoTitle: z.string().max(500).optional(),
     seoDescription: z.string().max(1000).optional(),
     slug: z.string().max(200).optional(),
@@ -76,6 +78,7 @@ function present(post: PostSummary) {
     seoDescription: post.seoDescription,
     tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
     cover: post.cover,
+    category: post.category,
     author: post.author,
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,

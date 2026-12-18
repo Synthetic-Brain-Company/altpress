@@ -154,6 +154,7 @@ export function rssXml(
       `<guid isPermaLink="true">${escapeXml(link)}</guid>`,
       `<pubDate>${post.publishedAt.toUTCString()}</pubDate>`,
       summary ? `<description>${escapeXml(summary)}</description>` : "",
+      post.category ? `<category>${escapeXml(post.category.name)}</category>` : "",
       ...post.tags.map((tag) => `<category>${escapeXml(tag.name)}</category>`),
       `<content:encoded>${cdata(renderHtml(post.content))}</content:encoded>`,
       "</item>",

@@ -26,6 +26,7 @@ function post(over: Partial<PostItem>): PostItem {
     seoTitle: "",
     seoDescription: "",
     tags: [],
+    category: null,
     cover: null,
     author: null,
     scheduledAt: null,

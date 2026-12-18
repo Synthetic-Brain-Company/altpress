@@ -275,6 +275,7 @@ describe("searching", () => {
     expect(Object.keys(hit ?? {}).sort()).toEqual(
       [
         "author",
+        "category",
         "cover",
         "id",
         "publishedAt",

@@ -294,6 +294,8 @@ export const posts = sqliteTable(
     coverMediaId: text("cover_media_id"),
     /** The staff member shown as the author on the reader site. Empty shows no name. packages/core checks the person. */
     authorId: text("author_id"),
+    /** The post's one category: a `categories` ID. Empty means none. packages/core checks that it exists. */
+    categoryId: text("category_id"),
     /** A deleted post stays 30 days in the trash. */
     deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
@@ -313,6 +315,16 @@ export const posts = sqliteTable(
     uniqueIndex("posts_idempotency_idx").on(table.createdById, table.idempotencyKey),
   ],
 );
+
+/** A category. A post has at most one. The slug is what the address uses (`/category/{slug}`). */
+export const categories = sqliteTable("categories", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => generateId("cat")),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  createdAt: createdAt(),
+});
 
 /** A tag. The slug is the lower-case form of the name and is what the address uses (`/tag/{slug}`). */
 export const tags = sqliteTable("tags", {

@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 33: Phase 2, PR 32: Categories (branch `feat/categories`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Categories in the drawer": one category for each post, only Owner and Editor make them, and the drawer, the API and the reader page are built.
+**Done:** Migration 0015 (additive: `categories`, `posts.category_id`). `packages/core`: `categories.ts` (name check, list, create), category on every post summary and on the public summary, a `category` filter for the reader list. Worker: `GET` and `POST /api/v1/categories`, `categoryId` on `PATCH /posts/{id}`, `/category/{slug}` page, a category link on the post page, a `category` element in the feed. Dashboard: a Category box in the Settings drawer. No new package. D-050. `docs/API.md` and the `cat_` prefix in CLAUDE.md updated.
+**Decisions:** D-050 (Proposed).
+**Checked:** biome, lint, typecheck, unit, workers, access, approval, `db:check`, licence check, build. 11 code breaks: 2 passed at first (drafts counted in the live count, and the ID format check). I fixed the draft gap with a better test. The ID format check is an equal-effect break: a bad ID is refused either way.
+**Not done:** rename and delete, a categories screen, sitemap, `.md`, `llms.txt`, search, MCP tools, `categoryId` on create. **Test file changes (additions only):** see D-050.
+**Status:** Complete
+
+---
+
 ## Session 32: Phase 2, PR 31: Fix the setup config gap (branch `fix/setup-config-gap`)
 
 **Date:** 2026-12-18

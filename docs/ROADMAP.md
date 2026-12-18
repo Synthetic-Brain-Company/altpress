@@ -43,7 +43,7 @@ Done when: `npm create altpress@latest` makes a working site on a fresh account 
 
 ## Phase 2: Write and publish
 
-Editor (Tiptap, built), tags (built: up to 5 a post, tag pages, filter), dashboard Home (built, posts and approvals data only), images (built: R2 upload, originals only, media library screen and a picker for the cover; the Images binding and resizing come later), scheduling (built: Workflow plus cron), reader site with the default theme (home, post page, `/{slug}.md` and `llms.txt` are built, edge cache built, pictures show), SEO basics (sitemap, RSS, robots and meta tags built; per-post search title, description, address and share image built), trash (built: 30 days, restore as a draft, purge by the cron), site search (built: SQLite full-text search, `/search`, a box on every reader page), custom domain.
+Editor (Tiptap, built), tags (built: up to 5 a post, tag pages, filter), categories (built: one for each post, `/category/{slug}`, picked in the Settings drawer), dashboard Home (built, posts and approvals data only), images (built: R2 upload, originals only, media library screen and a picker for the cover; the Images binding and resizing come later), scheduling (built: Workflow plus cron), reader site with the default theme (home, post page, `/{slug}.md` and `llms.txt` are built, edge cache built, pictures show), SEO basics (sitemap, RSS, robots and meta tags built; per-post search title, description, address and share image built), trash (built: 30 days, restore as a draft, purge by the cron), site search (built: SQLite full-text search, `/search`, a box on every reader page), custom domain.
 
 Done when: the owner writes a post with images, schedules it, and it appears on their domain.
 
