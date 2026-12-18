@@ -1,11 +1,13 @@
 import {
   CoreError,
   createDraft,
+  deletePost,
   getPost,
   listPosts,
   type PostSummary,
   publishPost,
   unpublishPost,
+  updatePost,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
@@ -21,6 +23,15 @@ const createBody = z
     title: z.string().max(500),
     subtitle: z.string().max(1000).optional(),
     // The text is a Tiptap document. packages/core checks its shape and size.
+    content: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+
+// Every field is optional. packages/core refuses a body with none of them.
+const changeBody = z
+  .object({
+    title: z.string().max(500).optional(),
+    subtitle: z.string().max(1000).optional(),
     content: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
@@ -89,6 +100,25 @@ export function postsRoutes() {
   app.get("/:id", async (c) => {
     const post = await getPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
     return c.json({ ...present(post), content: post.content });
+  });
+
+  /** Edits a draft, or any post for an Owner or Editor. Closes a waiting request to publish it. */
+  app.patch("/:id", async (c) => {
+    const parsed = changeBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const post = await updatePost(
+      createDb(c.env.DB),
+      c.get("actor"),
+      c.req.param("id"),
+      parsed.data,
+    );
+    return c.json(present(post));
+  });
+
+  /** Deletes a post (Owner or Editor). 204 with no body. */
+  app.delete("/:id", async (c) => {
+    await deletePost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    return c.body(null, 204);
   });
 
   /**

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dateLabel, deliveryLabel, postsApi, rangeLabel, rowAction, statusView } from "./posts";
+import {
+  dateLabel,
+  deleteWarning,
+  deliveryLabel,
+  postsApi,
+  rangeLabel,
+  rowAction,
+  statusView,
+} from "./posts";
 
 const NOW = new Date("2026-12-17T10:00:00Z");
 
@@ -119,5 +127,12 @@ describe("rowAction", () => {
     expect(rowAction({ status: "draft" })?.id).toBe("publish");
     expect(rowAction({ status: "published" })?.id).toBe("unpublish");
     expect(rowAction({ status: "scheduled" })).toBeNull();
+  });
+});
+
+describe("deleteWarning", () => {
+  it("warns more for a live post", () => {
+    expect(deleteWarning({ status: "draft", title: "A" })).toBe('Delete "A"?');
+    expect(deleteWarning({ status: "published", title: "A" })).toContain("leaves your site");
   });
 });
