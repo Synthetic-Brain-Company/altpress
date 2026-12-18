@@ -327,3 +327,19 @@ Entry format:
 **Why:** "Agents draft, people decide" is the main rule of the product. The gate has to exist, and be tested, before any route or tool can publish or send.
 **Note:** Checked in Chromium with the API faked (light, dark, empty, conflict and error states, keys, and script text shown as text). The new tests are in `tests/approval/gate.test.ts` (a new file, nothing removed).
 **Source:** Phase 1, PR 14.
+
+## D-033: Publish a post
+
+**Status:** Proposed
+**Decision:**
+- **Core.** `publishPost`, `unpublishPost` and `getPost` in `packages/core`. `publishPost` calls `gate(db, actor, "posts.publish", …)`. An Owner or Editor (or an Author for their own post, if the owner allows it) gets `published` at once. A key with `publish:request` gets `waiting` and the post does not change. The request holds the title, "Publish "Title" on your site." and a plain-text preview made from the post's words.
+- **One place makes a post live.** `applyPublish` (`packages/core/src/publish.ts`) is the only code that sets `status = published`. It only changes a post that is not already live and not deleted, so it is safe to run twice.
+- **Approving now carries on.** D-032 said approving only records the decision. For `posts.publish` it now also calls `applyPublish` (as the person who approved, with the approval ID in the activity entry). Rejecting never publishes. A second decision is a `409`, so a post goes live once. If the post was deleted meanwhile, nothing happens.
+- **Taking down.** `unpublishPost` is for Owner and Editor only (the `posts.edit_any` action). The post becomes a draft with `delivery` `none`. A post that is not live is `409`.
+- **Routes.** `GET /api/v1/posts/{id}`, `POST /posts/{id}/publish`, `POST /posts/{id}/unpublish`, for a signed-in person. They return `404` for a post the person may not see (an author's view of someone else's post, a deleted post). No migration.
+- **Agent keys.** Core and its tests (`tests/approval/publish.test.ts`) cover keys. No route accepts an agent key yet, so the `202` answer is not reachable over HTTP. The key door is its own piece.
+- **Posts list.** Each draft row has "Publish" and each live row "Take down". The first click asks "Publish now / Cancel" in the row (the confirm step is the writer's approval). No indigo button is added, so the one-main-button rule holds.
+- **Not built.** Scheduling (a date in the publish call), the content version bump and cache clear (no reader site yet), email delivery (`delivery` stays `web`), the setting that lets Authors publish, and "approved but the post changed since" (no edit route exists yet: when `PATCH /posts/{id}` is built, an edit must cancel a waiting publish request for that post).
+**Why:** This is the first real use of the approval gate. It proves that a key cannot put a post live and that a person's Approve does.
+**Note:** The new tests are in a new file, `tests/approval/publish.test.ts` (nothing removed). Mridu: please confirm that "Take down" sets `delivery` back to `none`.
+**Source:** Phase 1, PR 15.

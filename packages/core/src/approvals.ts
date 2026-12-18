@@ -12,6 +12,7 @@ import { generateId } from "@altpress/ids";
 import { activityInsert, actorNames } from "./activity";
 import { CoreError } from "./errors";
 import { type Action, type Actor, assertAllowed, type DecideContext, decide } from "./permissions";
+import { applyPublish } from "./publish";
 
 /** The actions that wait for a person when a key asks (CLAUDE.md > Hard rules 2). More come with each feature. */
 export const GATED_ACTIONS = ["posts.publish", "issues.send"] as const satisfies readonly Action[];
@@ -269,7 +270,9 @@ export async function listApprovals(
 /**
  * A person approves or rejects. Only a person with the role may (never a key). A request that
  * was decided before, or that ran out, is a conflict: it never changes twice.
- * Approving here only records the decision. Each gated action's own code carries on from it.
+ * Approving records the decision and then carries on with the action. So far that is publishing a
+ * post. Rejecting never does anything else. The status check above lets only one decision win, so
+ * the action runs at most once.
  */
 export async function decideApproval(
   db: Db,
@@ -311,5 +314,8 @@ export async function decideApproval(
     targetId: id,
     details: { kind: row.kind },
   });
+  if (decision === "approved" && row.kind === "posts.publish" && row.targetType === "post") {
+    await applyPublish(db, actor, row.targetId, { approvalId: id });
+  }
   return oneRecord(db, id);
 }
