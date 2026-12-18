@@ -11,7 +11,7 @@ import {
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
-import { type ApprovalRecord, gate } from "./approvals";
+import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { applyPublish } from "./publish";
@@ -385,4 +385,93 @@ export async function unpublishPost(db: Db, actor: Actor, id: string): Promise<P
     targetId: id,
   });
   return toSummary(await visiblePost(db, actor, id));
+}
+
+export interface PostChange {
+  title?: string;
+  subtitle?: string;
+  /** Tiptap JSON. */
+  content?: unknown;
+}
+
+/**
+ * Edits a post. The slug does not change, so links keep working.
+ * - Owner and Editor: any post, live or not.
+ * - An Author: their own drafts. A key with `drafts:write`: drafts that this same key made.
+ *   Nobody but a person with the Owner or Editor role may change a live or scheduled post.
+ * Any waiting request to publish this post is closed first, so a person never approves text
+ * that has since changed.
+ */
+export async function updatePost(
+  db: Db,
+  actor: Actor,
+  id: string,
+  change: PostChange,
+): Promise<PostSummary> {
+  if (decide(actor, "drafts.write", { resource: "own" }) === "deny") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const row = await visiblePost(db, actor, id);
+  const isEditor = decide(actor, "posts.edit_any") === "allow";
+  if (!isEditor) {
+    const ownDraft =
+      actor.type !== "system" && row.status === "draft" && row.createdById === actor.id;
+    if (!ownDraft) throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+
+  const set: Partial<typeof posts.$inferInsert> = {};
+  const fields: string[] = [];
+  if (change.title !== undefined) {
+    set.title = checkedText(change.title, "title", MAX_TITLE_LENGTH, true);
+    fields.push("title");
+  }
+  if (change.subtitle !== undefined) {
+    set.subtitle = checkedText(change.subtitle, "subtitle", MAX_SUBTITLE_LENGTH, false);
+    fields.push("subtitle");
+  }
+  if (change.content !== undefined) {
+    set.content = checkedContent(change.content);
+    fields.push("content");
+  }
+  if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
+
+  const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
+  await db.batch([
+    db
+      .update(posts)
+      .set({ ...set, updatedAt: new Date() })
+      .where(and(eq(posts.id, id), isNull(posts.deletedAt))),
+    activityInsert(db, actor, {
+      action: "post.updated",
+      targetType: "post",
+      targetId: id,
+      details: { fields, cancelledRequests: cancelled },
+    }),
+  ]);
+  return toSummary(await visiblePost(db, actor, id));
+}
+
+/**
+ * Deletes a post. Only an Owner or Editor may. It is hidden at once (a soft delete: the row stays
+ * with `deletedAt` set). A key can never delete. Waiting requests about the post are closed.
+ */
+export async function deletePost(db: Db, actor: Actor, id: string): Promise<void> {
+  if (decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const row = await visiblePost(db, actor, id);
+  const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
+  const now = new Date();
+  await db.batch([
+    db
+      .update(posts)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(eq(posts.id, id), isNull(posts.deletedAt))),
+    activityInsert(db, actor, {
+      action: "post.deleted",
+      targetType: "post",
+      targetId: id,
+      details: { status: row.status, cancelledRequests: cancelled },
+    }),
+  ]);
 }

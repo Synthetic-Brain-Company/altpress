@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 18: Phase 1, PR 17: Edit and delete posts (branch `feat/edit-delete-posts`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Edit and delete posts".
+**Done:** `updatePost`, `deletePost` and `cancelWaiting` in `packages/core`. `PATCH /api/v1/posts/{id}` and `DELETE /posts/{id}`. An edit or a delete closes waiting publish requests for that post. A Delete button with a confirm step in the Posts list. 10 tests in a new file `tests/approval/edit-delete.test.ts`, 7 route tests in `apps/worker/test/edit-delete.test.ts`, 1 dashboard test. No migration, no new package, no changeset. D-035. `docs/API.md` updated.
+**Decisions:** D-035 (Proposed). Question for Mridu: a key may edit only drafts that the same key made (narrower than the old "drafts only"). Is that right?
+**Checked:** typecheck 20 of 20, lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build` (numbers in the PR). I opened the Posts page in Chromium (dark) and used the delete confirm step. I broke the code on purpose 6 ways. Five were caught at once. The sixth (closing requests for other posts too) passed, so I added a test and ran it again. It was caught.
+**Not done:** The editor screen. The 30-day trash, restore and purge. Rows for the new routes in `tests/access/matrix.ts` (protected file). The MCP server.
+**Status:** Complete
+
+---
+
 ## Session 17: Phase 1, PR 16: Agent key door (branch `feat/agent-key-door`)
 
 **Date:** 2026-12-18

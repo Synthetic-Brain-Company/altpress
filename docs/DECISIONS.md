@@ -357,3 +357,16 @@ Entry format:
 **Why:** The product is for the AI agent age. Agents need the same API as the dashboard, with the gate in front of every publish.
 **Note:** No migration, no new package. New tests are in `apps/worker/test/key-door.test.ts`, a new file.
 **Source:** Phase 1, PR 16.
+
+## D-035: Edit and delete posts
+
+**Status:** Proposed
+**Decision:**
+- **Edit.** `updatePost` and `PATCH /api/v1/posts/{id}` (title, subtitle, content). The slug does not change, so links keep working. Owner and Editor may edit any post. An Author may edit only their own drafts. A key with `drafts:write` may edit only drafts that **the same key** made. A key cannot change a draft that a person wrote, and nobody below Editor changes a live post (`CLAUDE.md`: changing a live post is for a person). `docs/API.md` said "drafts only" for keys. I chose the narrower rule on purpose. Mridu: please confirm.
+- **An edit closes waiting requests.** Before the change, every waiting `posts.publish` request for that post is closed (status `rejected`, no decider, no new status or migration). So a person cannot approve text that changed after the agent asked. `cancelWaiting` in `packages/core/src/approvals.ts` does it, and the activity entry `post.updated` says how many it closed.
+- **Delete.** `deletePost` and `DELETE /posts/{id}` (`204`): Owner or Editor only, never a key or an Author. It is a soft delete (`deletedAt`), hidden at once from every route. Waiting requests for the post are closed. Activity entry `post.deleted`. A person deleting does not need the gate (the gate is for keys), and no key scope can delete.
+- **Posts list.** A Delete button on each row with its own confirm step ("Delete now"). A live post gets the warning "It leaves your site at once." The page does not know the person's role yet, so an Author who clicks gets the plain refusal from the API.
+- **Not built.** The 30-day trash, restore, the purge job (the row stays forever for now), the editor screen, "edit scheduled time", and a "same text as when asked" check beyond closing the request.
+**Why:** This closes the gap named in D-033 (an edit must cancel a waiting publish request), and the API contract lists both routes.
+**Note:** No migration, no new package. New tests are in new files: `tests/approval/edit-delete.test.ts`, `apps/worker/test/edit-delete.test.ts`.
+**Source:** Phase 1, PR 17.

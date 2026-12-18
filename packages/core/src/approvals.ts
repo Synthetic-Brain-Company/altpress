@@ -189,6 +189,32 @@ export async function gate(
   return { outcome: "waiting", approval: await oneRecord(db, id) };
 }
 
+/**
+ * Closes the waiting requests for one thing, so that nobody can approve what they did not see.
+ * Used when the thing changes (an edit) or goes away (a delete). A closed request shows as
+ * rejected, with no person as its decider. Returns how many were closed.
+ */
+export async function cancelWaiting(
+  db: Db,
+  kind: GatedAction,
+  targetType: string,
+  targetId: string,
+): Promise<number> {
+  const closed = await db
+    .update(approvalRequests)
+    .set({ status: "rejected", decidedAt: new Date() })
+    .where(
+      and(
+        eq(approvalRequests.kind, kind),
+        eq(approvalRequests.targetType, targetType),
+        eq(approvalRequests.targetId, targetId),
+        eq(approvalRequests.status, "waiting"),
+      ),
+    )
+    .returning({ id: approvalRequests.id });
+  return closed.length;
+}
+
 // A cursor is the time and ID of the last request on the page. It is only ever made and read here.
 function encodeCursor(at: Date, id: string): string {
   return btoa(`${at.getTime()}:${id}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

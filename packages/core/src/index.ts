@@ -41,15 +41,18 @@ export {
 } from "./permissions";
 export {
   createDraft,
+  deletePost,
   getPost,
   listPosts,
   type NewDraft,
+  type PostChange,
   type PostCounts,
   type PostDetail,
   type PostSummary,
   type PublishResult,
   publishPost,
   unpublishPost,
+  updatePost,
 } from "./posts";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";

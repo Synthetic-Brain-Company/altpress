@@ -47,9 +47,17 @@ export const postsApi = {
   // The body is an empty JSON object: the API needs a JSON body on every write.
   publish: (id: string) =>
     call<PostItem>(`/${id}/publish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
+  remove: (id: string) => call<undefined>(`/${id}`, { method: "DELETE" }, "/api/v1/posts"),
   unpublish: (id: string) =>
     call<PostItem>(`/${id}/unpublish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
 };
+
+/** What Delete asks before it goes ahead. A live post gets a stronger warning. */
+export function deleteWarning(post: Pick<PostItem, "status" | "title">): string {
+  return post.status === "published"
+    ? `Delete "${post.title}"? It leaves your site at once.`
+    : `Delete "${post.title}"?`;
+}
 
 /** The one button a row may show. A draft can go live. A live post can come down. */
 export function rowAction(

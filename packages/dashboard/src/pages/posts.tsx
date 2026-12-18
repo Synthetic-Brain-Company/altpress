@@ -3,6 +3,7 @@ import { Bot, CalendarClock, Check, Pencil, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   dateLabel,
+  deleteWarning,
   deliveryLabel,
   PAGE_SIZE,
   type PostItem,
@@ -14,6 +15,9 @@ import {
   TABS,
 } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+
+type RowKind = "publish" | "unpublish" | "delete";
+
 import { EmptyPosts } from "./empty-posts";
 
 const PAGE_BUTTON =
@@ -62,10 +66,14 @@ export function Posts() {
 
   const queryClient = useQueryClient();
   // The row that waits for "yes, do it". Going live is the writer's own decision.
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ id: string; kind: RowKind } | null>(null);
   const change = useMutation({
-    mutationFn: ({ id, kind }: { id: string; kind: "publish" | "unpublish" }) =>
-      kind === "publish" ? postsApi.publish(id) : postsApi.unpublish(id),
+    mutationFn: ({ id, kind }: { id: string; kind: RowKind }) =>
+      kind === "publish"
+        ? postsApi.publish(id)
+        : kind === "unpublish"
+          ? postsApi.unpublish(id)
+          : postsApi.remove(id),
     onSettled: () => {
       setConfirming(null);
       return queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -196,7 +204,7 @@ export function Posts() {
               <th scope="col" className="w-32 py-2 pr-3 font-medium">
                 Goes to
               </th>
-              <th scope="col" className="w-56 py-2 text-right font-medium">
+              <th scope="col" className="w-64 py-2 text-right font-medium">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -217,36 +225,54 @@ export function Posts() {
                 <td className="py-2.5 text-right">
                   {(() => {
                     const action = rowAction(post);
-                    if (!action) return null;
-                    if (confirming !== post.id) {
+                    if (confirming?.id === post.id) {
+                      const label =
+                        confirming.kind === "delete" ? "Delete now" : (action?.confirm ?? "");
                       return (
-                        <button
-                          type="button"
-                          className={PAGE_BUTTON}
-                          aria-label={`${action.label} ${post.title}`}
-                          onClick={() => setConfirming(post.id)}
-                        >
-                          {action.label}
-                        </button>
+                        <span className="inline-flex flex-col items-end gap-1">
+                          {confirming.kind === "delete" ? (
+                            <span className="text-xs text-muted">{deleteWarning(post)}</span>
+                          ) : null}
+                          <span className="inline-flex gap-2">
+                            <button
+                              type="button"
+                              className={PAGE_BUTTON}
+                              disabled={change.isPending}
+                              onClick={() => change.mutate({ id: post.id, kind: confirming.kind })}
+                            >
+                              {label}
+                            </button>
+                            <button
+                              type="button"
+                              className={PAGE_BUTTON}
+                              disabled={change.isPending}
+                              onClick={() => setConfirming(null)}
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        </span>
                       );
                     }
                     return (
                       <span className="inline-flex gap-2">
+                        {action ? (
+                          <button
+                            type="button"
+                            className={PAGE_BUTTON}
+                            aria-label={`${action.label} ${post.title}`}
+                            onClick={() => setConfirming({ id: post.id, kind: action.id })}
+                          >
+                            {action.label}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className={PAGE_BUTTON}
-                          disabled={change.isPending}
-                          onClick={() => change.mutate({ id: post.id, kind: action.id })}
+                          aria-label={`Delete ${post.title}`}
+                          onClick={() => setConfirming({ id: post.id, kind: "delete" })}
                         >
-                          {action.confirm}
-                        </button>
-                        <button
-                          type="button"
-                          className={PAGE_BUTTON}
-                          disabled={change.isPending}
-                          onClick={() => setConfirming(null)}
-                        >
-                          Cancel
+                          Delete
                         </button>
                       </span>
                     );
