@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 20: Phase 2, PR 19: Reader site (branch `feat/reader-site`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Reader site + published posts".
+**Done:** Renderers in `packages/editor` (HTML, Markdown, plain text, excerpt, safe links). `listPublishedPosts` and `getPublishedPost` in `packages/core`. Pages `/`, `/{slug}`, `/{slug}.md` and `/llms.txt` with a strict Content Security Policy. Reserved slugs. Migration 0008 (one index, additive). 17 renderer tests (new file) and 9 worker tests (new file). No new package, no changeset. D-037. `docs/API.md` updated.
+**Decisions:** D-037 (Proposed).
+**Checked:** typecheck, lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, migration 0008 applies locally, licence check, `cf build` (numbers in the PR). I ran the real dev server on a local database with live, draft, scheduled and deleted posts and a post full of script text and bad links. I fetched each address with curl and in Chromium (light and dark). Drafts, scheduled and deleted posts answered 404, the bad link lost its link, script text showed as words. I broke the code 7 ways (deleted posts shown, drafts shown, no reserved slugs, `javascript:` links allowed, no escaping, caching on, no depth limit). All were caught. While checking I found two bugs by looking at the output: the accent colour was not applied (the `define:vars` style trick does not work with an inline style), and a blockquote with two paragraphs was split into two quotes in Markdown. Both fixed, and the second has a test.
+**Not done:** The edge cache and content version. Images. Sitemap and RSS. The Column and Ledger layouts. The sign-up box. An automated test for the Astro pages.
+**Status:** Complete
+
+---
+
 ## Session 19: Phase 2 start, PR 18: The editor (branch `feat/editor`)
 
 **Date:** 2026-12-18

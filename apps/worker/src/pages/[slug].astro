@@ -1,0 +1,66 @@
+---
+import { env } from "cloudflare:workers";
+import { getPublishedPost, readSiteDesignForServer } from "@altpress/core";
+import { createDb } from "@altpress/db";
+import { excerpt, renderHtml } from "@altpress/editor";
+import Reader from "../layouts/Reader.astro";
+import { dateText, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
+import { siteInfo } from "../site";
+
+for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
+
+const db = createDb(env.DB);
+const requested = Astro.params.slug ?? "";
+// `/my-post.md` is the same post as Markdown.
+const wantsMarkdown = requested.endsWith(".md");
+const slug = wantsMarkdown ? requested.slice(0, -3) : requested;
+
+let post: Awaited<ReturnType<typeof getPublishedPost>> = null;
+try {
+  post = await getPublishedPost(db, slug);
+} catch {
+  // A site that is not set up yet has no posts table. Every address is "not found".
+}
+
+if (post && wantsMarkdown) {
+  return new Response(postMarkdown(post), {
+    headers: { ...READER_HEADERS, "content-type": "text/markdown; charset=utf-8" },
+  });
+}
+
+const site = await siteInfo(env);
+const design = await readSiteDesignForServer(db);
+if (!post) Astro.response.status = 404;
+---
+
+{post ? (
+  <Reader
+    title={`${post.title} | ${site.siteName}`}
+    siteName={site.siteName}
+    tagline={design.tagline}
+    description={excerpt(post.content) || post.subtitle || undefined}
+    path={`/${post.slug}`}
+    origin={siteOrigin(env.SITE_URL)}
+    markdownPath={`/${post.slug}.md`}
+    accent={design.accent}
+    headings={design.headings}
+  >
+    <article>
+      <h1>{post.title}</h1>
+      {post.subtitle && <p class="subtitle">{post.subtitle}</p>}
+      <p class="meta"><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
+      <div class="body" set:html={renderHtml(post.content)} />
+    </article>
+  </Reader>
+) : (
+  <Reader
+    title={`Page not found | ${site.siteName}`}
+    siteName={site.siteName}
+    tagline={design.tagline}
+    accent={design.accent}
+    headings={design.headings}
+  >
+    <h1>Page not found</h1>
+    <p>There is nothing at this address. <a href="/">Go to the home page.</a></p>
+  </Reader>
+)}

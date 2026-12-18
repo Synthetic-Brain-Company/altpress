@@ -385,3 +385,19 @@ Entry format:
 **Why:** It is the main screen of the product. Posts could only be made through the API until now.
 **Note:** No migration, no API change. Checked in Chromium with the API faked (light, dark, failed save, read-only post, text from an agent). The editor page itself has no automated test yet (the project has no browser test for the dashboard in CI); the saving rules are in `lib/editor.ts` with unit tests.
 **Source:** Phase 2 start (the roadmap lists the editor in Phase 2), PR 18.
+
+## D-037: The reader site: live posts as pages, Markdown and llms.txt
+
+**Status:** Proposed
+**Decision:**
+- **Renderers in `packages/editor`.** `renderHtml`, `renderMarkdown`, `renderText`, `excerpt` and `safeUrl`. They read a Tiptap document as untrusted data (a post can come from an agent or an import) and write only tags from a fixed list. Text is escaped. A block or mark the code does not know gives its words and no tag. A link may only go to `http`, `https`, `mailto`, a path from the root or a place on the page, so `javascript:`, `data:` and tricks with spaces and control characters are dropped and the words stay. Post headings are h2 to h6 (the title is the h1). Nesting deeper than 24 is dropped. No new package.
+- **Public reads in `packages/core`.** `listPublishedPosts` and `getPublishedPost` (no actor: the reader is not signed in). They return only a published, not deleted row, and only title, subtitle, slug, date and text. A draft, a scheduled post, a taken-down post and a deleted post look the same as a post that does not exist.
+- **Migration 0008 (additive).** One index, `posts_status_published_at_idx`, so the home page does not scan every post.
+- **Pages (Astro, on the server).** `/` (home list), `/{slug}` (post, or the "Page not found" page with status 404), `/{slug}.md` (Markdown) and `/llms.txt`. One layout, `Reader.astro`, with the accent colour and heading style from the Site design setting and light and dark colours from the reader's device. The tagline is shown. Not built: the Column and Ledger layouts (only Paper), the sign-up box, topics, reading time.
+- **Safe by default.** Every reader response has a Content Security Policy of `default-src 'none'` (no scripts, no frames, styles only inline, pictures from this site or https), `nosniff` and a referrer policy. The site's own address comes from `SITE_URL`, never the Host header.
+- **No edge cache yet.** `Cache-Control: no-store`. The content version and the cache (`docs/ARCHITECTURE.md`) come in their own piece. Until then a post that is taken down is gone at once, and every view reads D1.
+- **Reserved slugs.** A post never gets `admin`, `api`, `auth`, `mcp`, `webhooks`, `rss`, `sitemap`, `robots`, `favicon` or `llms` (it gets `admin-2` and so on). Posts made before this change are not touched.
+- **Not built.** Images, sitemap, RSS, meta tags beyond title, description, canonical and Open Graph basics, tags, search, pages (`kind: page`) have no editor yet but would be served at their slug, a custom 404 per theme, and the edge cache.
+**Why:** Until now a writer could publish a post but no reader could see it. This is the first time the product does what it says.
+**Note:** The Astro pages themselves have no automated test (the project has no way to run them in CI yet). The logic is in tested modules. I started the real dev server on the local database, with live, draft, scheduled and deleted posts and a post full of `<script>` text and bad links, and fetched every address with curl and in Chromium (light and dark).
+**Source:** Phase 2, PR 19.

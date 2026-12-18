@@ -54,6 +54,12 @@ export {
   unpublishPost,
   updatePost,
 } from "./posts";
+export {
+  getPublishedPost,
+  listPublishedPosts,
+  type PublicPost,
+  type PublicPostSummary,
+} from "./public-posts";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
 export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";

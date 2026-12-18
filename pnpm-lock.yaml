@@ -68,6 +68,9 @@ importers:
       '@altpress/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@altpress/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@altpress/email':
         specifier: workspace:*
         version: link:../../packages/email

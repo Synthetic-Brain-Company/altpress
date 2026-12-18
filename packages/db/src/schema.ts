@@ -265,6 +265,8 @@ export const posts = sqliteTable(
     index("posts_updated_at_idx").on(table.updatedAt, table.id),
     index("posts_status_updated_at_idx").on(table.status, table.updatedAt, table.id),
     index("posts_created_by_idx").on(table.createdById, table.updatedAt),
+    // The reader site lists live posts, newest first.
+    index("posts_status_published_at_idx").on(table.status, table.publishedAt, table.id),
     uniqueIndex("posts_idempotency_idx").on(table.createdById, table.idempotencyKey),
   ],
 );
