@@ -571,3 +571,13 @@ Entry format:
 **Why:** The PRD lists search on the site as "Later" and Mridu chose to build it now. FTS5 in D1 needs no outside service (ARCHITECTURE.md). Keeping a separate index of live posts only makes it impossible for search to show a draft by a mistake in a query.
 **Note:** 29 tests in workerd (`apps/worker/test/search.test.ts`: query cleaning, index follows every change, ordering, 20 results, Hindi, hostile input, the leftover-row guard, healing, the clock, reserved address) and 8 more in `search-page.test.ts` (snippet pieces, `/search` never cached, the query never in a cache key). Twenty code breaks, each caught (one needed a new test: healing a post that is deleted but still marked published). Real dev server: migration through the real tool, results, escaping, hostile query, `no-store`. Screenshots in light, dark and phone width. Two real bugs were found by the tests while writing them: Hindi words were split at their vowel signs, and the half-word match does not work across stems.
 **Source:** Phase 2, PR 30 (site search).
+
+## D-049: The setup command writes the full Worker config
+
+**Status:** Proposed
+**Decision:**
+- `renderConfig` in `packages/create-altpress` now writes two things it left out: the `PublishWorkflow` export and the 5-minute cron trigger (`triggers.scheduled`). They match `apps/worker/cloudflare.config.ts`. Before this, a site made by the setup command had no scheduled publish by Workflow, and the clock never ran: no scheduled-post safety net, no 30-day trash purge, no search repair.
+- The Workflow name is `<site name>-publish` (for example `altpress-small-print-publish`), not the fixed `altpress-publish` of the dev config. Workflow names belong to the Cloudflare account, so one owner with two sites would have a clash with a fixed name. The class name `PublishWorkflow` is the same, so the code does not change.
+- A new test file (`config-parity.test.ts`) reads the real config and checks that the written config exports the same classes and has the same clock line. If someone adds an export to the real config and forgets the setup command, the test fails.
+- No existing test was changed. No new package.
+**Why:** Found while building PR 32 to 34: three features depend on the clock, and a fresh site would have shipped without it. Not run on Cloudflare yet (nothing is deployed from here).
