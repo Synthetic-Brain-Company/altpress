@@ -82,8 +82,17 @@ export {
   listPublishedWithContent,
   type PublicPost,
   type PublicPostSummary,
+  type SearchHit,
+  searchPublishedPosts,
 } from "./public-posts";
 export { MAX_SCHEDULE_AHEAD_MS, publishDue } from "./publish";
+export {
+  healSearch,
+  MAX_SEARCH_QUERY_LENGTH,
+  searchMatch,
+  searchText,
+  syncPostSearch,
+} from "./search";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
 export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";

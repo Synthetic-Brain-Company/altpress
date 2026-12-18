@@ -1,0 +1,61 @@
+---
+import { env } from "cloudflare:workers";
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  readSiteDesignForServer,
+  searchPublishedPosts,
+} from "@altpress/core";
+import { createDb } from "@altpress/db";
+import Reader from "../layouts/Reader.astro";
+import { dateText, READER_HEADERS, siteOrigin, snippetParts } from "../reader";
+import { siteInfo } from "../site";
+
+for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
+
+const db = createDb(env.DB);
+const site = await siteInfo(env);
+const design = await readSiteDesignForServer(db);
+// What was searched for is shown back and used once. It is never stored or logged.
+const query = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+let hits: Awaited<ReturnType<typeof searchPublishedPosts>> = [];
+if (query) {
+  try {
+    hits = await searchPublishedPosts(db, query);
+  } catch {
+    // A site that is not set up yet has no tables. It finds nothing.
+  }
+}
+---
+
+<Reader
+  title={`Search | ${site.siteName}`}
+  siteName={site.siteName}
+  tagline={design.tagline}
+  path="/search"
+  origin={siteOrigin(env.SITE_URL)}
+  accent={design.accent}
+  headings={design.headings}
+  query={query}
+  noindex
+>
+  <h1>Search</h1>
+  {!query ? (
+    <p>Type a word or two to search the posts on this site.</p>
+  ) : hits.length === 0 ? (
+    <p>No posts found for “{query}”. Try fewer or different words.</p>
+  ) : (
+    <>
+      <p class="meta">{hits.length === 1 ? "1 post" : `${hits.length} posts`} found for “{query}”.</p>
+      <ul class="posts">
+        {hits.map((post) => (
+          <li>
+            <h2><a href={`/${post.slug}`}>{post.title}</a></h2>
+            <p>{snippetParts(post.snippet).map((part) => part.hit ? <mark>{part.text}</mark> : part.text)}</p>
+            <p><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</Reader>

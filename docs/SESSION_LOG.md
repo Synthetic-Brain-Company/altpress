@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 31: Phase 2, PR 30: Site search (branch `feat/site-search`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Site search" (readers search the posts on the site, with FTS5).
+**Done:** Migration 0014 (additive, an FTS5 table `post_search`, written by hand). `packages/core`: `search.ts` (query cleaning, the index text, `syncPostSearch`, `keepSearchFresh`, `healSearch`), `searchPublishedPosts` in `public-posts.ts`, hooks in publish, edit, take down and delete, `search` is a reserved address. Worker: `runClock` also runs `healSearch`, `/search` is never edge-cached, a search box in every reader page, the `/search` page, `snippetParts`. No dashboard change. No new package. D-048. `docs/API.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` updated.
+**Decisions:** D-048 (Proposed). The index holds live posts only and is repaired by the clock. The query is cleaned to letters and numbers, so FTS5 syntax cannot get in.
+**Checked:** biome, `pnpm lint`, `pnpm typecheck`, `pnpm test` (244), `pnpm test:workers` (380), `test:access` (19), `test:approval` (62), `db:check` (15 migrations), licence check, `cf build`. Real dev server: the migration through the real tool, results, escaped text and query, a hostile query, `no-store`. Screenshots (light, dark, phone). 20 code breaks: 1 passed at first (healing a post that is deleted but marked published), I added a test, and then it failed as it should. The tests also found 2 bugs while I wrote them (Hindi vowel signs split a word, and half of a changed word form does not match).
+**Not done:** search-as-you-type, tag filter, a second page of results, a rate limit on `/search`, a public API route, a run on Cloudflare's network. **Test file changes (additions only):** `post_search` in the table lists of `migrate.ts`, `auth.test.ts`, `core.test.ts`, `db.test.ts`, and six table names in the expected list in `db.test.ts`. Please confirm (see D-048).
+**Status:** Complete
+
+---
+
 ## Session 30: Phase 2, PR 29: Media library (branch `feat/media-library`)
 
 **Date:** 2026-12-18

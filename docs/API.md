@@ -190,6 +190,7 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 |---|---|
 | `/` | The live posts, newest first, 20 a page (`?cursor=`). Plain HTML |
 | `/{slug}` | One live post or page as HTML. A draft, a scheduled post, a taken-down post, a deleted post and a slug that never existed all answer the same `404` page |
+| `/search?q=` | Search the live posts and pages. Up to 20 results, best match first (a match in the title counts most), each with the title, a short piece of text around the match, and the date. No JavaScript, and the page says `noindex` and is never cached. Only letters and numbers of the query are used (up to 8 words, 100 characters), every word must match, the last word may be the start of a word, and a word matches in other forms ("gardener" finds "gardens"). Nothing about what was searched is stored or logged. A search box on every reader page sends a plain `GET` here |
 | `/tag/{slug}` | The live posts with that tag, newest first, 20 a page (`?cursor=`). A tag that has no live post answers the `404` page, so a tag that only a draft has is never shown |
 | `/{slug}.md` | The same post as Markdown (`text/markdown`). `404` in the same cases |
 | `/llms.txt` | The site name, its tagline and the 100 newest live posts as links to their `.md` pages |
