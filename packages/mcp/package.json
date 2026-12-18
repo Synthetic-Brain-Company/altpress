@@ -9,5 +9,12 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@altpress/core": "workspace:*",
+    "@altpress/db": "workspace:*",
+    "@altpress/editor": "workspace:*",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "^4.6.7"
   }
 }

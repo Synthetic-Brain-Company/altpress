@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 23: Phase 5, PR 22: MCP server (branch `feat/mcp-server`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose the MCP server, sign-in by agent key first, the v2 MCP SDK, and `MIT-0` on the licence list.
+**Done:** `packages/mcp` (six tools, `textToDoc`), the `/mcp` route in the Worker, packages `agents` and `@modelcontextprotocol/server`, `MIT-0` allowed. `docs/API.md` MCP section. Tests: 16 in workerd (new file `apps/worker/test/mcp.test.ts`), 4 unit (`text.test.ts`). No migration. No changeset (no released package changes yet).
+**Decisions:** D-040 (Proposed).
+**Checked:** typecheck (20), lint, `pnpm test` (191), `test:workers` (225), `test:access` (16), `test:approval` (59), `db:check`, licence check, `cf build` with `agents` bundled. Real dev server: `/mcp` answers `401` with no key and a wrong key. I broke the code 5 ways (text and content together, idempotency key dropped, time ignored, 401 turned into 200, Host check removed). The Host check test first passed with the check removed, because the library checks localhost by itself. I changed the test to use a real-looking site address.
+**Not done:** OAuth sign-in and the consent screen (next PR). `list_subscribers_count`, `get_stats`, `request_send`. A real client was not connected. A separate test in `tests/approval` for MCP.
+**Status:** Complete
+
+---
+
 ## Session 22: Phase 2, PR 21: Sitemap, RSS, meta tags and scheduled posts (branch `feat/seo-and-scheduling`)
 
 **Date:** 2026-12-18

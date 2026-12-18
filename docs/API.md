@@ -191,12 +191,29 @@ These pages send no JavaScript and a strict Content Security Policy (no scripts,
 
 ---
 
-## MCP tools in the MVP (proposed)
+## MCP tools in the MVP
 
-Built with `createMcpHandler` (stateless, Streamable HTTP). The OAuth library only checks that a token is valid. **Each tool checks its own scope in our code before it runs.** Each tool has an input and an output schema.
+Built with `createMcpHandler` from the Agents SDK (stateless, Streamable HTTP) and the MCP SDK v2 (`@modelcontextprotocol/server`). Each tool checks its own scope in our code, through `packages/core`, before it runs. Each tool has an input and an output schema.
 
-| Tool | Does | Scope |
-|---|---|---|
+**Sign in (now):** `Authorization: Bearer ap_…` with an agent key. No key, a wrong key, a revoked key and an ended key all get the same `401` (`not_signed_in`) with a `WWW-Authenticate: Bearer` header. Cookies are never used. The `Host` header must match `SITE_URL`. **OAuth for Claude and ChatGPT connectors (`workers-oauth-provider`) comes in a later release.**
+
+| Tool | Does | Scope | Built |
+|---|---|---|---|
+| `search_posts` | List posts by words in the title or subtitle, and by status | `posts:read` | yes |
+| `get_post` | One post as Markdown and as Tiptap JSON | `posts:read` | yes |
+| `create_draft` | New draft from `text` (plain paragraphs) or `content` (Tiptap JSON). Accepts `idempotencyKey` | `drafts:write` | yes |
+| `update_draft` | Edit a draft this key made. Refuses live posts and drafts a person made | `drafts:write` | yes |
+| `request_publish` | Ask to publish a draft, now or at `scheduledAt`. Answers `waiting_for_owner` | `publish:request` | yes |
+| `list_approvals` | State of this key's own approval requests | `approvals:read` | yes |
+| `list_subscribers_count` | Counts by status and topic | `subscribers:count` | no (no subscriber data yet) |
+| `get_stats` | Post, issue or list stats | `stats:read` | no (no analytics data yet) |
+| `request_send` | Ask to send an issue. Answers "waiting for the owner" | `send:request` | no (no newsletter yet) |
+
+`text` is plain text: a blank line starts a new paragraph, and the words are stored as text, never as HTML. Markdown is not parsed. Send `text` or `content`, not both. A tool that fails answers with `isError: true` and a line that says what went wrong and the error code, for example `You do not have permission to do this. [not_allowed]`.
+
+No tool publishes, sends or deletes. `request_publish` only makes an approval request. A tool's name, input fields and output fields follow the same contract rule as the API: add, never remove or rename.
+
+---|---|---|
 | `search_posts` | Search posts by text, tag or status | `posts:read` |
 | `get_post` | One post as Markdown and JSON | `posts:read` |
 | `create_draft` | New draft from Markdown or Tiptap JSON | `drafts:write` |

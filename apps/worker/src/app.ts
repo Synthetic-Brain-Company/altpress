@@ -5,6 +5,7 @@ import { activityRoutes } from "./activity-routes";
 import { approvalsRoutes } from "./approvals-routes";
 import { emailFor } from "./email";
 import { keysRoutes } from "./keys-routes";
+import { mcpRoute } from "./mcp-route";
 import { postsRoutes } from "./posts-routes";
 import { gateFetch } from "./resend-gate";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
@@ -25,6 +26,9 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
   app.route("/api/v1/posts", postsRoutes());
+
+  // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
+  app.all("/mcp", mcpRoute());
 
   app.all("/api/*", (c) =>
     c.json(error("not_found", "There is no API route at this path. Check the address."), 404),
