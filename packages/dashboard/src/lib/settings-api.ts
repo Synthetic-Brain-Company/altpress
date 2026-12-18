@@ -96,7 +96,11 @@ export async function call<T>(
     response = await fetch(`${base}${path}`, {
       ...init,
       credentials: "same-origin",
-      headers: init.body ? { "content-type": "application/json" } : undefined,
+      // A form sets its own content type (it has to carry the boundary). Everything else is JSON.
+      headers:
+        init.body && !(init.body instanceof FormData)
+          ? { "content-type": "application/json" }
+          : undefined,
     });
   } catch {
     throw new ApiProblem(

@@ -204,6 +204,16 @@ html {
   border: 0;
   border-top: 1px solid var(--border-subtle);
 }
+.post-text img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+}
+.post-text img.ProseMirror-selectednode {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
 .post-text p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--text-placeholder);

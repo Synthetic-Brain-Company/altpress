@@ -11,6 +11,7 @@ import {
   Check,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   List,
   ListOrdered,
@@ -34,6 +35,15 @@ import {
   scheduleLabel,
   toLocalInput,
 } from "../lib/editor";
+import { Picture } from "../lib/image-extension";
+import {
+  NOT_A_PICTURE,
+  PICTURE_ACCEPT,
+  pictureApi,
+  pictureFiles,
+  pictureNode,
+  uploadingLabel,
+} from "../lib/images";
 import { postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 
@@ -89,17 +99,50 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [scheduledAt, setScheduledAt] = useState(post.scheduledAt);
   const [scheduling, setScheduling] = useState(false);
   const [when, setWhen] = useState("");
+  // How many pictures are on their way to the server, and the words of the selected picture.
+  const [adding, setAdding] = useState(0);
+  const [pictureAlt, setPictureAlt] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
   const editor = useEditor({
     extensions: [
       StarterKit,
+      Picture,
       Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
     ],
     content: post.content,
     editorProps: {
       attributes: { class: "post-text", "aria-label": "Post text", role: "textbox" },
+      // A picture dropped or pasted into the text is uploaded and put where it landed. A file that
+      // is not a picture is refused here, so the browser does not leave the page to open it.
+      handleDrop: (view, event, _slice, moved) => {
+        const files = event.dataTransfer?.files;
+        if (moved || !files || files.length === 0) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        addPicturesRef.current(Array.from(files), at);
+        return true;
+      },
+      handlePaste: (_view, event) => {
+        const files = event.clipboardData?.files;
+        if (!files || pictureFiles(files).length === 0) return false;
+        event.preventDefault();
+        addPicturesRef.current(Array.from(files));
+        return true;
+      },
     },
     onUpdate: () => changed(),
+    onSelectionUpdate: ({ editor: current }) => {
+      const selected = current.state.selection;
+      const node =
+        "node" in selected
+          ? (selected.node as { type: { name: string }; attrs: { alt?: unknown } })
+          : null;
+      setPictureAlt(
+        node?.type.name === "image" && typeof node.attrs.alt === "string" ? node.attrs.alt : null,
+      );
+    },
   });
 
   // Text that the editor does not know (a block type from an import or an agent) must never be
@@ -191,6 +234,10 @@ function EditorBody({ post }: { post: PostDetail }) {
   }, [flush]);
 
   async function publish() {
+    if (adding > 0) {
+      setProblem("A picture is still being added. Wait a moment, then try again.");
+      return;
+    }
     setPublishing(true);
     setProblem(null);
     await flush();
@@ -212,6 +259,10 @@ function EditorBody({ post }: { post: PostDetail }) {
 
   // Saves the text first, then runs `work`. A post that could not be saved is never published.
   async function afterSaving(work: () => Promise<void>) {
+    if (adding > 0) {
+      setProblem("A picture is still being added. Wait a moment, then try again.");
+      return;
+    }
     setPublishing(true);
     setProblem(null);
     await flush();
@@ -254,6 +305,45 @@ function EditorBody({ post }: { post: PostDetail }) {
     setWhen(scheduledAt ? toInputValue(scheduledAt) : defaultScheduleValue());
     setProblem(null);
     setScheduling(true);
+  }
+
+  // Uploads the pictures one after another and puts each in the text. A refused file says why, and
+  // the others go on. The text is saved by the usual autosave.
+  async function addPictures(files: File[], at?: number) {
+    if (!editor || unsupported) return;
+    const pictures = pictureFiles(files);
+    if (pictures.length < files.length) setProblem(NOT_A_PICTURE);
+    else setProblem(null);
+    let position = at ?? editor.state.selection.to;
+    setAdding((count) => count + pictures.length);
+    for (const file of pictures) {
+      try {
+        const saved = await pictureApi.upload(file);
+        const place = Math.min(position, editor.state.doc.content.size);
+        editor.chain().insertContentAt(place, pictureNode(saved)).run();
+        selectPicture(saved.url);
+        position = place + 1;
+      } catch (error) {
+        setProblem(problemText(error));
+      }
+      setAdding((count) => count - 1);
+    }
+  }
+  addPicturesRef.current = (files, at) => void addPictures(files, at);
+
+  // Selects the picture with this address, so its description box shows at once.
+  function selectPicture(url: string) {
+    if (!editor) return;
+    let found: number | null = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (found === null && node.type.name === "image" && node.attrs.src === url) found = pos;
+    });
+    if (found !== null) editor.commands.setNodeSelection(found);
+  }
+
+  function describePicture(alt: string) {
+    setPictureAlt(alt);
+    editor?.commands.updateAttributes("image", { alt });
   }
 
   const view = publishView(status);
@@ -461,7 +551,51 @@ function EditorBody({ post }: { post: PostDetail }) {
             <Icon size={16} aria-hidden />
           </button>
         ))}
+        <button
+          type="button"
+          aria-label="Picture"
+          title="Add a picture"
+          onClick={() => fileInput.current?.click()}
+          className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
+        >
+          <ImagePlus size={16} aria-hidden />
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept={PICTURE_ACCEPT}
+          multiple
+          hidden
+          aria-label="Choose pictures"
+          onChange={(event) => {
+            const chosen = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            if (chosen.length > 0) void addPictures(chosen);
+          }}
+        />
+        {adding > 0 ? (
+          <span role="status" className="ml-2 flex items-center gap-1 text-xs text-muted">
+            <Loader size={12} aria-hidden />
+            {uploadingLabel(adding)}
+          </span>
+        ) : null}
       </div>
+
+      {pictureAlt !== null && !unsupported ? (
+        <div className="mt-2 flex flex-col gap-1">
+          <label htmlFor="picture-alt" className="text-xs font-medium text-ink">
+            Describe this picture for people who cannot see it
+          </label>
+          <input
+            id="picture-alt"
+            value={pictureAlt}
+            maxLength={500}
+            onChange={(event) => describePicture(event.target.value)}
+            className="h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+          />
+          <p className="text-xs text-muted">Leave this empty if the picture is only decoration.</p>
+        </div>
+      ) : null}
 
       {unsupported ? null : (
         <div className="mt-6">

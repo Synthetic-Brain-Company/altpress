@@ -474,3 +474,22 @@ Entry format:
 **Note:** The cache wrapper is tested with a fake page builder, the real Workers cache and a fake version. The version bumps are tested against real D1. Ten code breaks were each caught. The real dev server showed miss, then hit, admin and 404 not cached, a junk query served from the same copy, and a takedown visible after the 5-second memory ended. It was not run on Cloudflare's network, where the cache is shared per data centre (a reader in another data centre builds its own copy).
 **Source:** Phase 2, PR 24 (edge cache).
 
+## D-043: Pictures in posts
+
+**Status:** Proposed
+**Decision:**
+- **Originals only.** An upload is stored as it is in R2 under `media/{id}`. There is no resizing yet (no Images binding). The reader gets the original, with `width` and `height` in the page so the layout does not jump. Resizing can come later without changing any stored address.
+- **A `media` table** (migration 0010, additive): ID with prefix `med_`, file name, type, size, width, height, who made it (person or key), time. The record and its activity entry are saved in one batch. If that batch fails, the file is removed from R2 again.
+- **The type is read from the bytes.** `packages/core/src/image-info.ts` reads the size of a JPEG, PNG, GIF or WebP and refuses everything else. SVG is refused, because it can hold scripts. AVIF is not accepted yet. Sides over 20,000 pixels or over 100 million pixels are refused.
+- **A post may only point to our own pictures.** The image node in the Tiptap JSON holds `src`, `alt`, `width` and `height`. The web, email and Markdown renderers draw a picture only when `src` is `/media/med_` plus 24 letters or digits. Any other address is dropped. So pasted or imported pictures from other sites cannot load from the reader's browser (no outside tracker pixels). Import will have to copy pictures in (later).
+- **No new package.** The editor's picture node is our own small Tiptap node (`Node` from `@tiptap/react`), not `@tiptap/extension-image`.
+- **Upload route.** `POST /api/v1/media`, staff or a key with `media:write`. The route needs a `Content-Length` and refuses a declared size over the limit before it reads the body, because the file is held in memory. Limit: 10 MB, setting `media.maxbytes`, ceiling 50 MB.
+- **Serving.** `GET /media/{id}` is public, immutable for a year, with `nosniff` and a `sandbox` content-security-policy. A stored file that is not one of our four picture types is sent as `application/octet-stream`.
+- **Public by address.** A picture can be fetched by anyone who has its address, even if only a draft uses it. IDs are random, 24 characters.
+- **Reserved addresses.** `media`, `authorize` and `oauth` can no longer be a post address (`authorize` and `oauth` were a gap from the OAuth PR).
+- **Editor.** A Picture button, drag and drop, and paste. A selected picture shows a box to describe it (alt text, 500 characters). Publish and Schedule wait while a picture is still being added.
+- **Test file changes to flag:** the lists of tables in `apps/worker/test/auth.test.ts`, `core.test.ts`, `db.test.ts` and `migrate.ts` each got `"media"` (they drop our tables before each test), and `db.test.ts` also lists `media` in the expected tables. No test was weakened.
+- **Not built:** resizing and modern formats, a media library screen, delete, import copying pictures in, a list route, alt-text help from an agent, captions.
+**Why:** Writers need pictures, and a post must not be able to pull anything from another site into a reader's browser.
+**Note:** Tested in workerd with a real R2 simulation, and 9 code breaks were each caught. The real dev server accepted a real PNG, served it back byte for byte, answered 304 with its etag, and refused SVG and a request with no key. Not run on real R2.
+**Source:** Phase 2, PR 25 (images).

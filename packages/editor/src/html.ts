@@ -1,4 +1,4 @@
-import { type Mark, type Node, readDoc, safeUrl } from "./doc";
+import { altText, type Mark, mediaSrc, type Node, pixels, readDoc, safeUrl } from "./doc";
 
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
@@ -82,6 +82,15 @@ function renderNode(node: Node): string {
       return "<br>";
     case "horizontalRule":
       return "<hr>";
+    case "image": {
+      const src = mediaSrc(node.attrs.src);
+      // A picture with an address that is not one of our uploads is left out.
+      if (!src) return "";
+      const width = pixels(node.attrs.width);
+      const height = pixels(node.attrs.height);
+      const size = width && height ? ` width="${width}" height="${height}"` : "";
+      return `<figure><img src="${src}" alt="${escapeHtml(altText(node.attrs.alt))}"${size} loading="lazy" decoding="async"></figure>`;
+    }
     default:
       // A block we do not know shows its words and nothing else. It never becomes a tag.
       return children(node);

@@ -31,6 +31,18 @@ export {
   saveResendKey,
 } from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
+export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
+export {
+  CEILING_MAX_BYTES,
+  cleanFilename,
+  DEFAULT_MAX_BYTES,
+  type MediaRecord,
+  type MediaStore,
+  maxUploadBytes,
+  mediaKey,
+  mediaPath,
+  uploadMedia,
+} from "./media";
 export {
   type Action,
   type Actor,

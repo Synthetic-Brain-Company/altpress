@@ -4,6 +4,12 @@ import { activityApi, DEFAULT_FILTERS, whenLabel, whoView, describe as words } f
 const NOW = new Date("2026-12-17T10:00:00Z");
 
 describe("describe", () => {
+  it("names a picture upload", () => {
+    expect(words({ action: "media.uploaded", targetId: "med_x", details: {} })).toBe(
+      "Added a picture",
+    );
+  });
+
   it("says what happened in plain words", () => {
     expect(words({ action: "post.draft_created", targetId: "pst_x", details: {} })).toBe(
       "Made a draft",

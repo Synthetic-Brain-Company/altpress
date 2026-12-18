@@ -7,6 +7,7 @@ import { authorizeRoute } from "./authorize";
 import { emailFor } from "./email";
 import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
+import { mediaFileRoute, mediaRoutes } from "./media-routes";
 import { postsRoutes } from "./posts-routes";
 import { gateFetch } from "./resend-gate";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
@@ -27,6 +28,8 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
   app.route("/api/v1/posts", postsRoutes());
+  app.route("/api/v1/media", mediaRoutes());
+  app.route("/", mediaFileRoute());
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());
