@@ -76,3 +76,24 @@ export function safeUrl(value: unknown): string | null {
   if (url.startsWith("#") && url.length > 1) return url;
   return null;
 }
+
+/**
+ * The only address a picture may have: one of our own uploads, `/media/med_` and 24 letters or
+ * digits. No outside address is allowed. A picture on another site would tell that site who reads
+ * the post, and a made-up address could point anywhere. Anything else gives null, and the picture
+ * is dropped.
+ */
+export function mediaSrc(value: unknown): string | null {
+  return typeof value === "string" && /^\/media\/med_[0-9A-Za-z]{24}$/.test(value) ? value : null;
+}
+
+/** A picture's size in pixels, or null when it is not a believable whole number. */
+export function pixels(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 20_000 ? n : null;
+}
+
+/** The words that describe a picture to someone who cannot see it. Short and on one line. */
+export function altText(value: unknown): string {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 500) : "";
+}

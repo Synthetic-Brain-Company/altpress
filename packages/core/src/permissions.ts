@@ -22,6 +22,7 @@ export type Actor =
 /** One name for each row of the role table in docs/ARCHITECTURE.md. */
 export type Action =
   | "drafts.write"
+  | "media.upload"
   | "posts.read"
   | "posts.edit_any"
   | "posts.publish"
@@ -47,6 +48,7 @@ export interface DecideContext {
 
 const EDITOR_ACTIONS: readonly Action[] = [
   "drafts.write",
+  "media.upload",
   "posts.read",
   "posts.edit_any",
   "posts.publish",
@@ -59,6 +61,7 @@ const EDITOR_ACTIONS: readonly Action[] = [
 /** Which scope lets a key start which action, and what happens next. */
 const KEY_RULES: Partial<Record<Action, { scope: Scope; decision: Decision }>> = {
   "drafts.write": { scope: "drafts:write", decision: "allow" },
+  "media.upload": { scope: "media:write", decision: "allow" },
   "posts.read": { scope: "posts:read", decision: "allow" },
   // A key may read only its own requests. The list filters for that.
   "approvals.read": { scope: "approvals:read", decision: "allow" },
@@ -84,6 +87,8 @@ export function decide(actor: Actor, action: Action, context: DecideContext = {}
     case "author":
       // An author may open the list. The list itself shows only their own posts.
       if (action === "posts.read") return "allow";
+      // An author adds pictures to their own drafts, so they may upload.
+      if (action === "media.upload") return "allow";
       if (action === "drafts.write") {
         return context.resource === "new" || context.resource === "own" ? "allow" : "deny";
       }

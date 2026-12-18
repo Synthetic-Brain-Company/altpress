@@ -1,4 +1,4 @@
-import { type Node, readDoc, safeUrl } from "./doc";
+import { altText, mediaSrc, type Node, readDoc, safeUrl } from "./doc";
 
 /** Characters that would turn plain words into Markdown. A backslash in front keeps them as words. */
 export function escapeMarkdown(text: string): string {
@@ -93,6 +93,10 @@ function block(node: Node): string {
     }
     case "horizontalRule":
       return "---";
+    case "image": {
+      const src = mediaSrc(node.attrs.src);
+      return src ? `![${escapeMarkdown(altText(node.attrs.alt))}](${src})` : "";
+    }
     case "text":
     case "hardBreak":
       return inline(node);

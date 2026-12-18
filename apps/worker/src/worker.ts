@@ -13,13 +13,14 @@ const app = createApp();
 /** Reader pages (Astro) come from the edge cache when they can. The dashboard page is never cached. */
 const cachedPages = withEdgeCache((request, env, ctx) => handle(request, env, ctx));
 
-/** Everything the OAuth provider does not answer itself: /api, /auth, /authorize and /mcp go to Hono, the rest to Astro. */
+/** Everything the OAuth provider does not answer itself: /api, /auth, /authorize, /media and /mcp go to Hono, the rest to Astro. */
 const routes = (request: Request, env: Env, ctx: ExecutionContext) => {
   const { pathname } = new URL(request.url);
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/auth/") ||
     pathname === "/authorize" ||
+    pathname.startsWith("/media/") ||
     pathname === "/mcp"
   ) {
     return app.fetch(request, env, ctx);

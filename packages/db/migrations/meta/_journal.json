@@ -71,6 +71,13 @@
       "when": 1797574302337,
       "tag": "0009_parched_the_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797585530605,
+      "tag": "0010_cooing_titania",
+      "breakpoints": true
     }
   ]
 }

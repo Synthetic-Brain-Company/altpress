@@ -143,6 +143,33 @@ export const settings = sqliteTable("settings", {
   updatedAt: updatedAt(),
 });
 
+/**
+ * A picture that was uploaded. The file itself is in R2 under `media/{id}`. The row says what the
+ * file is and who added it. `contentType` comes from the file's own bytes, never from the upload's
+ * headers. Posts point at a picture by its ID (`/media/{id}`), so a picture can be found again.
+ */
+export const media = sqliteTable(
+  "media",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("med")),
+    /** The name the file had, for the writer's eyes only. Never used as a path. */
+    filename: text("filename").notNull(),
+    contentType: text("content_type").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    createdByType: text("created_by_type", { enum: ["user", "agent_key"] }).notNull(),
+    createdById: text("created_by_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("media_created_by_type_check", sql`${table.createdByType} in ('user', 'agent_key')`),
+    index("media_created_idx").on(table.createdAt, table.id),
+  ],
+);
+
 export const ACTOR_TYPES = ["user", "agent_key", "system"] as const;
 export type ActorType = (typeof ACTOR_TYPES)[number];
 

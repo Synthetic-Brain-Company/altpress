@@ -29,12 +29,15 @@ export function ownerGuard(
  * writes. Readers get 403. An agent key (`Authorization: Bearer ap_…`) may use it too. A key has no
  * role: packages/core checks its scopes on every call and has the last word.
  */
-export function staffGuard(): MiddlewareHandler<OwnerEnvironment> {
+export function staffGuard(
+  options: { upload?: boolean } = {},
+): MiddlewareHandler<OwnerEnvironment> {
   return sessionGuard(
     ["owner", "editor", "author"],
     "Sign in to use posts.",
     "Only the people who write on this site can use posts.",
     ALL_METHODS,
+    options.upload === true,
   );
 }
 
@@ -70,6 +73,7 @@ function sessionGuard(
   signInMessage: string,
   deniedMessage: string,
   keyMethods: readonly string[] = [],
+  upload = false,
 ): MiddlewareHandler<OwnerEnvironment> {
   return async (c, next) => {
     let actor: Actor | null = null;
@@ -99,8 +103,16 @@ function sessionGuard(
       return c.json(refusal("not_allowed", deniedMessage), 403);
     }
     const hasBody = ["POST", "PUT", "PATCH"].includes(c.req.method);
-    if (hasBody && !c.req.header("content-type")?.startsWith("application/json")) {
-      return c.json(refusal("invalid_input", "Send the body as JSON."), 400);
+    // A route that takes a file wants a form (multipart). Every other route wants JSON.
+    const wanted = upload ? "multipart/form-data" : "application/json";
+    if (hasBody && !c.req.header("content-type")?.startsWith(wanted)) {
+      return c.json(
+        refusal(
+          "invalid_input",
+          upload ? "Send the file as a form (multipart/form-data)." : "Send the body as JSON.",
+        ),
+        400,
+      );
     }
     c.set("actor", actor);
     await next();

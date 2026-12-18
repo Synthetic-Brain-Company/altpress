@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 26: Phase 2, PR 25: Pictures in posts (branch `feat/images`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Images": upload, editor and reader site, originals only (no resizing), no media library screen.
+**Done:** Migration 0010 (`media` table, additive). `packages/core`: `image-info.ts` (reads size and type from bytes), `media.ts` (`uploadMedia`, limit setting), permission `media.upload`, more reserved post addresses. `packages/editor`: image node in the web and Markdown renderers (our own pictures only). Worker: `POST /api/v1/media` and `GET /media/{id}`. Dashboard: Picture node, button, drag and drop, paste, alt text box. No new package. D-043. `docs/API.md` updated.
+**Decisions:** D-043 (Proposed).
+**Checked:** typecheck (20), lint, `pnpm test` (210), `test:workers` (277), `test:access` (19), `test:approval` (59), `db:check`, licence check, `cf build`. Real dev server: a real PNG uploaded with an agent key, served back identical, 304 on its etag, SVG refused, no key refused. I broke the code 9 ways (no route size limit, no Content-Length need, no id check, stored type served, no R2 cleanup, no type check, no core size limit, wrong key scope, outside `src` allowed). Three passed at first because their test bodies failed for another reason. I made those tests send real pictures, and all 9 now fail a test.
+**Not done:** Resizing (Images binding), a media library screen, delete, import copying pictures in, a run on real R2, a browser test of the editor's picture UI. **Test file changes:** table lists in four worker test files got `"media"` (see D-043).
+**Status:** Complete
+
+---
+
 ## Session 25: Phase 2, PR 24: Edge cache (branch `feat/edge-cache`)
 
 **Date:** 2026-12-18
