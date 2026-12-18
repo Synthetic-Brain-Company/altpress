@@ -114,10 +114,25 @@ function slugFrom(title: string): string {
   return slug || "post";
 }
 
+// Addresses that the Worker or the site already uses. A post never gets one of these as its slug.
+const RESERVED_SLUGS = new Set([
+  "admin",
+  "api",
+  "auth",
+  "mcp",
+  "webhooks",
+  "rss",
+  "sitemap",
+  "robots",
+  "favicon",
+  "llms",
+]);
+
 async function freeSlug(db: Db, title: string): Promise<string> {
   const base = slugFrom(title);
   for (let attempt = 1; attempt <= 5; attempt++) {
     const candidate = attempt === 1 ? base : `${base}-${attempt}`;
+    if (RESERVED_SLUGS.has(candidate)) continue;
     const taken = await db
       .select({ id: posts.id })
       .from(posts)

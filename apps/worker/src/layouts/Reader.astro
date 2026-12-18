@@ -1,0 +1,102 @@
+---
+import { accentFor } from "../reader";
+
+interface Props {
+  title: string;
+  siteName: string;
+  tagline?: string;
+  description?: string;
+  /** The post's address on this site, like /my-post. Used for the canonical link. */
+  path?: string;
+  origin?: string;
+  accent: "indigo" | "teal" | "red" | "brown" | "ink";
+  headings: "serif" | "sans";
+  markdownPath?: string;
+}
+
+const { title, siteName, tagline, description, path, origin, accent, headings, markdownPath } =
+  Astro.props;
+const colours = accentFor({ accent });
+const canonical = origin && path ? `${origin}${path}` : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <style is:inline set:html={`:root{--accent:${colours.light};--accentDark:${colours.dark}}`}></style>
+    <style is:inline>
+      :root {
+        color-scheme: light dark;
+        --bg: #fcfbf9;
+        --text: #201e1a;
+        --muted: #635c54;
+        --line: #dbd5ce;
+        --link: var(--accent);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f0e0d;
+          --text: #f0ece6;
+          --muted: #b0a99f;
+          --line: #35322e;
+          --link: var(--accentDark);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 1.0625rem/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      a { color: var(--link); }
+      .wrap { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem; }
+      header.site { padding: 2rem 0 1rem; border-bottom: 1px solid var(--line); }
+      header.site a.name { color: var(--text); font-weight: 600; text-decoration: none; font-size: 1.125rem; }
+      header.site p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+      main { padding: 2rem 0 4rem; }
+      h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
+      main.serif h1, main.serif h2, main.serif h3 { font-family: Georgia, "Times New Roman", serif; }
+      h1 { font-size: 2.25rem; margin: 0 0 0.5rem; }
+      .subtitle { color: var(--muted); font-size: 1.25rem; margin: 0 0 0.75rem; }
+      .meta { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
+      .body > * + * { margin-top: 1rem; }
+      .body p { margin: 0; }
+      .body ul, .body ol { margin-bottom: 0; padding-left: 1.5rem; }
+      .body li + li { margin-top: 0.25rem; }
+      .body h2 { font-size: 1.5rem; margin-top: 2rem; }
+      .body h3 { font-size: 1.25rem; margin-top: 1.5rem; }
+      .body blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+      .body pre { overflow-x: auto; padding: 1rem; background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 6px; font-size: 0.9375rem; }
+      .body code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
+      .body hr { border: 0; border-top: 1px solid var(--line); }
+      ul.posts { list-style: none; margin: 0; padding: 0; }
+      ul.posts li { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+      ul.posts h2 { margin: 0; font-size: 1.375rem; }
+      ul.posts h2 a { color: var(--text); text-decoration: none; }
+      ul.posts h2 a:hover { text-decoration: underline; }
+      ul.posts p { margin: 0.25rem 0 0; color: var(--muted); }
+      .more { margin-top: 2rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site">
+        <a class="name" href="/">{siteName}</a>
+        {tagline && <p>{tagline}</p>}
+      </header>
+      <main class={headings === "serif" ? "serif" : "sans"}>
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

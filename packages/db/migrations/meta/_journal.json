@@ -57,6 +57,13 @@
       "when": 1797567753614,
       "tag": "0007_sour_black_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797572228144,
+      "tag": "0008_vengeful_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }

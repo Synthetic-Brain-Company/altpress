@@ -171,6 +171,17 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 | `GET /confirm/{token}` | Double opt-in confirm. Only now does the person become a Resend contact |
 | `POST /reader/consent` | Give or withdraw level-2 tracking consent |
 
+### Reader site pages (no key, not part of `/api/v1`)
+
+| Path | Gives |
+|---|---|
+| `/` | The live posts, newest first, 20 a page (`?cursor=`). Plain HTML |
+| `/{slug}` | One live post or page as HTML. A draft, a scheduled post, a taken-down post, a deleted post and a slug that never existed all answer the same `404` page |
+| `/{slug}.md` | The same post as Markdown (`text/markdown`). `404` in the same cases |
+| `/llms.txt` | The site name, its tagline and the 100 newest live posts as links to their `.md` pages |
+
+These pages send no JavaScript and a strict Content Security Policy (no scripts, no frames), and `Cache-Control: no-store` until the edge cache is built. Links in a post may only be `http`, `https`, `mailto`, a path or a place on the page. Addresses that the Worker uses (`admin`, `api`, `auth`, `mcp`, `webhooks`, `rss`, `sitemap`, `robots`, `favicon`, `llms`) are never given to a post as its slug.
+
 ### Webhooks in
 
 `POST /webhooks/resend` and `POST /webhooks/payments/{provider}`. The signature is checked before anything is read. The body goes on the `webhooks-in` queue and the answer is `200` at once. Not part of `/api/v1` and not for callers.

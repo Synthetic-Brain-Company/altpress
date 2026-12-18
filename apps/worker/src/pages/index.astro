@@ -1,15 +1,52 @@
 ---
-export const prerender = true;
+import { env } from "cloudflare:workers";
+import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
+import { createDb } from "@altpress/db";
+import Reader from "../layouts/Reader.astro";
+import { dateText, READER_HEADERS, siteOrigin } from "../reader";
+import { siteInfo } from "../site";
+
+for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
+
+const db = createDb(env.DB);
+const site = await siteInfo(env);
+const design = await readSiteDesignForServer(db);
+const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
+
+let page: Awaited<ReturnType<typeof listPublishedPosts>> = { items: [], nextCursor: null };
+try {
+  page = await listPublishedPosts(db, { cursor });
+} catch (error) {
+  // A page link that was changed by hand shows the first page, not an error.
+  if (error instanceof CoreError && error.code === "invalid_input") {
+    return Astro.redirect("/", 302);
+  }
+  // A site that is not set up yet has no posts table. It shows the empty page.
+}
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AltPress</title>
-  </head>
-  <body>
-    <h1>This site runs on AltPress.</h1>
-    <p>The reader site and the dashboard are on the way.</p>
-  </body>
-</html>
+<Reader
+  title={site.siteName}
+  siteName={site.siteName}
+  tagline={design.tagline}
+  description={design.tagline || undefined}
+  path="/"
+  origin={siteOrigin(env.SITE_URL)}
+  accent={design.accent}
+  headings={design.headings}
+>
+  {page.items.length === 0 ? (
+    <p>No posts yet. Check back soon.</p>
+  ) : (
+    <ul class="posts">
+      {page.items.map((post) => (
+        <li>
+          <h2><a href={`/${post.slug}`}>{post.title}</a></h2>
+          {post.subtitle && <p>{post.subtitle}</p>}
+          <p><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
+        </li>
+      ))}
+    </ul>
+  )}
+  {page.nextCursor && <p class="more"><a href={`/?cursor=${encodeURIComponent(page.nextCursor)}`}>Older posts</a></p>}
+</Reader>

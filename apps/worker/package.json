@@ -18,6 +18,7 @@
     "@altpress/crypto": "workspace:*",
     "@altpress/dashboard": "workspace:*",
     "@altpress/db": "workspace:*",
+    "@altpress/editor": "workspace:*",
     "@altpress/email": "workspace:*",
     "@altpress/ids": "workspace:*",
     "@astrojs/cloudflare": "15.0.0",
