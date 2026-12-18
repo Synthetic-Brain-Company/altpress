@@ -457,3 +457,20 @@ Entry format:
 **Why:** Claude and ChatGPT can only connect to a remote MCP server through OAuth. The owner must stay the only one who can say yes.
 **Note:** Tested in workerd through the real provider: discovery, registration, the consent page (signed out, editor, owner), allow, cancel, no power ticked, a page from another browser, escaped names, token use, scope limits, revoke, and agent keys still working. Six code breaks were each caught. A real client (Claude) was not connected, and the flow was not run on a deployed site. Locally the issuer follows the address you open, while the resource address follows `SITE_URL` (default `http://localhost:8787`), so a real client will only work once `SITE_URL` is the site's real address.
 **Source:** Phase 5, PR 23 (OAuth for MCP).
+
+## D-042: Edge cache for reader pages
+
+**Status:** Proposed
+**Decision:**
+- **As in ARCHITECTURE.md.** A reader page is stored in the Workers cache under its address plus the site's content version. When the version goes up, the old copies are never asked for again and expire on their own. A hit makes no database call, except one small read of the version per Worker every 5 seconds.
+- **The content version is one row in `settings`** (`content_version`, a number). No migration. The name has an underscore, so `setSetting` refuses it: nobody can set it from the dashboard or the API.
+- **It goes up** when a post goes live (by a person, by an approved request, or by the clock), when a live post is taken down, edited or deleted, and on every settings save (site name, design, email settings). Work on drafts does not change it. For a settings save, the bump is in the same batch as the save. For the post changes that are one statement plus the activity entry, it is a second step right after the change.
+- **If the bump fails** the change still stands (the writer is not shown an error), the failure is logged without details, and a cached copy lives at most 5 minutes (`s-maxage=300`). This is the worst case. Normally a change shows in about 5 seconds.
+- **What is cached:** only `GET` answers with status 200 and no `Set-Cookie`, for reader pages. Not cached: `/admin`, `/_astro`, `/api`, `/auth`, `/oauth`, `/.well-known`, other methods, range requests. The only query the cache key keeps is `cursor` on the home page, so `?junk=1` cannot fill the cache. If the cache or the version read fails, the page is built as if there were no cache.
+- **Headers:** a stored page says `public, max-age=0, s-maxage=300`, so browsers keep nothing and the edge keeps it 5 minutes. An `x-altpress-cache: hit|miss` header shows what happened. The pages' own `no-store` (in `READER_HEADERS`) still applies to everything that is not a plain 200.
+- **Test change to flag:** `core.test.ts` "changes the same row on a second save" counted every row in `settings`. It now counts only the `site.name` row, because the content version has its own row. It still proves one row per setting.
+- **Not built:** purging by tag when a custom domain is added, cache for the dashboard, a cache for `/api` reads, Cloudflare's CDN rules (we use the Workers cache only).
+**Why:** A reader far from the database should get a page in milliseconds, and a taken-down post must not stay for long.
+**Note:** The cache wrapper is tested with a fake page builder, the real Workers cache and a fake version. The version bumps are tested against real D1. Ten code breaks were each caught. The real dev server showed miss, then hit, admin and 404 not cached, a junk query served from the same copy, and a takedown visible after the 5-second memory ended. It was not run on Cloudflare's network, where the cache is shared per data centre (a reader in another data centre builds its own copy).
+**Source:** Phase 2, PR 24 (edge cache).
+

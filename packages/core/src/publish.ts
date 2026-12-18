@@ -1,5 +1,6 @@
 import { and, type Db, eq, lte, posts, sql } from "@altpress/db";
 import { activityInsert } from "./activity";
+import { bumpContentVersion } from "./content-version";
 import { CoreError } from "./errors";
 import type { Actor } from "./permissions";
 
@@ -41,6 +42,7 @@ export async function applyPublish(
     targetId: postId,
     details,
   });
+  await bumpContentVersion(db);
   return true;
 }
 

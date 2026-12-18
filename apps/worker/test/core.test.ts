@@ -7,7 +7,7 @@ import {
   recordActivity,
   setSetting,
 } from "@altpress/core";
-import { activityEntries, createDb, settings } from "@altpress/db";
+import { activityEntries, createDb, eq, settings } from "@altpress/db";
 import { beforeEach, describe, expect, it } from "vitest";
 
 // The migration SQL, read as text. Statements are split the way drizzle-kit writes them.
@@ -165,7 +165,8 @@ describe("settings", () => {
   it("changes the same row on a second save", async () => {
     await setSetting(db(), owner, "site.name", "One");
     await setSetting(db(), owner, "site.name", "Two");
-    expect(await db().select().from(settings)).toHaveLength(1);
+    // Only the `site.name` row: every save also raises the content version, which has its own row.
+    expect(await db().select().from(settings).where(eq(settings.key, "site.name"))).toHaveLength(1);
     expect(await getSetting(db(), owner, "site.name")).toBe("Two");
   });
 

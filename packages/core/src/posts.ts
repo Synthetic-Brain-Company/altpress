@@ -12,6 +12,7 @@ import {
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
+import { bumpContentVersion, contentVersionBump } from "./content-version";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
@@ -435,6 +436,7 @@ export async function unpublishPost(db: Db, actor: Actor, id: string): Promise<P
     targetType: "post",
     targetId: id,
   });
+  await bumpContentVersion(db);
   return toSummary(await visiblePost(db, actor, id));
 }
 
@@ -498,6 +500,8 @@ export async function updatePost(
       targetId: id,
       details: { fields, cancelledRequests: cancelled },
     }),
+    // Only a live post is on the reader site. A draft changes nothing there.
+    ...(row.status === "published" ? [contentVersionBump(db)] : []),
   ]);
   return toSummary(await visiblePost(db, actor, id));
 }
@@ -524,5 +528,6 @@ export async function deletePost(db: Db, actor: Actor, id: string): Promise<void
       targetId: id,
       details: { status: row.status, cancelledRequests: cancelled },
     }),
+    ...(row.status === "published" ? [contentVersionBump(db)] : []),
   ]);
 }
