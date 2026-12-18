@@ -26,6 +26,14 @@ export const TOOL_NAMES = [
   "list_approvals",
 ] as const;
 
+/** The scopes the tools above use. A connected app (OAuth) can be given these and no others. */
+export const MCP_SCOPES = [
+  "posts:read",
+  "drafts:write",
+  "publish:request",
+  "approvals:read",
+] as const;
+
 const postFields = {
   id: z.string(),
   title: z.string(),

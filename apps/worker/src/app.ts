@@ -3,6 +3,7 @@ import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { activityRoutes } from "./activity-routes";
 import { approvalsRoutes } from "./approvals-routes";
+import { authorizeRoute } from "./authorize";
 import { emailFor } from "./email";
 import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
@@ -29,6 +30,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());
+  app.on(["GET", "POST"], "/authorize", authorizeRoute());
 
   app.all("/api/*", (c) =>
     c.json(error("not_found", "There is no API route at this path. Check the address."), 404),

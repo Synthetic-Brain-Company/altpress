@@ -126,6 +126,8 @@ describe("runSetup", () => {
     const config = await readFile(join(appDir, "apps", "worker", "cloudflare.config.ts"), "utf8");
     expect(config).toContain(DB_ID);
     expect(config).toContain(KV_ID);
+    // The OAuth library for connected apps looks for a binding named OAUTH_KV.
+    expect(config).toContain(`OAUTH_KV: bindings.kv({ id: "${KV_ID}" })`);
     expect(config).toContain('"https://example.test"');
     expect(config).toContain('"altpress-small-print"');
   });

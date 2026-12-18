@@ -200,6 +200,28 @@ export async function authenticateAgentKey(
     .select()
     .from(agentKeys)
     .where(eq(agentKeys.keyHash, await hashSecret(secret)));
+  return actorForRow(db, row, now);
+}
+
+/**
+ * The actor for a key we already know by its ID. A connected app (OAuth) holds the ID of the key
+ * that was made for it when the owner approved. Revoking that key in the dashboard ends the
+ * connection at once. Returns null for a key that is unknown, revoked or past its end date.
+ */
+export async function authenticateKeyId(
+  db: Db,
+  keyId: string,
+  now: Date = new Date(),
+): Promise<Actor | null> {
+  const [row] = await db.select().from(agentKeys).where(eq(agentKeys.id, keyId));
+  return actorForRow(db, row, now);
+}
+
+async function actorForRow(
+  db: Db,
+  row: typeof agentKeys.$inferSelect | undefined,
+  now: Date,
+): Promise<Actor | null> {
   if (!row || row.revokedAt !== null) return null;
   if (row.expiresAt !== null && row.expiresAt.getTime() <= now.getTime()) return null;
 
