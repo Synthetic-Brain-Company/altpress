@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 22: Phase 2, PR 21: Sitemap, RSS, meta tags and scheduled posts (branch `feat/seo-and-scheduling`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Sitemap, RSS and meta tags" and "Schedule posts" for this PR, and the MCP server for the next one. For scheduling Mridu chose a Workflow plus the cron, and a date and time box next to Publish.
+**Done:** `/sitemap.xml`, `/rss.xml`, `/robots.txt` and richer meta tags on the reader site. `scheduledAt` on the publish route, `POST /posts/{id}/unschedule`, `publishDue`, `PublishWorkflow`, the 5-minute cron, and the Schedule box in the editor. Migration 0009 (one nullable column on `approval_requests`, additive). Tests: 6 reader (existing file), 8 worker routes (new), 16 approval (new). No new package. D-039. `docs/API.md` updated.
+**Decisions:** D-039 (Proposed).
+**Checked:** typecheck, lint, `pnpm test` (187), `test:workers` (209), `test:access` (16), `test:approval` (59), `db:check` (10 migration files), licence check, `cf build` (the build holds the Workflow and the cron). Real dev server: the three new addresses, valid XML, a post full of script and `]]>` text, drafts and scheduled posts left out, meta tags on the home page, a post and the not-found page. The editor was checked in Chromium with the API faked (light and dark: pick a time, past time blocked, scheduled, back to draft). I broke the code 10 ways (no status check in the clock job, no time check, no limit of a year, approval ignoring the time, request not keeping the time, scheduling skipped, workflow not started, XML not escaped, CDATA not split, year limit in the box). Two broke nothing at first (a status check that was redundant, and the CDATA split, which HTML escaping hides). I added a test for each.
+**Not done:** A real Cloudflare Workflow run (only its steps were tested). The time on the Approvals screen in the reader's own zone. The Publish drawer. A test for the Astro pages and the editor page themselves.
+**Status:** Complete
+
+---
+
 ## Session 21: Phase 2, PR 20: Home screen (branch `feat/dashboard-home`)
 
 **Date:** 2026-12-18

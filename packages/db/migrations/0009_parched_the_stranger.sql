@@ -1,0 +1,1 @@
+ALTER TABLE `approval_requests` ADD `scheduled_for` integer;

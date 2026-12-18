@@ -12,6 +12,8 @@ export interface Approval {
   /** Plain text from the requester. Never put it in the page as HTML. */
   preview: string;
   requestedBy: { type: "user" | "agent_key"; id: string; name: string | null };
+  /** For a request to publish: the time the post goes live once approved. Null means at once. */
+  scheduledFor: string | null;
   decidedAt: string | null;
   createdAt: string;
   expiresAt: string;

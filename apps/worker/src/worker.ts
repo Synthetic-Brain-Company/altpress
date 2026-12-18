@@ -1,6 +1,9 @@
+import { publishDue } from "@altpress/core";
+import { createDb } from "@altpress/db";
 import { handle } from "@astrojs/cloudflare/handler";
 import { createApp } from "./app";
 
+export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
 
 const app = createApp();
@@ -16,5 +19,10 @@ export default {
       return app.fetch(request, env, ctx);
     }
     return handle(request, env, ctx);
+  },
+
+  /** The 5-minute clock: publishes any scheduled post whose time has passed and whose Workflow missed it. */
+  async scheduled(_controller, env) {
+    await publishDue(createDb(env.DB));
   },
 } satisfies ExportedHandler<Env>;

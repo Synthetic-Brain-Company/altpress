@@ -23,6 +23,14 @@ export interface PublicPost extends PublicPostSummary {
 // look the same as a post that never existed.
 const LIVE = and(eq(posts.status, "published"), isNull(posts.deletedAt));
 
+function parseContent(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { type: "doc", content: [] };
+  }
+}
+
 function toSummary(row: typeof posts.$inferSelect): PublicPostSummary {
   return {
     id: row.id,
@@ -90,11 +98,16 @@ export async function getPublishedPost(db: Db, slug: string): Promise<PublicPost
     .where(and(LIVE, eq(posts.slug, slug)))
     .limit(1);
   if (!row) return null;
-  let content: unknown;
-  try {
-    content = JSON.parse(row.content);
-  } catch {
-    content = { type: "doc", content: [] };
-  }
-  return { ...toSummary(row), content };
+  return { ...toSummary(row), content: parseContent(row.content) };
+}
+
+/** The newest live posts with their text, for the RSS feed. At most 50, so the feed stays small. */
+export async function listPublishedWithContent(db: Db, limit = 20): Promise<PublicPost[]> {
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(and(LIVE, eq(posts.kind, "post")))
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(Math.min(Math.max(Math.trunc(limit), 1), 50));
+  return rows.map((row) => ({ ...toSummary(row), content: parseContent(row.content) }));
 }

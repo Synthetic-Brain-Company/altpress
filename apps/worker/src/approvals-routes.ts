@@ -3,6 +3,7 @@ import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, reviewerGuard } from "./owner-guard";
+import { startPublishWorkflow } from "./schedule";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -30,6 +31,7 @@ function present(approval: ApprovalRecord) {
       id: approval.requestedById,
       name: approval.requestedByName,
     },
+    scheduledFor: approval.scheduledFor?.toISOString() ?? null,
     decidedAt: approval.decidedAt?.toISOString() ?? null,
     createdAt: approval.createdAt.toISOString(),
     expiresAt: approval.expiresAt.toISOString(),
@@ -76,6 +78,15 @@ export function approvalsRoutes() {
         c.req.param("id"),
         decision,
       );
+      // A request for a time in the future that a person just approved: start the run that waits for it.
+      if (
+        approval.status === "approved" &&
+        approval.kind === "posts.publish" &&
+        approval.scheduledFor &&
+        approval.scheduledFor > new Date()
+      ) {
+        await startPublishWorkflow(() => c.executionCtx, approval.targetId, approval.scheduledFor);
+      }
       return c.json(present(approval));
     });
   }

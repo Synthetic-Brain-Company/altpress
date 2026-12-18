@@ -64,6 +64,13 @@
       "when": 1797572228144,
       "tag": "0008_vengeful_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797574302337,
+      "tag": "0009_parched_the_stranger",
+      "breakpoints": true
     }
   ]
 }

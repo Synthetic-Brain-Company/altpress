@@ -42,6 +42,7 @@ if (!post) Astro.response.status = 404;
     path={`/${post.slug}`}
     origin={siteOrigin(env.SITE_URL)}
     markdownPath={`/${post.slug}.md`}
+    publishedTime={post.publishedAt.toISOString()}
     accent={design.accent}
     headings={design.headings}
   >
@@ -55,6 +56,7 @@ if (!post) Astro.response.status = 404;
 ) : (
   <Reader
     title={`Page not found | ${site.siteName}`}
+    noindex
     siteName={site.siteName}
     tagline={design.tagline}
     accent={design.accent}

@@ -296,6 +296,8 @@ export const approvalRequests = sqliteTable(
     preview: text("preview").notNull().default(""),
     requestedByType: text("requested_by_type", { enum: ["user", "agent_key"] }).notNull(),
     requestedById: text("requested_by_id").notNull(),
+    /** For a request to publish: the time the post should go live. Empty means "now". */
+    scheduledFor: integer("scheduled_for", { mode: "timestamp_ms" }),
     /** The person who approved or rejected. */
     decidedBy: text("decided_by"),
     decidedAt: integer("decided_at", { mode: "timestamp_ms" }),

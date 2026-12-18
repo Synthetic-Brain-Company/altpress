@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Bold,
+  CalendarClock,
   Check,
   Heading2,
   Heading3,
@@ -21,13 +22,17 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Draft,
+  defaultScheduleValue,
   editorApi,
   type PostDetail,
   publishView,
+  readScheduleValue,
   SAVE_DELAY_MS,
   type SaveState,
   sameDraft,
   saveLabel,
+  scheduleLabel,
+  toLocalInput,
 } from "../lib/editor";
 import { postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
@@ -41,6 +46,11 @@ const SAVE_ICONS: Record<SaveState, LucideIcon> = {
 
 const BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+
+/** An ISO time as the value of a `datetime-local` box, in the writer's own time zone. */
+function toInputValue(iso: string): string {
+  return toLocalInput(new Date(iso));
+}
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -76,6 +86,9 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState(post.scheduledAt);
+  const [scheduling, setScheduling] = useState(false);
+  const [when, setWhen] = useState("");
 
   const editor = useEditor({
     extensions: [
@@ -197,6 +210,52 @@ function EditorBody({ post }: { post: PostDetail }) {
     setConfirming(false);
   }
 
+  // Saves the text first, then runs `work`. A post that could not be saved is never published.
+  async function afterSaving(work: () => Promise<void>) {
+    setPublishing(true);
+    setProblem(null);
+    await flush();
+    if (sameDraft(draftRef.current, savedRef.current)) {
+      try {
+        await work();
+        void queryClient.invalidateQueries({ queryKey: ["posts"] });
+      } catch (error) {
+        setProblem(problemText(error));
+      }
+    }
+    setPublishing(false);
+    setConfirming(false);
+    setScheduling(false);
+  }
+
+  const choice = readScheduleValue(when);
+
+  function submitSchedule() {
+    if (!choice.ok) {
+      setProblem(choice.message);
+      return;
+    }
+    void afterSaving(async () => {
+      const result = await postsApi.schedule(post.id, choice.iso);
+      setStatus(result.status);
+      setScheduledAt(result.scheduledAt);
+    });
+  }
+
+  function backToDraft() {
+    void afterSaving(async () => {
+      const result = await postsApi.unschedule(post.id);
+      setStatus(result.status);
+      setScheduledAt(null);
+    });
+  }
+
+  function openScheduling() {
+    setWhen(scheduledAt ? toInputValue(scheduledAt) : defaultScheduleValue());
+    setProblem(null);
+    setScheduling(true);
+  }
+
   const view = publishView(status);
   const SaveIcon = SAVE_ICONS[saveState];
   const tools: { label: string; icon: LucideIcon; active: boolean; run: () => void }[] = editor
@@ -260,7 +319,33 @@ function EditorBody({ post }: { post: PostDetail }) {
             {saveLabel(saveState)}
           </span>
         )}
-        {unsupported ? null : view.kind === "publish" ? (
+        {unsupported ? null : scheduling ? (
+          <span className="flex shrink-0 items-center gap-2">
+            <input
+              type="datetime-local"
+              aria-label="Publish at"
+              value={when}
+              onChange={(event) => setWhen(event.target.value)}
+              className="h-8 rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+            />
+            <button
+              type="button"
+              disabled={publishing || !choice.ok}
+              onClick={submitSchedule}
+              className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+            >
+              {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
+            </button>
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={() => setScheduling(false)}
+              className={BUTTON}
+            >
+              Cancel
+            </button>
+          </span>
+        ) : view.kind === "publish" ? (
           confirming ? (
             <span className="flex gap-2">
               <button
@@ -281,18 +366,36 @@ function EditorBody({ post }: { post: PostDetail }) {
               </button>
             </span>
           ) : (
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-            >
-              {view.label}
-            </button>
+            <span className="flex gap-2">
+              <button type="button" onClick={openScheduling} className={BUTTON}>
+                Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
+              >
+                {view.label}
+              </button>
+            </span>
           )
+        ) : view.kind === "scheduled" ? (
+          <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1 rounded-full border border-subtle bg-selected px-2 py-0.5 text-xs text-accent-ink">
+              <CalendarClock size={11} aria-hidden />
+              {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
+            </span>
+            <button type="button" disabled={publishing} onClick={openScheduling} className={BUTTON}>
+              Change time
+            </button>
+            <button type="button" disabled={publishing} onClick={backToDraft} className={BUTTON}>
+              Back to draft
+            </button>
+          </span>
         ) : (
           <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
             <Check size={11} aria-hidden />
-            {view.kind === "live" ? "Published" : "Scheduled"}
+            Published
           </span>
         )}
       </div>

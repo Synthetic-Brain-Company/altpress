@@ -5,12 +5,23 @@ import {
   deletePost,
   getPublishedPost,
   listPublishedPosts,
+  listPublishedWithContent,
   publishPost,
   unpublishPost,
 } from "@altpress/core";
 import { createDb, eq, posts } from "@altpress/db";
 import { beforeEach, describe, expect, it } from "vitest";
-import { llmsText, postMarkdown, READER_HEADERS, siteOrigin } from "../src/reader";
+import {
+  cdata,
+  escapeXml,
+  llmsText,
+  postMarkdown,
+  READER_HEADERS,
+  robotsText,
+  rssXml,
+  sitemapXml,
+  siteOrigin,
+} from "../src/reader";
 import { resetDatabase } from "./migrate";
 
 const db = () => createDb(env.DB);
@@ -142,5 +153,80 @@ describe("what the reader site sends", () => {
     expect(text).toContain("> Words.");
     expect(text).toContain(`- [First post](https://example.com/${post.slug}.md)`);
     expect(llmsText({ siteName: "S" }, { tagline: "" }, [], "").includes("> ")).toBe(false);
+  });
+});
+
+describe("sitemap, RSS and robots", () => {
+  const origin = "https://example.com";
+  const text = (words: string) => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: words }] }],
+  });
+
+  it("escapes text for XML and drops characters XML cannot hold", () => {
+    expect(escapeXml(`a&b <c> "d" 'e'`)).toBe("a&amp;b &lt;c&gt; &quot;d&quot; &apos;e&apos;");
+    expect(escapeXml("a\u0000b\u0008c\ufffed")).toBe("abcd");
+    expect(escapeXml("tab\tand\nline")).toBe("tab\tand\nline");
+  });
+
+  it("lists the home page and each live post in the sitemap, and nothing else", async () => {
+    await live("First", undefined, new Date("2026-02-01T00:00:00Z"));
+    await createDraft(db(), owner, { title: "A draft" });
+    const taken = await live("Taken down");
+    await unpublishPost(db(), owner, taken.id);
+    const xml = sitemapXml(origin, (await listPublishedPosts(db())).items);
+    expect(xml).toContain("<loc>https://example.com/</loc>");
+    expect(xml).toContain("<loc>https://example.com/first</loc>");
+    expect(xml).toContain("<lastmod>2026-02-01T00:00:00.000Z</lastmod>");
+    expect(xml).not.toContain("a-draft");
+    expect(xml).not.toContain("taken-down");
+    expect(xml.match(/<url>/g)).toHaveLength(2);
+  });
+
+  it("builds a feed with the full text as safe HTML and escaped titles", async () => {
+    await live(
+      "Rent & <gold>",
+      text("Hello ]]> world <script>alert(1)</script>"),
+      new Date("2026-03-01T10:00:00Z"),
+    );
+    const items = await listPublishedWithContent(db(), 20);
+    const xml = rssXml({ siteName: "Small Print" }, { tagline: "Plain words" }, items, origin);
+    expect(xml).toContain("<title>Rent &amp; &lt;gold&gt;</title>");
+    expect(xml).toContain('<guid isPermaLink="true">https://example.com/rent-gold</guid>');
+    expect(xml).toContain("<pubDate>Sun, 01 Mar 2026 10:00:00 GMT</pubDate>");
+    expect(xml).toContain("<description>Plain words</description>");
+    expect(xml).not.toContain("<script>");
+    // The CDATA block is never closed early by text from the post.
+    const block = xml.match(/<content:encoded>([\s\S]*)<\/content:encoded>/)?.[1] ?? "";
+    expect(block.replace(/]]]]><!\[CDATA\[>/g, "")).not.toContain("]]>".repeat(2));
+    expect(block.startsWith("<![CDATA[")).toBe(true);
+    expect(block.endsWith("]]>")).toBe(true);
+  });
+
+  it("never lets text close a CDATA block early", () => {
+    expect(cdata("a]]>b")).toBe("<![CDATA[a]]]]><![CDATA[>b]]>");
+    expect(cdata("plain")).toBe("<![CDATA[plain]]>");
+    expect(cdata("a\u0000b")).toBe("<![CDATA[ab]]>");
+  });
+
+  it("builds an empty feed with no items and no date", () => {
+    const xml = rssXml({ siteName: "Small Print" }, { tagline: "" }, [], origin);
+    expect(xml).not.toContain("<item>");
+    expect(xml).not.toContain("lastBuildDate");
+    expect(xml).toContain("<description>Small Print</description>");
+  });
+
+  it("keeps the feed to the newest posts, at most 50", async () => {
+    await live("Old", undefined, new Date("2026-01-01T00:00:00Z"));
+    await live("New", undefined, new Date("2026-06-01T00:00:00Z"));
+    expect((await listPublishedWithContent(db(), 1)).map((post) => post.title)).toEqual(["New"]);
+    expect((await listPublishedWithContent(db(), 500)).length).toBe(2);
+  });
+
+  it("tells search engines to skip the dashboard and the API, and where the sitemap is", () => {
+    const text = robotsText(origin);
+    expect(text).toContain("Disallow: /admin");
+    expect(text).toContain("Disallow: /api/");
+    expect(text).toContain("Sitemap: https://example.com/sitemap.xml");
   });
 });

@@ -12,7 +12,7 @@ import { generateId } from "@altpress/ids";
 import { activityInsert, actorNames } from "./activity";
 import { CoreError } from "./errors";
 import { type Action, type Actor, assertAllowed, type DecideContext, decide } from "./permissions";
-import { applyPublish } from "./publish";
+import { applyPublish, applySchedule } from "./publish";
 
 /** The actions that wait for a person when a key asks (CLAUDE.md > Hard rules 2). More come with each feature. */
 export const GATED_ACTIONS = ["posts.publish", "issues.send"] as const satisfies readonly Action[];
@@ -47,6 +47,8 @@ export interface ApprovalRecord {
   requestedById: string;
   /** The name of the person or key that asked, when we still have it. */
   requestedByName: string | null;
+  /** For a request to publish: the time the post goes live once approved. Null means at once. */
+  scheduledFor: Date | null;
   decidedAt: Date | null;
   createdAt: Date;
   expiresAt: Date;
@@ -61,6 +63,8 @@ export interface ApprovalInput {
   willHappen: string;
   /** The text the person should read before approving. It is untrusted and shown as plain text. */
   preview?: string;
+  /** For a request to publish: when the post should go live. Left out means at once. */
+  scheduledFor?: Date;
 }
 
 export type GateResult = { outcome: "allowed" } | { outcome: "waiting"; approval: ApprovalRecord };
@@ -97,6 +101,7 @@ function toRecord(
     requestedByType: row.requestedByType,
     requestedById: row.requestedById,
     requestedByName: names.get(row.requestedById) ?? null,
+    scheduledFor: row.scheduledFor,
     decidedAt: row.decidedAt,
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -149,6 +154,23 @@ export async function gate(
   }
 
   const now = new Date();
+  const scheduledFor = request.scheduledFor ?? null;
+  // The same person or key asking again for the same thing, with another time, replaces the older ask.
+  await db
+    .update(approvalRequests)
+    .set({ status: "rejected", decidedAt: now })
+    .where(
+      and(
+        eq(approvalRequests.kind, action),
+        eq(approvalRequests.targetType, targetType),
+        eq(approvalRequests.targetId, targetId),
+        eq(approvalRequests.requestedById, actor.id),
+        eq(approvalRequests.status, "waiting"),
+        scheduledFor
+          ? sql`${approvalRequests.scheduledFor} is not ${scheduledFor.getTime()}`
+          : sql`${approvalRequests.scheduledFor} is not null`,
+      ),
+    );
   const [same] = await db
     .select({ id: approvalRequests.id })
     .from(approvalRequests)
@@ -175,6 +197,7 @@ export async function gate(
       title,
       willHappen,
       preview,
+      scheduledFor,
       requestedByType: actor.type,
       requestedById: actor.id,
       expiresAt: new Date(now.getTime() + EXPIRES_AFTER_MS),
@@ -341,7 +364,13 @@ export async function decideApproval(
     details: { kind: row.kind },
   });
   if (decision === "approved" && row.kind === "posts.publish" && row.targetType === "post") {
-    await applyPublish(db, actor, row.targetId, { approvalId: id });
+    // A request with a time in the future sets the schedule. If the time has passed by the day a
+    // person approves, the post goes live now (the person agreed to publish it).
+    if (row.scheduledFor && row.scheduledFor > now) {
+      await applySchedule(db, actor, row.targetId, row.scheduledFor, { approvalId: id });
+    } else {
+      await applyPublish(db, actor, row.targetId, { approvalId: id });
+    }
   }
   return oneRecord(db, id);
 }

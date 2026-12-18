@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 // The setup command writes the real name, domain and IDs for each site.
 // These values work for local development and for the build.
@@ -10,7 +10,10 @@ export default defineConfig({
     observability: { enabled: true },
     exports: {
       ResendGate: exports.durableObject({ storage: "sqlite" }),
+      PublishWorkflow: exports.workflow({ name: "altpress-publish" }),
     },
+    // Every 5 minutes: a safety net for scheduled posts (the Workflow does the exact timing).
+    triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     env: {
       ENV: bindings.text("production"),
       SITE_URL: bindings.text("http://localhost:8787"),

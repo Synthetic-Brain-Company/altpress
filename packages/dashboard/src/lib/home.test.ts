@@ -42,6 +42,7 @@ function approval(id: string, over: Partial<Approval> = {}): Approval {
     willHappen: "It goes live.",
     preview: "",
     requestedBy: { type: "agent_key", id: "key_a", name: "Writer bot" },
+    scheduledFor: null,
     decidedAt: null,
     createdAt: "2026-12-15T09:00:00Z",
     expiresAt: "2026-12-22T09:00:00Z",
