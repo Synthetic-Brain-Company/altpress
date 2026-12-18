@@ -1,0 +1,69 @@
+---
+import { env } from "cloudflare:workers";
+import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
+import { createDb } from "@altpress/db";
+import Reader from "../../layouts/Reader.astro";
+import { dateText, READER_HEADERS, siteOrigin } from "../../reader";
+import { siteInfo } from "../../site";
+
+for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
+
+const db = createDb(env.DB);
+const site = await siteInfo(env);
+const design = await readSiteDesignForServer(db);
+const slug = Astro.params.slug ?? "";
+const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
+
+let page: Awaited<ReturnType<typeof listPublishedPosts>> = { items: [], nextCursor: null };
+try {
+  page = await listPublishedPosts(db, { category: slug, cursor });
+} catch (error) {
+  // A page link that was changed by hand shows the first page, not an error.
+  if (error instanceof CoreError && error.code === "invalid_input") {
+    return Astro.redirect(`/category/${encodeURIComponent(slug)}`, 302);
+  }
+  // A site that is not set up yet has no tables. Every category is "not found".
+}
+
+// A category with no live post is "not found": a reader cannot learn the name of a category that only a draft has.
+const name = page.items[0]?.category?.name;
+const found = page.items.length > 0 && name !== undefined;
+if (!found) Astro.response.status = 404;
+---
+
+{found ? (
+  <Reader
+    title={`${name} | ${site.siteName}`}
+    siteName={site.siteName}
+    tagline={design.tagline}
+    description={`Posts in ${name}`}
+    path={`/category/${encodeURIComponent(slug)}`}
+    origin={siteOrigin(env.SITE_URL)}
+    accent={design.accent}
+    headings={design.headings}
+  >
+    <h1>{name}</h1>
+    <ul class="posts">
+      {page.items.map((post) => (
+        <li>
+          <h2><a href={`/${post.slug}`}>{post.title}</a></h2>
+          {post.subtitle && <p>{post.subtitle}</p>}
+          <p><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
+        </li>
+      ))}
+    </ul>
+    {page.nextCursor && <p class="more"><a href={`/category/${encodeURIComponent(slug)}?cursor=${encodeURIComponent(page.nextCursor)}`}>Older posts</a></p>}
+  </Reader>
+) : (
+  <Reader
+    title={`Page not found | ${site.siteName}`}
+    noindex
+    siteName={site.siteName}
+    tagline={design.tagline}
+    accent={design.accent}
+    headings={design.headings}
+  >
+    <h1>Page not found</h1>
+    <p>There is nothing at this address. <a href="/">Go to the home page.</a></p>
+  </Reader>
+)}

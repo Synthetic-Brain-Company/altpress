@@ -58,6 +58,7 @@ describe("the posts a reader may see", () => {
     const [item] = (await listPublishedPosts(db())).items;
     expect(Object.keys(item ?? {}).sort()).toEqual([
       "author",
+      "category",
       "cover",
       "id",
       "publishedAt",
@@ -71,6 +72,7 @@ describe("the posts a reader may see", () => {
     const full = await getPublishedPost(db(), "hello");
     expect(Object.keys(full ?? {}).sort()).toEqual([
       "author",
+      "category",
       "content",
       "cover",
       "id",

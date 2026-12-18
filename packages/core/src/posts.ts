@@ -17,6 +17,7 @@ import {
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
+import { type CategoryRecord, checkedCategoryId } from "./categories";
 import { bumpContentVersion, contentVersionBump } from "./content-version";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
@@ -59,6 +60,8 @@ export interface PostSummary {
   /** At most 5, in the order the writer gave them. */
   tags: TagRecord[];
   cover: PostCover | null;
+  /** The post's one category, or null. */
+  category: CategoryRecord | null;
   /** The person shown as the author on the reader site, or null for no name. */
   author: PostAuthor | null;
   scheduledAt: Date | null;
@@ -96,6 +99,7 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     seoDescription: row.seoDescription,
     tags,
     cover: extras.coverOf(row),
+    category: extras.categoryOf(row),
     author: extras.authorOf(row),
     scheduledAt: row.scheduledAt,
     publishedAt: row.publishedAt,
@@ -572,6 +576,8 @@ export interface PostChange {
   coverMediaId?: string | null;
   /** A staff member's ID, or null to show no author. */
   authorId?: string | null;
+  /** A `categories` ID, or null to take the post out of its category. */
+  categoryId?: string | null;
   /** The title for search engines and link previews. "" goes back to the post title. */
   seoTitle?: string;
   /** The description for search engines and link previews. "" goes back to the start of the text. */
@@ -628,6 +634,10 @@ export async function updatePost(
   if (change.authorId !== undefined) {
     set.authorId = await checkedAuthor(db, actor, change.authorId);
     fields.push("author");
+  }
+  if (change.categoryId !== undefined) {
+    set.categoryId = await checkedCategoryId(db, change.categoryId);
+    fields.push("category");
   }
   if (change.seoTitle !== undefined) {
     set.seoTitle = checkedText(change.seoTitle, "seoTitle", MAX_SEO_TITLE_LENGTH, false);

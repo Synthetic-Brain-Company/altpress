@@ -1,3 +1,4 @@
+import type { CategoryItem } from "./categories";
 import { call } from "./settings-api";
 import type { TagItem } from "./tags";
 
@@ -17,6 +18,7 @@ export interface PostItem {
   seoTitle: string;
   seoDescription: string;
   tags: TagItem[];
+  category: CategoryItem | null;
   cover: { id: string; url: string; width: number; height: number } | null;
   author: { id: string; name: string } | null;
   scheduledAt: string | null;

@@ -18,6 +18,7 @@ const OUR_TABLES = [
   "agent_keys",
   "post_search",
   "post_tags",
+  "categories",
   "tags",
   "posts",
   "media",

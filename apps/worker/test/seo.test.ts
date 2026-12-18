@@ -276,6 +276,7 @@ describe("the head of a post page", () => {
     seoDescription: "",
     tags: [],
     cover: null,
+    category: null,
     author: null,
     publishedAt: new Date("2026-12-01T00:00:00Z"),
     content: {

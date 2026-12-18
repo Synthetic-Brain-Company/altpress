@@ -250,6 +250,7 @@ IMPORTANT: `.claude/hooks/guard.mjs` and CI also enforce these. Do not try to wo
   | `med_` | media file | `sec_` | encrypted secret |
   | `imp_` | import job | `rsr_` | Resend reference |
   | `exp_` | export job | `run_` | agent run |
+  | `cat_` | category | | |
 
   Add a prefix here whenever you create a table, including Better Auth plugin tables. Raw analytics events do not use prefixed IDs. Agent key secrets are `ap_…`, shown once, stored hashed.
 - **Tables:** Better Auth tables keep its singular names (`user`, `session`, `account`, `verification`). Our own tables are plural, `snake_case`.

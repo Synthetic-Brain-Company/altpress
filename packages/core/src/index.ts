@@ -20,6 +20,14 @@ export {
   listApprovals,
 } from "./approvals";
 export { listAuthors } from "./authors";
+export {
+  type CategoryRecord,
+  type CategoryWithCount,
+  checkedCategoryName,
+  createCategory,
+  listCategories,
+  MAX_CATEGORY_LENGTH,
+} from "./categories";
 export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {
   type EmailSettings,

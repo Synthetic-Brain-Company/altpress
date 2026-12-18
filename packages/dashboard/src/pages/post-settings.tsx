@@ -1,6 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader, X } from "lucide-react";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { authClient } from "../lib/auth-client";
+import {
+  canMakeCategories,
+  categoriesApi,
+  categoryToSend,
+  categoryValue,
+  cleanCategoryName,
+  MAX_CATEGORY_LENGTH,
+} from "../lib/categories";
 import { NOT_A_PICTURE, PICTURE_ACCEPT, pictureApi, pictureFiles } from "../lib/images";
 import {
   authorToSend,
@@ -45,7 +54,10 @@ export function PostSettings({
   onClose,
   returnFocus,
 }: {
-  post: Pick<PostItem, "id" | "tags" | "cover" | "author" | "seoTitle" | "seoDescription" | "slug">;
+  post: Pick<
+    PostItem,
+    "id" | "tags" | "category" | "cover" | "author" | "seoTitle" | "seoDescription" | "slug"
+  >;
   /** The post's state now: a live post keeps its address. */
   status: PostItem["status"];
   /** The title as typed, shown as what the search title falls back to. */
@@ -60,6 +72,8 @@ export function PostSettings({
   const [tagText, setTagText] = useState("");
   const [cover, setCover] = useState(post.cover);
   const [author, setAuthor] = useState(post.author);
+  const [category, setCategory] = useState(post.category);
+  const [newCategory, setNewCategory] = useState("");
   // What is in the search boxes, and what the server last saved.
   const [seo, setSeo] = useState({
     seoTitle: post.seoTitle,
@@ -68,7 +82,7 @@ export function PostSettings({
   });
   const savedSeo = useRef({ ...seo });
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [busy, setBusy] = useState<"tags" | "cover" | "author" | "seo" | null>(null);
+  const [busy, setBusy] = useState<"tags" | "category" | "cover" | "author" | "seo" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -81,6 +95,19 @@ export function PostSettings({
     queryFn: () => postSettingsApi.authors(),
     enabled: open,
   });
+  const categoryList = useQuery({
+    queryKey: ["categories"],
+    queryFn: () => categoriesApi.list(),
+    enabled: open,
+  });
+  const session = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => (await authClient().getSession()).data,
+    enabled: open,
+  });
+  const mayMakeCategories = canMakeCategories(
+    (session.data?.user as { role?: unknown } | undefined)?.role,
+  );
   const suggestions = useQuery({
     queryKey: ["tags"],
     queryFn: () => tagsApi.list(),
@@ -178,6 +205,42 @@ export function PostSettings({
         setLibraryOpen(false);
         done();
       }
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
+  async function changeCategory(value: string) {
+    const before = category;
+    setCategory(categoryList.data?.data.find((item) => item.id === value) ?? null);
+    setBusy("category");
+    setProblem(null);
+    setSaved(false);
+    try {
+      const result = await categoriesApi.save(post.id, categoryToSend(value));
+      setCategory(result.category);
+      done();
+    } catch (error) {
+      setCategory(before);
+      setProblem(problemText(error));
+    }
+    setBusy(null);
+  }
+
+  async function addCategory() {
+    const name = cleanCategoryName(newCategory);
+    if (name === "") return;
+    setBusy("category");
+    setProblem(null);
+    setSaved(false);
+    try {
+      const made = await categoriesApi.create(name);
+      await queryClient.invalidateQueries({ queryKey: ["categories"] });
+      const result = await categoriesApi.save(post.id, made.id);
+      setCategory(result.category);
+      setNewCategory("");
+      done();
     } catch (error) {
       setProblem(problemText(error));
     }
@@ -329,6 +392,63 @@ export function PostSettings({
               <p id="post-tags-hint" className="mt-1 text-xs text-muted">
                 {tagsLeft(tagNames.length)}
                 {tagNames.length < MAX_TAGS ? " Press Enter or a comma to add one." : ""}
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="post-category" className="text-xs font-medium text-ink">
+                Category
+              </label>
+              <select
+                id="post-category"
+                value={categoryValue(category)}
+                disabled={waiting || categoryList.isPending}
+                onChange={(event) => void changeCategory(event.target.value)}
+                aria-describedby="post-category-hint"
+                className={`mt-1 ${FIELD}`}
+              >
+                <option value="">No category</option>
+                {(categoryList.data?.data ?? []).map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+                {category && !categoryList.data?.data.some((item) => item.id === category.id) ? (
+                  <option value={category.id}>{category.name}</option>
+                ) : null}
+              </select>
+              {mayMakeCategories ? (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    id="new-category"
+                    aria-label="New category name"
+                    value={newCategory}
+                    maxLength={MAX_CATEGORY_LENGTH + 1}
+                    disabled={waiting}
+                    placeholder="New category"
+                    onChange={(event) => setNewCategory(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void addCategory();
+                      }
+                    }}
+                    className={FIELD}
+                  />
+                  <button
+                    type="button"
+                    disabled={waiting || cleanCategoryName(newCategory) === ""}
+                    onClick={() => void addCategory()}
+                    className={BUTTON}
+                  >
+                    Add
+                  </button>
+                </div>
+              ) : null}
+              <p id="post-category-hint" className="mt-1 text-xs text-muted">
+                {categoryList.isError
+                  ? "The category list did not load. Close this and open it again."
+                  : "One category for each post. It has its own page on your site."}
               </p>
             </div>
           </section>
