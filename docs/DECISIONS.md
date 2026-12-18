@@ -429,3 +429,17 @@ Entry format:
 **Note:** The Workflow class is tested through its two steps with a fake clock (a real `WorkflowEntrypoint` cannot be built outside the runtime). It was not run against a real Cloudflare Workflow here. The build includes the Workflow export and the cron trigger. The three new reader addresses were fetched from the real dev server (valid XML, a post full of `<script>` and `]]>` text, draft and scheduled posts left out).
 **Source:** Phase 2, PR 21 (sitemap, RSS and meta tags; scheduling).
 
+## D-040: The MCP server
+
+**Status:** Proposed
+**Decision:**
+- **One door in `/mcp`.** The Worker sends `/mcp` to `mcpRoute` in `apps/worker`. It reads the agent key from `Authorization: Bearer`, then builds a fresh server for that request (stateless) with `createMcpHandler` from the Agents SDK. The tools live in `packages/mcp` and call `packages/core`, the same layer the dashboard and the API use, so a key has no power here that it does not have there.
+- **Sign in by agent key first.** OAuth for the Claude and ChatGPT connectors needs a consent screen, so it is the next PR. `@cloudflare/workers-oauth-provider` 1.5.0 was approved but is not installed yet.
+- **Six tools.** `search_posts`, `get_post`, `create_draft`, `update_draft`, `request_publish`, `list_approvals`. None publishes, sends or deletes. Not built, because the data does not exist: `list_subscribers_count`, `get_stats`, `request_send`.
+- **Plain text in, no Markdown parser.** An agent sends `text` (blank line = new paragraph) or Tiptap JSON `content`. Text is stored as text nodes, so markup in it shows as words. Reading a post gives Markdown out, using the editor package.
+- **Packages Mridu approved:** `agents` 0.37.1 (in `apps/worker`), `@modelcontextprotocol/server` 2.4.0 (Apache-2.0, in `packages/mcp`). The v1 `@modelcontextprotocol/sdk` was dropped because the stateless handler in the Agents SDK wants a v2 server. I also declared `zod` ^4.6.7 in `packages/mcp` (the same version already approved for the Worker) without a separate question. Say if you want it removed.
+- **Licence list.** `MIT-0` was added to the allowed list in `scripts/licences.mjs` (Mridu approved). It comes from `postal-mime`, which the Agents SDK uses.
+- **Host check.** The request's Host header must match `SITE_URL`. This stops a web page from using a key through DNS rebinding.
+**Why:** Claude and other agents need a door that works today, with the same approval gate as every other door.
+**Note:** Tested in workerd through the real Worker route: sign-in, scopes, drafts, retries, publish requests (with and without a time), approvals and the Host check. Five code breaks were each caught by a test. A real client (Claude) was not connected here. Zod and the MCP SDK show tool schemas as JSON Schema 2020-12.
+**Source:** Phase 5 started early, PR 22 (MCP server).

@@ -55,7 +55,7 @@ export function reviewerGuard(): MiddlewareHandler<OwnerEnvironment> {
 const ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /** The secret in `Authorization: Bearer …`, or null when the header is missing or not a Bearer one. */
-function bearerSecret(header: string | undefined): string | null {
+export function bearerSecret(header: string | undefined): string | null {
   const match = /^Bearer\s+(\S+)$/i.exec(header ?? "");
   return match ? (match[1] as string) : null;
 }

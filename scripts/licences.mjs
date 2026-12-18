@@ -9,8 +9,10 @@ import { pathToFileURL } from "node:url";
 // MPL-2.0 and LGPL-3.0-or-later are allowed for tools that run in development only
 // (axe-core, lightningcss, sharp's image libraries). Approved in PR #2.
 // OFL-1.1 is for the Inter and Mukta fonts (fonts only, no code). Approved by Mridu in PR 6.
+// MIT-0 is MIT without the notice rule (postal-mime, used by the Agents SDK). Approved by Mridu in PR 22.
 const ALLOWED = new Set([
   "MIT",
+  "MIT-0",
   "ISC",
   "0BSD",
   "BSD-2-Clause",

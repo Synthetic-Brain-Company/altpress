@@ -9,13 +9,13 @@ export { ResendGate } from "./resend-gate";
 const app = createApp();
 
 /**
- * The one entry file. /api and /auth go to Hono. Everything else goes to Astro.
+ * The one entry file. /api, /auth and /mcp go to Hono. Everything else goes to Astro.
  * Durable Object classes, the queue consumer and the cron handler are exported from here too, as they are added.
  */
 export default {
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) {
+    if (pathname.startsWith("/api/") || pathname.startsWith("/auth/") || pathname === "/mcp") {
       return app.fetch(request, env, ctx);
     }
     return handle(request, env, ctx);
