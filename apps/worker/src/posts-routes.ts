@@ -79,9 +79,9 @@ export function postsRoutes() {
 
   app.onError((caught, c) => {
     if (caught instanceof CoreError) {
-      const status = ({ invalid_input: 400, not_allowed: 403, not_found: 404 } as const)[
-        caught.code
-      ];
+      const status = (
+        { invalid_input: 400, not_allowed: 403, not_found: 404, conflict: 409 } as const
+      )[caught.code];
       return c.json(error(caught.code, caught.message, caught.field), status);
     }
     console.error("Unhandled error:", caught.name);

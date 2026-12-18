@@ -268,3 +268,47 @@ export const posts = sqliteTable(
     uniqueIndex("posts_idempotency_idx").on(table.createdById, table.idempotencyKey),
   ],
 );
+
+export const APPROVAL_STATUSES = ["waiting", "approved", "rejected"] as const;
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+
+/**
+ * Things a key or an agent asked to do that only a person may allow. Publishing, sending and the
+ * other gated actions (CLAUDE.md > Hard rules 2) make a row here instead of running.
+ * `preview` is untrusted text from the requester. The dashboard shows it as plain text, never as HTML.
+ */
+export const approvalRequests = sqliteTable(
+  "approval_requests",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("apr")),
+    /** The gated action, such as `posts.publish`. */
+    kind: text("kind").notNull(),
+    status: text("status", { enum: APPROVAL_STATUSES }).notNull().default("waiting"),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    title: text("title").notNull(),
+    /** One sentence for the person: what happens if they approve. */
+    willHappen: text("will_happen").notNull(),
+    preview: text("preview").notNull().default(""),
+    requestedByType: text("requested_by_type", { enum: ["user", "agent_key"] }).notNull(),
+    requestedById: text("requested_by_id").notNull(),
+    /** The person who approved or rejected. */
+    decidedBy: text("decided_by"),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+    /** A request nobody decides in 7 days runs out. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("approval_status_check", sql`${table.status} in ('waiting', 'approved', 'rejected')`),
+    check(
+      "approval_requested_by_type_check",
+      sql`${table.requestedByType} in ('user', 'agent_key')`,
+    ),
+    // The queue reads newest first, a page at a time. `id` breaks ties for cursor paging.
+    index("approval_requests_status_created_idx").on(table.status, table.createdAt, table.id),
+    index("approval_requests_requester_idx").on(table.requestedById, table.createdAt),
+  ],
+);

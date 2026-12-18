@@ -9,6 +9,16 @@ export {
   revokeAgentKey,
 } from "./agent-keys";
 export {
+  type ApprovalInput,
+  type ApprovalRecord,
+  decideApproval,
+  GATED_ACTIONS,
+  type GatedAction,
+  type GateResult,
+  gate,
+  listApprovals,
+} from "./approvals";
+export {
   type EmailSettings,
   type EmailSettingsChange,
   getEmailSettings,

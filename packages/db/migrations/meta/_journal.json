@@ -50,6 +50,13 @@
       "when": 1797532790924,
       "tag": "0006_pretty_doctor_doom",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797567753614,
+      "tag": "0007_sour_black_knight",
+      "breakpoints": true
     }
   ]
 }

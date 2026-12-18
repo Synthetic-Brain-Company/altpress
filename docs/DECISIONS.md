@@ -310,3 +310,20 @@ Entry format:
 **Why:** When something odd happens, the owner needs one place to see who did what. The log already fills as keys, settings and drafts change.
 **Note:** Checked in Chromium with the API faked, light and dark.
 **Source:** Phase 1, PR 13.
+
+## D-032: The approval gate and the Approvals screen
+
+**Status:** Proposed
+**Decision:**
+- **Table.** `approval_requests` (migration 0007, additive, ID prefix `apr_`): the action (`kind`), status (`waiting`, `approved`, `rejected`), what it is about, a title, one sentence for "if you approve", a plain-text preview, who asked, who decided and when, and an end date 7 days after it was made. `expired` is worked out when read, never stored.
+- **The one gate.** `gate(db, actor, action, request)` in `packages/core`. A person with the right role gets `allowed` (the dashboard's own confirm step is their approval). A key with the right scope gets a saved request and the answer `waiting`. Anyone else is refused. Asking again for the same thing while it waits gives back the same request. The gated actions so far are `posts.publish` and `issues.send`. The other four in `docs/TESTING.md` (Resend segments, contacts, delete, merge) join when those features exist.
+- **Deciding.** `decideApproval` needs the `approvals.decide` action (owner or editor, never a key or the system). A request that was decided or ran out is `409 conflict` (a new code, additive). The update only works while the status is still `waiting`, so two people deciding at once cannot both win.
+- **Approving only records the decision.** No gated action exists yet to carry on from it, so each action's own code will start from an approved request when it is built. Until then no request can be made from outside, because no route or tool calls `gate`.
+- **Reading.** `approvals.read`: owner and editor, or a key with `approvals:read` (its own requests only). Authors and readers have no access.
+- **Routes.** `GET /api/v1/approvals`, `POST /:id/approve` and `/:id/reject`, for a signed-in owner or editor (a new `reviewerGuard`). Keys get `401`. The body must be JSON (`{}`), like every write.
+- **Screen.** `SCREENS.pdf` page 30: a list of waiting requests, the chosen one in full ("If you approve", then the text with a teal bar), and the buttons. J and K move, A approves, R rejects, E is for Edit first. The side menu shows a teal count. The preview is shown as plain text, never as HTML.
+- **Button order.** `CLAUDE.md` says Approve, Edit first, Reject in that order. The picture shows Reject on the left and Approve on the right. The buttons are in the order of `CLAUDE.md` for the keyboard and screen readers, and drawn as in the picture. Mridu: please confirm.
+- **Not built.** Edit first (needs the editor, so it is off), "Needs approval" in amber (the app has no amber colour yet, so the chip is grey), the Newsletter, Research and other agent names (only agent keys exist), approved and rejected history, and the 202 answer from other routes (they do not exist yet).
+**Why:** "Agents draft, people decide" is the main rule of the product. The gate has to exist, and be tested, before any route or tool can publish or send.
+**Note:** Checked in Chromium with the API faked (light, dark, empty, conflict and error states, keys, and script text shown as text). The new tests are in `tests/approval/gate.test.ts` (a new file, nothing removed).
+**Source:** Phase 1, PR 14.
