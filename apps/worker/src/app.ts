@@ -1,6 +1,7 @@
 import { createAuth } from "@altpress/auth";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
+import { activityRoutes } from "./activity-routes";
 import { emailFor } from "./email";
 import { keysRoutes } from "./keys-routes";
 import { postsRoutes } from "./posts-routes";
@@ -20,6 +21,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
 
   app.route("/api/v1/settings", settingsRoutes(options.settings));
   app.route("/api/v1/keys", keysRoutes());
+  app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/posts", postsRoutes());
 
   app.all("/api/*", (c) =>

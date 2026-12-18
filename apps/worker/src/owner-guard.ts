@@ -15,8 +15,13 @@ function refusal(code: string, message: string) {
  * The start of every owner-only route: a signed-in session (never an agent key), the owner role,
  * and a JSON body on writes. The role check is repeated in packages/core, which has the last word.
  */
-export function ownerGuard(): MiddlewareHandler<OwnerEnvironment> {
-  return sessionGuard(["owner"], "Sign in to use settings.", "Only the owner can change settings.");
+export function ownerGuard(
+  messages: { signIn: string; denied: string } = {
+    signIn: "Sign in to use settings.",
+    denied: "Only the owner can change settings.",
+  },
+): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(["owner"], messages.signIn, messages.denied);
 }
 
 /**
