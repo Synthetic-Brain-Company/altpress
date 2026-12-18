@@ -179,3 +179,29 @@ export function rssXml(
     .filter((line) => line !== "")
     .join("\n");
 }
+
+/**
+ * Splits a search snippet into plain pieces. The words that matched sit between U+0001 and U+0002
+ * (see `searchPublishedPosts`). Any other control character is dropped. The page prints each piece
+ * as text, so a snippet can never add markup.
+ */
+export function snippetParts(snippet: string): { text: string; hit: boolean }[] {
+  const parts: { text: string; hit: boolean }[] = [];
+  let hit = false;
+  let text = "";
+  const flush = () => {
+    if (text) parts.push({ text, hit });
+    text = "";
+  };
+  for (const char of snippet) {
+    if (char === "\u0001" || char === "\u0002") {
+      flush();
+      hit = char === "\u0001";
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
+    } else if (!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(char)) {
+      text += char;
+    }
+  }
+  flush();
+  return parts;
+}

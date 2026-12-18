@@ -1,6 +1,7 @@
 import { and, type Db, desc, eq, isNull, posts, postTags, sql, tags } from "@altpress/db";
 import { CoreError } from "./errors";
 import { loadExtras } from "./post-extras";
+import { searchMatch } from "./search";
 import { tagsForPosts } from "./tags";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -161,4 +162,51 @@ export async function listPublishedWithContent(db: Db, limit = 20): Promise<Publ
     ...toSummary(row, tagged, extras),
     content: parseContent(row.content),
   }));
+}
+
+/** A search hit: the post as a reader sees it, and a short piece of its text around the match. */
+export interface SearchHit extends PublicPostSummary {
+  /** Plain text. The words that matched are between U+0001 (start) and U+0002 (end). Never HTML. */
+  snippet: string;
+}
+
+const SEARCH_LIMIT = 20;
+
+/**
+ * Searches the live posts and pages. Only a row of the search index that points at a live post is
+ * ever returned, so a draft, a taken-down post and a deleted post cannot show up. Better matches
+ * come first (a match in the title counts most). Returns at most 20. Nothing is stored or logged
+ * about what was searched.
+ */
+export async function searchPublishedPosts(db: Db, text: string): Promise<SearchHit[]> {
+  const match = searchMatch(text);
+  if (!match) return [];
+  let found: { id: string; snippet: string }[];
+  try {
+    found = await db.all<{ id: string; snippet: string }>(
+      sql`select post_id as id, snippet(post_search, 2, char(1), char(2), '…', 24) as snippet from post_search where post_search match ${match} order by bm25(post_search, 0.0, 8.0, 1.0, 3.0) limit ${SEARCH_LIMIT}`,
+    );
+  } catch {
+    // A table that does not exist yet (a site that has not run its updates) finds nothing.
+    return [];
+  }
+  if (found.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(
+      and(
+        LIVE,
+        sql`${posts.id} in (${sql.join(
+          found.map((hit) => sql`${hit.id}`),
+          sql`, `,
+        )})`,
+      ),
+    );
+  const [tagged, extras] = await Promise.all([publicTags(db, rows), loadExtras(db, rows)]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return found.flatMap((hit) => {
+    const row = byId.get(hit.id);
+    return row ? [{ ...toSummary(row, tagged, extras), snippet: hit.snippet }] : [];
+  });
 }

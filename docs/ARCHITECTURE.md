@@ -152,7 +152,7 @@ D1 is the one place where the truth lives. Everything else is a copy for speed (
 
 **Read copies.** D1 read replication (copies in 6 regions) stays off in the MVP, because cached pages already serve most reads. If a site grows big and global, we turn it on and use D1's Sessions API so a writer always sees their own latest edit.
 
-**Site search.** SQLite full-text search (FTS5) works inside D1. A search table holds each post's title, plain text and tags, and is updated when a post is published. No outside search service.
+**Site search.** SQLite full-text search (FTS5) works inside D1. A search table (`post_search`) holds each live post's title, plain text and tags, and is updated when a post goes live, changes while live, is taken down or is deleted. The 5-minute clock repairs it (adds live posts that are missing and removes rows of posts that are not live). No outside search service.
 
 ### How reader pages stay fast and fresh
 

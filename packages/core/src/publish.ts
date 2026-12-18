@@ -3,6 +3,7 @@ import { activityInsert } from "./activity";
 import { bumpContentVersion } from "./content-version";
 import { CoreError } from "./errors";
 import type { Actor } from "./permissions";
+import { keepSearchFresh } from "./search";
 
 /**
  * Makes a post live. This is the only code that sets a post to published. The caller must have
@@ -43,6 +44,7 @@ export async function applyPublish(
     details,
   });
   await bumpContentVersion(db);
+  await keepSearchFresh(db, postId);
   return true;
 }
 

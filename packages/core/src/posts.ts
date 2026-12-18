@@ -23,6 +23,7 @@ import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { loadExtras, type PostAuthor, type PostCover } from "./post-extras";
 import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
+import { keepSearchFresh } from "./search";
 import { checkedTagName, checkedTags, type TagRecord, tagStatements, tagsForPosts } from "./tags";
 import { purgeTime } from "./trash";
 
@@ -247,6 +248,7 @@ const RESERVED_SLUGS = new Set([
   "robots",
   "favicon",
   "llms",
+  "search",
 ]);
 
 async function freeSlug(db: Db, title: string): Promise<string> {
@@ -555,6 +557,7 @@ export async function unpublishPost(db: Db, actor: Actor, id: string): Promise<P
     targetId: id,
   });
   await bumpContentVersion(db);
+  await keepSearchFresh(db, id);
   return await summaryOf(db, await visiblePost(db, actor, id));
 }
 
@@ -667,6 +670,8 @@ export async function updatePost(
     if (set.slug && (await slugTaken(db, set.slug, id))) throw takenError();
     throw error;
   }
+  // A live post is in the search index. Its title, text or tags may have changed.
+  if (row.status === "published") await keepSearchFresh(db, id);
   return await summaryOf(db, await visiblePost(db, actor, id));
 }
 
@@ -694,6 +699,7 @@ export async function deletePost(db: Db, actor: Actor, id: string): Promise<void
     }),
     ...(row.status === "published" ? [contentVersionBump(db)] : []),
   ]);
+  if (row.status === "published") await keepSearchFresh(db, id);
 }
 
 /** A post in the trash, with the day it goes for good. */
