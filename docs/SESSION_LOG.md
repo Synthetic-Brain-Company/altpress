@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 32: Phase 2, PR 31: Fix the setup config gap (branch `fix/setup-config-gap`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Fix the setup config gap".
+**Done:** `renderConfig` now writes the `PublishWorkflow` export (named per site) and the 5-minute cron trigger. New test file `config-parity.test.ts` compares it with `apps/worker/cloudflare.config.ts`. No migration, no API change, no new package. D-049. `docs/ROADMAP.md` unchanged.
+**Decisions:** D-049 (Proposed). The Workflow name is per site so two sites in one account do not clash.
+**Checked:** biome, lint, typecheck, unit, workers, access, approval, `db:check`, licence check, build. 5 code breaks, all caught.
+**Not done:** a real run on Cloudflare (the Workflow and the clock are still untested on a real account).
+**Status:** Complete
+
+---
+
 ## Session 31: Phase 2, PR 30: Site search (branch `feat/site-search`)
 
 **Date:** 2026-12-18
