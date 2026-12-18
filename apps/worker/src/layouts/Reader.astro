@@ -108,6 +108,9 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
       ul.posts h2 a { color: var(--text); text-decoration: none; }
       ul.posts h2 a:hover { text-decoration: underline; }
       ul.posts p { margin: 0.25rem 0 0; color: var(--muted); }
+      .tags { list-style: none; margin: 0 0 2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .tags a { display: inline-block; padding: 0.125rem 0.625rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
+      .tags a:hover { color: var(--text); border-color: var(--muted); }
       .more { margin-top: 2rem; }
     </style>
   </head>

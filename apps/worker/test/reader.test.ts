@@ -61,6 +61,7 @@ describe("the posts a reader may see", () => {
       "publishedAt",
       "slug",
       "subtitle",
+      "tags",
       "title",
     ]);
     const full = await getPublishedPost(db(), "hello");
@@ -70,6 +71,7 @@ describe("the posts a reader may see", () => {
       "publishedAt",
       "slug",
       "subtitle",
+      "tags",
       "title",
     ]);
   });

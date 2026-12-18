@@ -26,6 +26,8 @@ const createBody = z
     subtitle: z.string().max(1000).optional(),
     // The text is a Tiptap document. packages/core checks its shape and size.
     content: z.record(z.string(), z.unknown()).optional(),
+    // Tag names. packages/core checks each name and allows at most 5.
+    tags: z.array(z.string().max(200)).max(50).optional(),
   })
   .strict();
 
@@ -35,6 +37,7 @@ const changeBody = z
     title: z.string().max(500).optional(),
     subtitle: z.string().max(1000).optional(),
     content: z.record(z.string(), z.unknown()).optional(),
+    tags: z.array(z.string().max(200)).max(50).optional(),
   })
   .strict();
 
@@ -44,6 +47,7 @@ const publishBody = z.object({ scheduledAt: z.string().max(40).optional() }).str
 const listQuery = z.object({
   status: z.string().max(20).optional(),
   q: z.string().max(500).optional(),
+  tag: z.string().max(200).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
@@ -59,6 +63,7 @@ function present(post: PostSummary) {
     status: post.status,
     delivery: post.delivery,
     createdBy: post.createdBy,
+    tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
     createdAt: post.createdAt.toISOString(),

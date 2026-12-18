@@ -23,6 +23,7 @@ function post(over: Partial<PostItem>): PostItem {
     status: "draft",
     delivery: "none",
     createdBy: "person",
+    tags: [],
     scheduledAt: null,
     publishedAt: null,
     createdAt: "2026-12-14T08:00:00Z",

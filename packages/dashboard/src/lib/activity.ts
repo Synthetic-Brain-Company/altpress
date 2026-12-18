@@ -77,6 +77,8 @@ export function describe(entry: Pick<ActivityEntry, "action" | "targetId" | "det
       return "Edited a post";
     case "post.deleted":
       return "Deleted a post";
+    case "tag.created":
+      return "Made a tag";
     case "media.uploaded":
       return "Added a picture";
     case "approval.requested":

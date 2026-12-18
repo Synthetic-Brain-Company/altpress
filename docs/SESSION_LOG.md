@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 27: Phase 2, PR 26: Tags (branch `feat/tags`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Tags", at most 5 on a post or newsletter, with the editor, the list and the reader pages. Staff and keys with `drafts:write` may make tags.
+**Done:** Migration 0011 (`tags`, `post_tags`, additive). `packages/core`: `tags.ts` (names, limit, saving with the post, list, create), `tags` on every post, a `tag` filter, tags on the public posts. Worker: `GET` and `POST /api/v1/tags`, `tags` in the post routes, `/tag/{slug}` page, tag links on post pages, `category` in RSS. Dashboard: tag box in the editor, Tags column and tag filter in Posts. No new package. D-044. `docs/API.md` updated.
+**Decisions:** D-044 (Proposed).
+**Checked:** typecheck (20), lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build`. Browser check of the editor tag box and the Posts list with a fake API. Real dev server: tagged drafts made with an agent key, a 6th tag refused, tag pages, post page links and RSS categories. I broke the code 10 ways (no limit, duplicates counted, old links kept, drafts counted, anyone may make or list tags, edit or create ignoring tags, the tag filter ignored in the post list and on the reader side). Every one failed a test.
+**Not done:** Rename and delete for tags, tag pages in the sitemap, tags in `/slug.md` and `llms.txt`, tag filter for the MCP tools (`search_posts`), a run on Cloudflare's network. **Test file changes:** table lists and field lists got the new names (see D-044).
+**Status:** Complete
+
+---
+
 ## Session 26: Phase 2, PR 25: Pictures in posts (branch `feat/images`)
 
 **Date:** 2026-12-18

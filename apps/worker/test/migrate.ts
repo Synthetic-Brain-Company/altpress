@@ -16,6 +16,8 @@ const OUR_TABLES = [
   "settings",
   "secrets",
   "agent_keys",
+  "post_tags",
+  "tags",
   "posts",
   "media",
   "approval_requests",

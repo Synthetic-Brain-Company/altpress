@@ -493,3 +493,20 @@ Entry format:
 **Why:** Writers need pictures, and a post must not be able to pull anything from another site into a reader's browser.
 **Note:** Tested in workerd with a real R2 simulation, and 9 code breaks were each caught. The real dev server accepted a real PNG, served it back byte for byte, answered 304 with its etag, and refused SVG and a request with no key. Not run on real R2.
 **Source:** Phase 2, PR 25 (images).
+
+## D-044: Tags on posts
+
+**Status:** Proposed
+**Decision:**
+- **Up to 5 tags on a post.** Mridu set the limit. A newsletter is a post that is sent by email, so it has the same tags. The limit is checked in `packages/core` for every door (dashboard, API, agent keys). It is `MAX_TAGS_PER_POST`.
+- **Two tables, additive (migration 0011):** `tags` (`tag_` ID, name, unique slug) and `post_tags` (post, tag, position). Deleting a post or tag removes its links.
+- **The address of a tag is its slug:** the name in lower case with letters and numbers of any script (Indian scripts included) and a dash between words. "Home Loans" and "home-loans" are one tag, and the first spelling stays. A name with no letter or number is refused. A name is at most 40 characters.
+- **Tags are saved with the post change** in one batch, with the activity entry. Editing tags changes the live page only when the post is live (the content version goes up, as for any live edit). A tag that no post uses any more stays in the list. There is no rename or delete yet.
+- **Who:** staff and keys with `drafts:write` may make tags and set them on the drafts they may edit. `GET /tags` needs `posts:read`. An agent can only tag a draft that the same key made, like any other edit.
+- **The dashboard** saves tags at once when a chip is added or removed (not with the 1-second autosave of the text), so the server's answer can undo a refused tag. It has a tag box with suggestions in the editor, a Tags column ("Money +2") and a tag filter in the Posts list.
+- **Reader site:** a tag link under the date on a post page, a page `/tag/{slug}` (20 a page), and `category` in the RSS feed. A tag that has no live post is the `404` page. Tag pages are not in the sitemap yet, and the Markdown page and `llms.txt` do not list tags.
+- **Test file changes to flag:** `"post_tags"` and `"tags"` were added to the table lists in `auth.test.ts`, `core.test.ts`, `db.test.ts` and `migrate.ts`, and to the expected tables in `db.test.ts`. `reader.test.ts` has `"tags"` added to two lists of the fields a reader may see. `home.test.ts` has `tags: []` in its post builder. No test was weakened.
+**Why:** Readers browse by topic, and writers need to group posts. The limit of 5 keeps the Tags column and the tag pages tidy.
+**Note:** 21 tests in workerd, 7 core unit tests and 10 dashboard tests. Ten code breaks were each caught. The dashboard was checked in a real browser with a fake API (add by Enter and comma, the 6th refused, remove, the server refusing and the box going back). The real dev server made tagged drafts through an agent key, refused a 6th tag, and served `/tag/{slug}` (also for a Hindi tag), the post page links and the RSS categories. Not run on Cloudflare's network.
+**Source:** Phase 2, PR 26 (tags).
+

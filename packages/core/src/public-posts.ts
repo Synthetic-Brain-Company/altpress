@@ -1,5 +1,6 @@
-import { and, type Db, desc, eq, isNull, posts, sql } from "@altpress/db";
+import { and, type Db, desc, eq, isNull, posts, postTags, sql, tags } from "@altpress/db";
 import { CoreError } from "./errors";
+import { tagsForPosts } from "./tags";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -11,6 +12,8 @@ export interface PublicPostSummary {
   title: string;
   subtitle: string;
   slug: string;
+  /** At most 5. Only what a reader needs: the name and the address part. */
+  tags: { name: string; slug: string }[];
   publishedAt: Date;
 }
 
@@ -31,12 +34,16 @@ function parseContent(text: string): unknown {
   }
 }
 
-function toSummary(row: typeof posts.$inferSelect): PublicPostSummary {
+function toSummary(
+  row: typeof posts.$inferSelect,
+  tagged: Map<string, { name: string; slug: string }[]>,
+): PublicPostSummary {
   return {
     id: row.id,
     title: row.title,
     subtitle: row.subtitle,
     slug: row.slug,
+    tags: tagged.get(row.id) ?? [],
     // A published row always has the time. Its creation time is the fallback for a broken row.
     publishedAt: row.publishedAt ?? row.createdAt,
   };
@@ -57,10 +64,28 @@ function decodeCursor(cursor: string): { at: number; id: string } {
   throw new CoreError("invalid_input", "This page link is not valid.", "cursor");
 }
 
-/** The live posts (not pages), newest first, a page at a time. For the home page and llms.txt. */
+/** The tags of these posts, as a reader sees them (name and address only). */
+async function publicTags(db: Db, rows: (typeof posts.$inferSelect)[]) {
+  const found = await tagsForPosts(
+    db,
+    rows.map((row) => row.id),
+  );
+  const result = new Map<string, { name: string; slug: string }[]>();
+  for (const [id, list] of found)
+    result.set(
+      id,
+      list.map(({ name, slug }) => ({ name, slug })),
+    );
+  return result;
+}
+
+/**
+ * The live posts (not pages), newest first, a page at a time. For the home page, the tag pages
+ * (`tag` is the tag's address part) and llms.txt.
+ */
 export async function listPublishedPosts(
   db: Db,
-  options: { cursor?: string; limit?: number } = {},
+  options: { cursor?: string; limit?: number; tag?: string } = {},
 ): Promise<{ items: PublicPostSummary[]; nextCursor: string | null }> {
   const limit = Math.min(
     Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
@@ -74,6 +99,9 @@ export async function listPublishedPosts(
       and(
         LIVE,
         eq(posts.kind, "post"),
+        options.tag === undefined
+          ? undefined
+          : sql`exists (select 1 from ${postTags} join ${tags} on ${tags.id} = ${postTags.tagId} where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${options.tag.slice(0, MAX_SLUG_LENGTH)})`,
         after
           ? sql`(${posts.publishedAt} < ${after.at} or (${posts.publishedAt} = ${after.at} and ${posts.id} < ${after.id}))`
           : undefined,
@@ -81,7 +109,9 @@ export async function listPublishedPosts(
     )
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(limit + 1);
-  const items = rows.slice(0, limit).map(toSummary);
+  const page = rows.slice(0, limit);
+  const tagged = await publicTags(db, page);
+  const items = page.map((row) => toSummary(row, tagged));
   const last = items[items.length - 1];
   return {
     items,
@@ -98,7 +128,7 @@ export async function getPublishedPost(db: Db, slug: string): Promise<PublicPost
     .where(and(LIVE, eq(posts.slug, slug)))
     .limit(1);
   if (!row) return null;
-  return { ...toSummary(row), content: parseContent(row.content) };
+  return { ...toSummary(row, await publicTags(db, [row])), content: parseContent(row.content) };
 }
 
 /** The newest live posts with their text, for the RSS feed. At most 50, so the feed stays small. */
@@ -109,5 +139,6 @@ export async function listPublishedWithContent(db: Db, limit = 20): Promise<Publ
     .where(and(LIVE, eq(posts.kind, "post")))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 50));
-  return rows.map((row) => ({ ...toSummary(row), content: parseContent(row.content) }));
+  const tagged = await publicTags(db, rows);
+  return rows.map((row) => ({ ...toSummary(row, tagged), content: parseContent(row.content) }));
 }

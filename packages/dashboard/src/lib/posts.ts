@@ -1,4 +1,5 @@
 import { call } from "./settings-api";
+import type { TagItem } from "./tags";
 
 export type PostStatus = "draft" | "scheduled" | "published";
 export type PostTab = "all" | PostStatus;
@@ -13,6 +14,7 @@ export interface PostItem {
   status: PostStatus;
   delivery: "none" | "web" | "email" | "both";
   createdBy: "person" | "agent";
+  tags: TagItem[];
   scheduledAt: string | null;
   publishedAt: string | null;
   createdAt: string;
@@ -37,10 +39,11 @@ export const TABS: readonly { id: PostTab; label: string }[] = [
 ];
 
 export const postsApi = {
-  list: (options: { tab: PostTab; search: string; cursor: string | null }) => {
+  list: (options: { tab: PostTab; search: string; cursor: string | null; tag?: string }) => {
     const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
     if (options.tab !== "all") query.set("status", options.tab);
     if (options.search.trim() !== "") query.set("q", options.search.trim());
+    if (options.tag) query.set("tag", options.tag);
     if (options.cursor) query.set("cursor", options.cursor);
     return call<PostPage>(`?${query}`, {}, "/api/v1/posts");
   },
