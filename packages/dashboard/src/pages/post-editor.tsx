@@ -621,6 +621,8 @@ function EditorBody({ post }: { post: PostDetail }) {
 
       <PostSettings
         post={post}
+        status={status}
+        title={title}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         returnFocus={settingsButton}

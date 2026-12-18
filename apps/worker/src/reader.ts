@@ -46,6 +46,22 @@ export function dateText(date: Date): string {
   }).format(date);
 }
 
+/**
+ * What the head of a post page says about the post. The writer's own search title and description
+ * win. Without them the post title and the start of the text are used. The share image is the
+ * cover, as a full address, and only when the site's own address is known.
+ */
+export function postHead(post: PublicPost, siteName: string, origin: string) {
+  return {
+    title: `${post.seoTitle || post.title} | ${siteName}`,
+    description: post.seoDescription || excerpt(post.content) || post.subtitle || undefined,
+    image:
+      origin && post.cover
+        ? { url: `${origin}${post.cover.url}`, width: post.cover.width, height: post.cover.height }
+        : undefined,
+  };
+}
+
 /** A post as Markdown, for `/{slug}.md`. */
 export function postMarkdown(post: PublicPost): string {
   const parts = [`# ${escapeMarkdown(post.title)}`];

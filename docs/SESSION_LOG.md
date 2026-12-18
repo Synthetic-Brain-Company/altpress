@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 28: Phase 2, PR 27: SEO and metadata in the drawer (branch `feat/seo-metadata`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "SEO and metadata in the drawer": search title, search description, share image (the cover) and the address. Mridu approved changing one old test line and adding the `approved-test-change` label.
+**Done:** Migration 0013 (`posts.seo_title`, `posts.seo_description`, additive). `packages/core`: `seoTitle`, `seoDescription` and `slug` in `updatePost` with checks (address rules, live post keeps its address, taken, reserved). Worker: fields in the post routes, `postHead` in `reader.ts` (title, description, share image), the post page and layout use them (`og:image`, `twitter:card`). Dashboard: an SEO section in the Settings drawer. No new package. D-045. `docs/API.md` updated.
+**Decisions:** D-045 (Proposed).
+**Checked:** typecheck (20), lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build`. Browser check of the SEO boxes (save on leaving, address clean-up, refusal going back, no request without a change, save on Escape, locked address for a live post). Real dev server: new `<title>`, description and share image tags, escaped, new address live, old address 404. I broke the code 10 ways. 9 failed a test. 1 (no early "taken" check) is an equal-effect change because the database refuses it too.
+**Not done:** A search result preview, JSON-LD, old-link redirects for an address change, SEO for the home page and tag pages, a run on Cloudflare's network. **Test file changes:** one line in `edit-delete.test.ts` (approved), and additions in `reader.test.ts` and `home.test.ts` (see D-045).
+**Status:** Complete
+
+---
+
 ## Session 27: Phase 2, PR 26: Tags and the post settings drawer (branch `feat/tags`)
 
 **Date:** 2026-12-18

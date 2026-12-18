@@ -23,6 +23,8 @@ function post(over: Partial<PostItem>): PostItem {
     status: "draft",
     delivery: "none",
     createdBy: "person",
+    seoTitle: "",
+    seoDescription: "",
     tags: [],
     cover: null,
     author: null,

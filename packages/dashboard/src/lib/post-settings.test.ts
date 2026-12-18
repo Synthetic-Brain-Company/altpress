@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authorToSend, authorValue, postSettingsApi } from "./post-settings";
+import {
+  authorToSend,
+  authorValue,
+  cleanAddress,
+  lengthHint,
+  postSettingsApi,
+  saveSeoField,
+} from "./post-settings";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -53,5 +60,35 @@ describe("postSettingsApi", () => {
     const calls = fake({ data: [{ id: "usr_a", name: "A" }] });
     expect(await postSettingsApi.authors()).toEqual({ data: [{ id: "usr_a", name: "A" }] });
     expect(calls[0]?.url).toBe("/api/v1/authors");
+  });
+});
+
+describe("the search fields", () => {
+  it("saves one field at a time with a PATCH", async () => {
+    const calls = fake({ seoTitle: "T", seoDescription: "", slug: "s" });
+    await saveSeoField("pst_x", "seoTitle", "T");
+    await saveSeoField("pst_x", "slug", "new-one");
+    expect(calls.map((c) => [c.url, c.init.method])).toEqual([
+      ["/api/v1/posts/pst_x", "PATCH"],
+      ["/api/v1/posts/pst_x", "PATCH"],
+    ]);
+    expect(calls.map((c) => JSON.parse(String(c.init.body)))).toEqual([
+      { seoTitle: "T" },
+      { slug: "new-one" },
+    ]);
+  });
+
+  it("makes a safe address out of what was typed", () => {
+    expect(cleanAddress("  Rent in March!  ")).toBe("rent-in-march");
+    expect(cleanAddress("Café --- au lait")).toBe("cafe-au-lait");
+    expect(cleanAddress("a/b\\c")).toBe("a-b-c");
+    expect(cleanAddress("!!!")).toBe("");
+    expect(cleanAddress("x".repeat(80))).toHaveLength(60);
+    expect(cleanAddress(`${"x".repeat(59)} yy`)).toBe("x".repeat(59));
+  });
+
+  it("says how long the text is", () => {
+    expect(lengthHint(0, 60)).toBe("0 characters. About 60 show best in search.");
+    expect(lengthHint(1, 160)).toBe("1 character. About 160 show best in search.");
   });
 });

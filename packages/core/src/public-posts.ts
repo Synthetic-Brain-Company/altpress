@@ -15,6 +15,10 @@ export interface PublicPostSummary {
   slug: string;
   /** At most 5. Only what a reader needs: the name and the address part. */
   tags: { name: string; slug: string }[];
+  /** For `<title>` and link previews. Empty means use the title. */
+  seoTitle: string;
+  /** For the description meta tag. Empty means use the start of the text. */
+  seoDescription: string;
   /** The cover picture, as the reader needs it. */
   cover: { url: string; width: number; height: number } | null;
   /** The name of the author the writer chose, or null. Never an email or an ID. */
@@ -51,6 +55,8 @@ function toSummary(
     title: row.title,
     subtitle: row.subtitle,
     slug: row.slug,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     tags: tagged.get(row.id) ?? [],
     cover: cover ? { url: cover.url, width: cover.width, height: cover.height } : null,
     author: author ? { name: author.name } : null,

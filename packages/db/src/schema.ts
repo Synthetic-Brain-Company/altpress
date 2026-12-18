@@ -286,6 +286,10 @@ export const posts = sqliteTable(
     idempotencyKey: text("idempotency_key"),
     scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    /** What search engines and link previews show as the title. Empty uses the post title. */
+    seoTitle: text("seo_title").notNull().default(""),
+    /** What search engines and link previews show as the description. Empty uses the start of the text. */
+    seoDescription: text("seo_description").notNull().default(""),
     /** The cover picture: a `media` ID. Empty when the post has none. packages/core checks that it exists. */
     coverMediaId: text("cover_media_id"),
     /** The staff member shown as the author on the reader site. Empty shows no name. packages/core checks the person. */
