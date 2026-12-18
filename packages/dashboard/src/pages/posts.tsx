@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, CalendarClock, Check, Pencil, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   type PostTab,
   postsApi,
   rangeLabel,
+  rowAction,
   statusView,
   TABS,
 } from "../lib/posts";
@@ -58,6 +59,18 @@ export function Posts() {
     const timer = setTimeout(() => setSearch(typed), 250);
     return () => clearTimeout(timer);
   }, [typed]);
+
+  const queryClient = useQueryClient();
+  // The row that waits for "yes, do it". Going live is the writer's own decision.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const change = useMutation({
+    mutationFn: ({ id, kind }: { id: string; kind: "publish" | "unpublish" }) =>
+      kind === "publish" ? postsApi.publish(id) : postsApi.unpublish(id),
+    onSettled: () => {
+      setConfirming(null);
+      return queryClient.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
 
   const cursor = cursors[cursors.length - 1] ?? null;
   const posts = useQuery({
@@ -143,6 +156,12 @@ export function Posts() {
         />
       </div>
 
+      {change.isError ? (
+        <p role="alert" className="mt-3 text-xs text-danger-ink">
+          {problemText(change.error)}
+        </p>
+      ) : null}
+
       {posts.isError ? (
         <p role="alert" className="mt-3 text-xs text-danger-ink">
           {problemText(posts.error)}
@@ -174,8 +193,11 @@ export function Posts() {
               <th scope="col" className="w-44 py-2 pr-3 font-medium">
                 Date
               </th>
-              <th scope="col" className="w-32 py-2 font-medium">
+              <th scope="col" className="w-32 py-2 pr-3 font-medium">
                 Goes to
+              </th>
+              <th scope="col" className="w-56 py-2 text-right font-medium">
+                <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
@@ -189,8 +211,46 @@ export function Posts() {
                   <StatusChip post={post} />
                 </td>
                 <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateLabel(post)}</td>
-                <td className="py-2.5 whitespace-nowrap text-muted">
+                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
                   {deliveryLabel(post.delivery)}
+                </td>
+                <td className="py-2.5 text-right">
+                  {(() => {
+                    const action = rowAction(post);
+                    if (!action) return null;
+                    if (confirming !== post.id) {
+                      return (
+                        <button
+                          type="button"
+                          className={PAGE_BUTTON}
+                          aria-label={`${action.label} ${post.title}`}
+                          onClick={() => setConfirming(post.id)}
+                        >
+                          {action.label}
+                        </button>
+                      );
+                    }
+                    return (
+                      <span className="inline-flex gap-2">
+                        <button
+                          type="button"
+                          className={PAGE_BUTTON}
+                          disabled={change.isPending}
+                          onClick={() => change.mutate({ id: post.id, kind: action.id })}
+                        >
+                          {action.confirm}
+                        </button>
+                        <button
+                          type="button"
+                          className={PAGE_BUTTON}
+                          disabled={change.isPending}
+                          onClick={() => setConfirming(null)}
+                        >
+                          Cancel
+                        </button>
+                      </span>
+                    );
+                  })()}
                 </td>
               </tr>
             ))}

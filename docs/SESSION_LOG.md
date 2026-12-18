@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 16: Phase 1, PR 15: Publish a post (branch `feat/publish-post`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Publish a post".
+**Done:** `publishPost`, `unpublishPost`, `getPost` and `applyPublish` in `packages/core`. Approving a `posts.publish` request now makes the post live (once). Routes `GET /api/v1/posts/{id}`, `POST /posts/{id}/publish` and `/unpublish`. "Publish" and "Take down" in the Posts list with a confirm step. 14 tests in a new file `tests/approval/publish.test.ts`, 8 route tests in `apps/worker/test/publish.test.ts`, 1 dashboard test. No migration, no new package, no changeset. D-033. `docs/API.md` updated.
+**Decisions:** D-033 (Proposed). Question for Mridu: "Take down" sets `delivery` back to `none`. Is that right?
+**Checked:** typecheck 20 of 20, lint, `pnpm test` 146, `test:workers` 168, `test:access` 16, `test:approval` 33, `db:check`, licence check, `cf build`. I opened the Posts page in Chromium with the API faked (light and dark, the confirm step, and an error). I broke the code on purpose 4 ways (a key skips the gate, a rejected request also publishes, no "already live" check, unpublish open to everyone). All were caught.
+**Not done:** A route that accepts an agent key (so the `202` answer is not reachable over HTTP yet). Scheduling. Cache and content version. The author-may-publish setting. Cancelling a waiting request when a post is edited (no edit route yet). Rows for the new routes in `tests/access/matrix.ts` (protected file; needs Mridu to name the change).
+**Status:** Complete
+
+---
+
 ## Session 15: Phase 1, PR 14: Approval gate and Approvals screen (branch `feat/approval-gate`)
 
 **Date:** 2026-12-18

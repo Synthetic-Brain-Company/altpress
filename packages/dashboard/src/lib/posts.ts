@@ -44,7 +44,25 @@ export const postsApi = {
     if (options.cursor) query.set("cursor", options.cursor);
     return call<PostPage>(`?${query}`, {}, "/api/v1/posts");
   },
+  // The body is an empty JSON object: the API needs a JSON body on every write.
+  publish: (id: string) =>
+    call<PostItem>(`/${id}/publish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
+  unpublish: (id: string) =>
+    call<PostItem>(`/${id}/unpublish`, { method: "POST", body: "{}" }, "/api/v1/posts"),
 };
+
+/** The one button a row may show. A draft can go live. A live post can come down. */
+export function rowAction(
+  post: Pick<PostItem, "status">,
+): { id: "publish" | "unpublish"; label: string; confirm: string } | null {
+  if (post.status === "draft") {
+    return { id: "publish", label: "Publish", confirm: "Publish now" };
+  }
+  if (post.status === "published") {
+    return { id: "unpublish", label: "Take down", confirm: "Take down now" };
+  }
+  return null;
+}
 
 export interface StatusView {
   label: string;

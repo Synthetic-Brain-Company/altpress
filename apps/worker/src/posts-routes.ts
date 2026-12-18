@@ -1,4 +1,12 @@
-import { CoreError, createDraft, listPosts, type PostSummary } from "@altpress/core";
+import {
+  CoreError,
+  createDraft,
+  getPost,
+  listPosts,
+  type PostSummary,
+  publishPost,
+  unpublishPost,
+} from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -75,6 +83,31 @@ export function postsRoutes() {
       idempotencyKey: c.req.header("idempotency-key") ?? undefined,
     });
     return c.json(present(post), created ? 201 : 200);
+  });
+
+  /** One post with its text (Tiptap JSON). */
+  app.get("/:id", async (c) => {
+    const post = await getPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    return c.json({ ...present(post), content: post.content });
+  });
+
+  /**
+   * Makes a post live. A person with the right role: 200 with the post. A key with `publish:request`
+   * would get 202 with the approval request. The post does not change until a person approves.
+   */
+  app.post("/:id/publish", async (c) => {
+    const result = await publishPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    if (result.outcome === "waiting") {
+      return c.json({ approval: { id: result.approval.id, status: "waiting" } }, 202);
+    }
+    return c.json(present(result.post));
+  });
+
+  /** Takes a live post down. It goes back to a draft. Owner or Editor only. */
+  app.post("/:id/unpublish", async (c) => {
+    return c.json(
+      present(await unpublishPost(createDb(c.env.DB), c.get("actor"), c.req.param("id"))),
+    );
   });
 
   app.onError((caught, c) => {

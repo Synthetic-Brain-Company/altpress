@@ -11,8 +11,10 @@ import {
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
+import { type ApprovalRecord, gate } from "./approvals";
 import { CoreError } from "./errors";
-import { type Actor, assertAllowed } from "./permissions";
+import { type Actor, assertAllowed, decide } from "./permissions";
+import { applyPublish } from "./publish";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -274,4 +276,113 @@ export async function listPosts(
     nextCursor: rows.length > limit && last ? encodeCursor(last.updatedAt, last.id) : null,
     counts,
   };
+}
+
+/** One post with its text (Tiptap JSON). A post this actor may not see is "not found". */
+export interface PostDetail extends PostSummary {
+  content: unknown;
+}
+
+async function visiblePost(db: Db, actor: Actor, id: string) {
+  const [row] = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.id, id), visibleTo(actor)))
+    .limit(1);
+  if (!row) throw new CoreError("not_found", "No post has this ID.");
+  return row;
+}
+
+function parseContent(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { type: "doc", content: [] };
+  }
+}
+
+export async function getPost(db: Db, actor: Actor, id: string): Promise<PostDetail> {
+  assertAllowed(actor, "posts.read");
+  const row = await visiblePost(db, actor, id);
+  return { ...toSummary(row), content: parseContent(row.content) };
+}
+
+const PREVIEW_LENGTH = 1500;
+
+/** The plain words of a Tiptap document, so a person can read what they approve. Never HTML. */
+function plainText(node: unknown, parts: string[] = []): string {
+  if (typeof node !== "object" || node === null || parts.join(" ").length > PREVIEW_LENGTH) {
+    return parts.join(" ");
+  }
+  const { text, content } = node as { text?: unknown; content?: unknown };
+  if (typeof text === "string") parts.push(text);
+  if (Array.isArray(content)) for (const child of content) plainText(child, parts);
+  return parts.join(" ");
+}
+
+export type PublishResult =
+  { outcome: "published"; post: PostSummary } | { outcome: "waiting"; approval: ApprovalRecord };
+
+/**
+ * Asks to make a post live. The approval gate decides:
+ * - an Owner or Editor (or an Author, if the owner allows it, for their own post): live at once.
+ * - a key with `publish:request`: nothing changes. A request waits for a person.
+ * Publishing a post that is already live changes nothing.
+ */
+export async function publishPost(
+  db: Db,
+  actor: Actor,
+  id: string,
+  options: { authorsMayPublish?: boolean } = {},
+): Promise<PublishResult> {
+  // Someone who could never publish, even in the best case, learns nothing about the post.
+  if (decide(actor, "posts.publish", { resource: "own", authorsMayPublish: true }) === "deny") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const row = await visiblePost(db, actor, id);
+  const own = actor.type === "user" && row.createdById === actor.id;
+  const outcome = await gate(
+    db,
+    actor,
+    "posts.publish",
+    {
+      targetType: "post",
+      targetId: row.id,
+      title: row.title,
+      willHappen: `Publish "${row.title}" on your site.`,
+      preview: [row.subtitle, plainText(parseContent(row.content))]
+        .filter((part) => part !== "")
+        .join("\n\n")
+        .slice(0, PREVIEW_LENGTH),
+    },
+    { resource: own ? "own" : "other", authorsMayPublish: options.authorsMayPublish === true },
+  );
+  if (outcome.outcome === "waiting") return { outcome: "waiting", approval: outcome.approval };
+
+  await applyPublish(db, actor, row.id);
+  return { outcome: "published", post: toSummary(await visiblePost(db, actor, id)) };
+}
+
+/** Takes a live post down. It goes back to a draft. Owner or Editor only. */
+export async function unpublishPost(db: Db, actor: Actor, id: string): Promise<PostSummary> {
+  if (decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const row = await visiblePost(db, actor, id);
+  if (row.status !== "published") {
+    throw new CoreError("conflict", "This post is not published.");
+  }
+  const now = new Date();
+  const changed = await db
+    .update(posts)
+    .set({ status: "draft", delivery: "none", publishedAt: null, updatedAt: now })
+    .where(and(eq(posts.id, id), eq(posts.status, "published")))
+    .returning({ id: posts.id });
+  if (changed.length === 0) throw new CoreError("conflict", "This post is not published.");
+  await activityInsert(db, actor, {
+    action: "post.unpublished",
+    targetType: "post",
+    targetId: id,
+  });
+  return toSummary(await visiblePost(db, actor, id));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLabel, deliveryLabel, postsApi, rangeLabel, statusView } from "./posts";
+import { dateLabel, deliveryLabel, postsApi, rangeLabel, rowAction, statusView } from "./posts";
 
 const NOW = new Date("2026-12-17T10:00:00Z");
 
@@ -111,5 +111,13 @@ describe("postsApi.list", () => {
       "/api/v1/posts?limit=10",
       "/api/v1/posts?limit=10&status=draft&q=gold&cursor=abc",
     ]);
+  });
+});
+
+describe("rowAction", () => {
+  it("lets a draft go live and a live post come down", () => {
+    expect(rowAction({ status: "draft" })?.id).toBe("publish");
+    expect(rowAction({ status: "published" })?.id).toBe("unpublish");
+    expect(rowAction({ status: "scheduled" })).toBeNull();
   });
 });
