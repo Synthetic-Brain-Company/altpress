@@ -4,10 +4,14 @@ import {
   desc,
   eq,
   isNull,
+  media,
   POST_STATUSES,
   type PostStatus,
   posts,
+  postTags,
   sql,
+  tags,
+  user,
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
@@ -15,7 +19,9 @@ import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
 import { bumpContentVersion, contentVersionBump } from "./content-version";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
+import { loadExtras, type PostAuthor, type PostCover } from "./post-extras";
 import { applyPublish, applySchedule, checkedScheduleTime } from "./publish";
+import { checkedTagName, checkedTags, type TagRecord, tagStatements, tagsForPosts } from "./tags";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -39,6 +45,11 @@ export interface PostSummary {
   delivery: "none" | "web" | "email" | "both";
   /** `agent` when a key made the draft, so the list can say "Agent draft". */
   createdBy: "person" | "agent";
+  /** At most 5, in the order the writer gave them. */
+  tags: TagRecord[];
+  cover: PostCover | null;
+  /** The person shown as the author on the reader site, or null for no name. */
+  author: PostAuthor | null;
   scheduledAt: Date | null;
   publishedAt: Date | null;
   createdAt: Date;
@@ -50,13 +61,17 @@ export interface NewDraft {
   subtitle?: string;
   /** Tiptap JSON. An empty document if left out. */
   content?: unknown;
+  /** Tag names, at most 5. New names make new tags. */
+  tags?: unknown;
   /** A retry with the same value gives back the first draft. */
   idempotencyKey?: string;
 }
 
 export type PostCounts = Record<"all" | PostStatus, number>;
 
-function toSummary(row: typeof posts.$inferSelect): PostSummary {
+type Extras = Awaited<ReturnType<typeof loadExtras>>;
+
+function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Extras): PostSummary {
   return {
     id: row.id,
     kind: row.kind,
@@ -66,11 +81,57 @@ function toSummary(row: typeof posts.$inferSelect): PostSummary {
     status: row.status,
     delivery: row.delivery,
     createdBy: row.createdByType === "agent_key" ? "agent" : "person",
+    tags,
+    cover: extras.coverOf(row),
+    author: extras.authorOf(row),
     scheduledAt: row.scheduledAt,
     publishedAt: row.publishedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+/** A cover picture must be one that was uploaded. Null takes the cover off. */
+async function checkedCover(db: Db, value: unknown): Promise<string | null> {
+  if (value === null) return null;
+  if (typeof value !== "string" || !/^med_[0-9A-Za-z]{24}$/.test(value)) {
+    throw invalid("The cover must be a picture you uploaded.", "coverMediaId");
+  }
+  const [found] = await db.select({ id: media.id }).from(media).where(eq(media.id, value)).limit(1);
+  if (!found) throw invalid("This picture was not found. Upload it again.", "coverMediaId");
+  return value;
+}
+
+/**
+ * The author is a person's decision, so a key can never set it. An Author may name only
+ * themselves. The person must be staff (Owner, Editor or Author). Null shows no author.
+ */
+async function checkedAuthor(db: Db, actor: Actor, value: unknown): Promise<string | null> {
+  if (actor.type !== "user") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length === 0 || value.length > 100) {
+    throw invalid("The author must be a person on your team.", "authorId");
+  }
+  if (actor.role === "author" && value !== actor.id) {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const [person] = await db
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.id, value))
+    .limit(1);
+  if (!person || !["owner", "editor", "author"].includes(person.role)) {
+    throw invalid("The author must be a person on your team.", "authorId");
+  }
+  return person.id;
+}
+
+/** One post's summary with its tags. A list asks for all its tags at once instead. */
+async function summaryOf(db: Db, row: typeof posts.$inferSelect): Promise<PostSummary> {
+  const [found, extras] = await Promise.all([tagsForPosts(db, [row.id]), loadExtras(db, [row])]);
+  return toSummary(row, found.get(row.id) ?? [], extras);
 }
 
 function invalid(message: string, field: string): CoreError {
@@ -173,11 +234,12 @@ export async function createDraft(
   const title = checkedText(input.title, "title", MAX_TITLE_LENGTH, true);
   const subtitle = checkedText(input.subtitle ?? "", "subtitle", MAX_SUBTITLE_LENGTH, false);
   const content = checkedContent(input.content);
+  const wantedTags = input.tags === undefined ? [] : checkedTags(input.tags);
   let key: string | null = null;
   if (input.idempotencyKey !== undefined) {
     key = checkedText(input.idempotencyKey, "Idempotency-Key", MAX_IDEMPOTENCY_KEY_LENGTH, true);
     const earlier = await findByKey(db, actor, key);
-    if (earlier) return { post: toSummary(earlier), created: false };
+    if (earlier) return { post: await summaryOf(db, earlier), created: false };
   }
 
   const id = generateId("pst");
@@ -195,18 +257,19 @@ export async function createDraft(
   try {
     await db.batch([
       insert,
+      ...(await tagStatements(db, actor, id, wantedTags)),
       activityInsert(db, actor, { action: "post.draft_created", targetType: "post", targetId: id }),
     ]);
   } catch (error) {
     // Two requests with one Idempotency-Key at once: the second finds the first.
     const earlier = key ? await findByKey(db, actor, key) : null;
-    if (earlier) return { post: toSummary(earlier), created: false };
+    if (earlier) return { post: await summaryOf(db, earlier), created: false };
     throw error;
   }
   const rows = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
   const row = rows[0];
   if (!row) throw new Error("The draft was not saved.");
-  return { post: toSummary(row), created: true };
+  return { post: await summaryOf(db, row), created: true };
 }
 
 // A cursor is the edit time and ID of the last post on the page. It is only ever made and read here.
@@ -236,7 +299,7 @@ function visibleTo(actor: Actor) {
 export async function listPosts(
   db: Db,
   actor: Actor,
-  options: { status?: string; search?: string; cursor?: string; limit?: number } = {},
+  options: { status?: string; search?: string; tag?: string; cursor?: string; limit?: number } = {},
 ): Promise<{ items: PostSummary[]; nextCursor: string | null; counts: PostCounts }> {
   assertAllowed(actor, "posts.read");
   const limit = Math.min(
@@ -254,6 +317,7 @@ export async function listPosts(
     throw invalid(`The search can be at most ${MAX_SEARCH_LENGTH} characters.`, "q");
   }
   const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const tag = options.tag === undefined ? null : checkedTagName(options.tag, "tag").slug;
 
   const visible = visibleTo(actor);
   // % and _ in the search are plain letters, not wildcards.
@@ -263,6 +327,9 @@ export async function listPosts(
     status ? eq(posts.status, status) : undefined,
     search
       ? sql`(${posts.title} like ${like} escape '\\' or ${posts.subtitle} like ${like} escape '\\')`
+      : undefined,
+    tag
+      ? sql`exists (select 1 from ${postTags} join ${tags} on ${tags.id} = ${postTags.tagId} where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${tag})`
       : undefined,
     after
       ? sql`(${posts.updatedAt} < ${after.at} or (${posts.updatedAt} = ${after.at} and ${posts.id} < ${after.id}))`
@@ -288,7 +355,15 @@ export async function listPosts(
     counts[group.status] = Number(group.total);
     counts.all += Number(group.total);
   }
-  const items = rows.slice(0, limit).map(toSummary);
+  const page = rows.slice(0, limit);
+  const [tagged, extras] = await Promise.all([
+    tagsForPosts(
+      db,
+      page.map((row) => row.id),
+    ),
+    loadExtras(db, page),
+  ]);
+  const items = page.map((row) => toSummary(row, tagged.get(row.id) ?? [], extras));
   const last = items[items.length - 1];
   return {
     items,
@@ -323,7 +398,7 @@ function parseContent(text: string): unknown {
 export async function getPost(db: Db, actor: Actor, id: string): Promise<PostDetail> {
   assertAllowed(actor, "posts.read");
   const row = await visiblePost(db, actor, id);
-  return { ...toSummary(row), content: parseContent(row.content) };
+  return { ...(await summaryOf(db, row)), content: parseContent(row.content) };
 }
 
 const PREVIEW_LENGTH = 1500;
@@ -389,10 +464,10 @@ export async function publishPost(
 
   if (at) {
     await applySchedule(db, actor, row.id, at);
-    return { outcome: "scheduled", post: toSummary(await visiblePost(db, actor, id)) };
+    return { outcome: "scheduled", post: await summaryOf(db, await visiblePost(db, actor, id)) };
   }
   await applyPublish(db, actor, row.id);
-  return { outcome: "published", post: toSummary(await visiblePost(db, actor, id)) };
+  return { outcome: "published", post: await summaryOf(db, await visiblePost(db, actor, id)) };
 }
 
 /** Cancels a schedule. The post goes back to a draft and nothing goes live. Owner or Editor only. */
@@ -415,7 +490,7 @@ export async function unschedulePost(db: Db, actor: Actor, id: string): Promise<
     targetType: "post",
     targetId: id,
   });
-  return toSummary(await visiblePost(db, actor, id));
+  return await summaryOf(db, await visiblePost(db, actor, id));
 }
 
 /** Takes a live post down. It goes back to a draft. Owner or Editor only. */
@@ -440,7 +515,7 @@ export async function unpublishPost(db: Db, actor: Actor, id: string): Promise<P
     targetId: id,
   });
   await bumpContentVersion(db);
-  return toSummary(await visiblePost(db, actor, id));
+  return await summaryOf(db, await visiblePost(db, actor, id));
 }
 
 export interface PostChange {
@@ -448,6 +523,12 @@ export interface PostChange {
   subtitle?: string;
   /** Tiptap JSON. */
   content?: unknown;
+  /** Tag names, at most 5. They replace the tags the post has now. An empty list removes them all. */
+  tags?: unknown;
+  /** A `media` ID, or null to remove the cover picture. */
+  coverMediaId?: string | null;
+  /** A staff member's ID, or null to show no author. */
+  authorId?: string | null;
 }
 
 /**
@@ -489,6 +570,16 @@ export async function updatePost(
     set.content = checkedContent(change.content);
     fields.push("content");
   }
+  const wantedTags = change.tags === undefined ? null : checkedTags(change.tags);
+  if (wantedTags) fields.push("tags");
+  if (change.coverMediaId !== undefined) {
+    set.coverMediaId = await checkedCover(db, change.coverMediaId);
+    fields.push("cover");
+  }
+  if (change.authorId !== undefined) {
+    set.authorId = await checkedAuthor(db, actor, change.authorId);
+    fields.push("author");
+  }
   if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
 
   const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
@@ -497,6 +588,7 @@ export async function updatePost(
       .update(posts)
       .set({ ...set, updatedAt: new Date() })
       .where(and(eq(posts.id, id), isNull(posts.deletedAt))),
+    ...(wantedTags ? await tagStatements(db, actor, id, wantedTags) : []),
     activityInsert(db, actor, {
       action: "post.updated",
       targetType: "post",
@@ -506,7 +598,7 @@ export async function updatePost(
     // Only a live post is on the reader site. A draft changes nothing there.
     ...(row.status === "published" ? [contentVersionBump(db)] : []),
   ]);
-  return toSummary(await visiblePost(db, actor, id));
+  return await summaryOf(db, await visiblePost(db, actor, id));
 }
 
 /**

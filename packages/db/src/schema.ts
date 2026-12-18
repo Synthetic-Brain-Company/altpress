@@ -1,6 +1,14 @@
 import { generateId } from "@altpress/ids";
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 // Times are stored as milliseconds since 1970 and read back as Date objects.
 const createdAt = () =>
@@ -278,6 +286,10 @@ export const posts = sqliteTable(
     idempotencyKey: text("idempotency_key"),
     scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    /** The cover picture: a `media` ID. Empty when the post has none. packages/core checks that it exists. */
+    coverMediaId: text("cover_media_id"),
+    /** The staff member shown as the author on the reader site. Empty shows no name. packages/core checks the person. */
+    authorId: text("author_id"),
     /** A deleted post stays 30 days in the trash. */
     deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
@@ -295,6 +307,35 @@ export const posts = sqliteTable(
     // The reader site lists live posts, newest first.
     index("posts_status_published_at_idx").on(table.status, table.publishedAt, table.id),
     uniqueIndex("posts_idempotency_idx").on(table.createdById, table.idempotencyKey),
+  ],
+);
+
+/** A tag. The slug is the lower-case form of the name and is what the address uses (`/tag/{slug}`). */
+export const tags = sqliteTable("tags", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => generateId("tag")),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  createdAt: createdAt(),
+});
+
+/** Which tags a post has, in the order the writer gave them. A post has at most 5 (packages/core). */
+export const postTags = sqliteTable(
+  "post_tags",
+  {
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.tagId] }),
+    // "Which posts have this tag" for the tag filter and the tag pages.
+    index("post_tags_tag_idx").on(table.tagId, table.postId),
   ],
 );
 

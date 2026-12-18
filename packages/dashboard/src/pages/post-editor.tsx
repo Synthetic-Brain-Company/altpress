@@ -19,6 +19,7 @@ import {
   type LucideIcon,
   Pencil,
   Quote,
+  Settings2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -46,6 +47,7 @@ import {
 } from "../lib/images";
 import { postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { PostSettings } from "./post-settings";
 
 const SAVE_ICONS: Record<SaveState, LucideIcon> = {
   saved: Check,
@@ -102,6 +104,9 @@ function EditorBody({ post }: { post: PostDetail }) {
   // How many pictures are on their way to the server, and the words of the selected picture.
   const [adding, setAdding] = useState(0);
   const [pictureAlt, setPictureAlt] = useState<string | null>(null);
+  // The settings drawer. It keeps its own state, so it can be closed and opened again.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -409,6 +414,17 @@ function EditorBody({ post }: { post: PostDetail }) {
             {saveLabel(saveState)}
           </span>
         )}
+        <button
+          ref={settingsButton}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen(true)}
+          className={`${BUTTON} gap-1.5`}
+        >
+          <Settings2 size={14} aria-hidden />
+          Settings
+        </button>
         {unsupported ? null : scheduling ? (
           <span className="flex shrink-0 items-center gap-2">
             <input
@@ -602,6 +618,13 @@ function EditorBody({ post }: { post: PostDetail }) {
           <EditorContent editor={editor} />
         </div>
       )}
+
+      <PostSettings
+        post={post}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        returnFocus={settingsButton}
+      />
     </div>
   );
 }

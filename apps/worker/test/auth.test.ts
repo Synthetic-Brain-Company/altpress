@@ -36,6 +36,8 @@ beforeEach(async () => {
     "settings",
     "secrets",
     "agent_keys",
+    "post_tags",
+    "tags",
     "posts",
     "media",
     "approval_requests",

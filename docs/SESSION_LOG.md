@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 27: Phase 2, PR 26: Tags and the post settings drawer (branch `feat/tags`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Tags", at most 5 on a post or newsletter, with the editor, the list and the reader pages. Staff and keys with `drafts:write` may make tags. While CI ran, Mridu asked for the tags to live in a Settings drawer in the editor, with cover picture and author too. I asked, and Mridu chose: drawer now with tags, cover and author. Categories and SEO come later.
+**Done:** Migrations 0011 (`tags`, `post_tags`) and 0012 (`posts.cover_media_id`, `posts.author_id`), both additive. `packages/core`: `tags.ts` (names, limit, saving with the post, list, create), `tags` on every post, a `tag` filter, tags on the public posts. Worker: `GET` and `POST /api/v1/tags`, `tags` in the post routes, `/tag/{slug}` page, tag links on post pages, `category` in RSS. `GET /api/v1/authors`, cover and author on posts, cover and "By name" on the post page. Dashboard: a Settings drawer in the editor (tags, cover picture, author), Tags column and tag filter in Posts. No new package. D-044. `docs/API.md` updated.
+**Decisions:** D-044 (Proposed).
+**Checked:** typecheck (20), lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build`. Browser check of the editor tag box and the Posts list with a fake API. Real dev server: tagged drafts made with an agent key, a 6th tag refused, tag pages, post page links and RSS categories. I broke the code 10 ways (no limit, duplicates counted, old links kept, drafts counted, anyone may make or list tags, edit or create ignoring tags, the tag filter ignored in the post list and on the reader side). Every one failed a test. The drawer was checked in a browser with a fake API (open, focus, Escape, tab wrap, backdrop, save, refusal going back, kept after reopen). The real dev server set a cover with a key, refused a key setting the author, and showed the cover and "By Wren Writer" on the post page with no email. 9 more code breaks on cover and author: 8 failed a test, and 1 (skipping the ID shape check) is an equal-effect change, because the lookup refuses a made-up ID anyway.
+**Not done:** Categories, SEO fields, a media library to pick an old picture as cover, `og:image` from the cover, rename and delete for tags, tag pages in the sitemap, tags in `/slug.md` and `llms.txt`, tag filter for the MCP tools (`search_posts`), a run on Cloudflare's network. **Test file changes:** table lists and field lists got the new names (see D-044).
+**Status:** Complete
+
+---
+
 ## Session 26: Phase 2, PR 25: Pictures in posts (branch `feat/images`)
 
 **Date:** 2026-12-18

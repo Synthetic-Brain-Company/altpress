@@ -15,6 +15,7 @@ import {
   TABS,
 } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { tagsApi, tagsSummary } from "../lib/tags";
 
 type RowKind = "publish" | "unpublish" | "delete";
 
@@ -54,6 +55,7 @@ function problemText(error: unknown): string {
 /** The Posts page: tabs for each status, a search box, and the table a page at a time. */
 export function Posts() {
   const [tab, setTab] = useState<PostTab>("all");
+  const [tag, setTag] = useState("");
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   // Cursors of the pages already seen. The last one is the page on screen.
@@ -82,13 +84,21 @@ export function Posts() {
 
   const cursor = cursors[cursors.length - 1] ?? null;
   const posts = useQuery({
-    queryKey: ["posts", tab, search, cursor],
-    queryFn: () => postsApi.list({ tab, search, cursor }),
+    queryKey: ["posts", tab, search, tag, cursor],
+    queryFn: () => postsApi.list({ tab, search, cursor, tag }),
     placeholderData: keepPreviousData,
   });
 
   function choose(next: PostTab) {
     setTab(next);
+    setCursors([null]);
+  }
+
+  // The tag filter lists every tag. If the list cannot load, the box just is not there.
+  const allTags = useQuery({ queryKey: ["tags"], queryFn: () => tagsApi.list() });
+
+  function pickTag(slug: string) {
+    setTag(slug);
     setCursors([null]);
   }
 
@@ -124,7 +134,7 @@ export function Posts() {
   if (counts.all === 0) return <EmptyPosts />;
 
   const start = (cursors.length - 1) * PAGE_SIZE;
-  const filtered = search.trim() !== "";
+  const filtered = search.trim() !== "" || tag !== "";
 
   return (
     <div className="px-8 py-6">
@@ -152,16 +162,33 @@ export function Posts() {
         ))}
       </nav>
 
-      <div className="relative mt-4 max-w-xs">
-        <Search size={14} aria-hidden className="absolute top-2.5 left-2.5 text-muted" />
-        <input
-          type="search"
-          aria-label="Search titles"
-          placeholder="Search titles"
-          value={typed}
-          onChange={(event) => find(event.target.value)}
-          className="h-9 w-full rounded-md border border-control bg-raised pr-2 pl-8 text-base text-ink placeholder:text-placeholder md:text-[13px]"
-        />
+      <div className="mt-4 flex items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search size={14} aria-hidden className="absolute top-2.5 left-2.5 text-muted" />
+          <input
+            type="search"
+            aria-label="Search titles"
+            placeholder="Search titles"
+            value={typed}
+            onChange={(event) => find(event.target.value)}
+            className="h-9 w-full rounded-md border border-control bg-raised pr-2 pl-8 text-base text-ink placeholder:text-placeholder md:text-[13px]"
+          />
+        </div>
+        {allTags.data && allTags.data.data.length > 0 ? (
+          <select
+            aria-label="Filter by tag"
+            value={tag}
+            onChange={(event) => pickTag(event.target.value)}
+            className="h-9 rounded-md border border-control bg-raised px-2 text-base text-ink md:text-[13px]"
+          >
+            <option value="">All tags</option>
+            {allTags.data.data.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
 
       {change.isError ? (
@@ -182,7 +209,14 @@ export function Posts() {
           {filtered ? (
             <>
               {" "}
-              <button type="button" onClick={() => find("")} className="text-accent-ink underline">
+              <button
+                type="button"
+                onClick={() => {
+                  find("");
+                  pickTag("");
+                }}
+                className="text-accent-ink underline"
+              >
                 Clear the search
               </button>
             </>
@@ -197,6 +231,9 @@ export function Posts() {
               </th>
               <th scope="col" className="w-32 py-2 pr-3 font-medium">
                 Status
+              </th>
+              <th scope="col" className="w-32 py-2 pr-3 font-medium">
+                Tags
               </th>
               <th scope="col" className="w-44 py-2 pr-3 font-medium">
                 Date
@@ -217,6 +254,19 @@ export function Posts() {
                 </td>
                 <td className="py-2.5 pr-3">
                   <StatusChip post={post} />
+                </td>
+                <td className="overflow-hidden py-2.5 pr-3 text-ellipsis whitespace-nowrap text-muted">
+                  {(() => {
+                    const { first, more } = tagsSummary(post.tags);
+                    return first === null ? (
+                      <span>None</span>
+                    ) : (
+                      <span title={post.tags.map((item) => item.name).join(", ")}>
+                        {first}
+                        {more > 0 ? ` +${more}` : ""}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateLabel(post)}</td>
                 <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
