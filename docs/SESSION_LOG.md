@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 34: Phase 2, PR 33: Team settings (branch `feat/team-settings`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Team settings": the Owner adds a person with an email and a role, changes a role, and removes a person (role set to reader, sessions ended, nothing deleted).
+**Done:** No migration. `packages/core`: `team.ts` (`listTeam`, `addTeamMember`, `changeTeamRole`, `removeTeamMember`). Worker: `GET`, `POST`, `PATCH /:id`, `DELETE /:id` at `/api/v1/team` (Owner only, never a key). Dashboard: the Team page in Settings (list, add form, role box, remove with a check). No new package. D-051. `docs/API.md` and `docs/SCREENS.md` (screen 27, proposed) updated.
+**Decisions:** D-051 (Proposed). One Owner, and the Owner role cannot be given or changed. Removing is not a delete.
+**Checked:** biome, lint, typecheck, unit, workers, access, approval, `db:check`, licence check, build. Real dev server (anonymous and key get 401 on every method) and a browser check of the page. 14 code breaks: 3 passed at first. One was a missing test that calls `packages/core` without the route (added). One was a self-change check that the Owner check already covers, so I deleted the check. One pattern missed after biome changed the text, and passed on the retry.
+**Not done:** an invite email, a second Owner, a screen of removed people, the access matrix rows (`tests/access` is a protected file), a run on a real Cloudflare account.
+**Status:** Complete
+
+---
+
 ## Session 33: Phase 2, PR 32: Categories (branch `feat/categories`)
 
 **Date:** 2026-12-18

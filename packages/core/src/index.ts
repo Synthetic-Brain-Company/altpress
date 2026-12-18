@@ -125,4 +125,13 @@ export {
   type TagWithCount,
   tagSlug,
 } from "./tags";
+export {
+  addTeamMember,
+  changeTeamRole,
+  listTeam,
+  removeTeamMember,
+  TEAM_ROLES,
+  type TeamMember,
+  type TeamRole,
+} from "./team";
 export { purgeTime, purgeTrash, TRASH_DAYS } from "./trash";

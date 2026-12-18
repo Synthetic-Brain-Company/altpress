@@ -596,3 +596,17 @@ Entry format:
 - **Existing tests (additions only, no loosening):** `category` was added to the post builders in `seo.test.ts` and `home.test.ts`, to the field lists in `reader.test.ts` and `search.test.ts` (a reader sees `category`), and `categories` to the table lists in `migrate.ts`, `auth.test.ts`, `core.test.ts` and `db.test.ts` (twice). Mridu should confirm these lines.
 **Why:** The PRD lists "Tags and categories" as a Must. Mridu asked for categories in the Settings drawer.
 
+## D-051: Team settings
+
+**Status:** Proposed
+**Decision:**
+- **Who and what.** Only the Owner can open Settings > Team and use `/api/v1/team`. A key cannot, even with every scope: a key must not be able to give anyone access to the site. The permission is the existing `settings.manage` action, so there is no new access rule. The route checks it and so does `packages/core`.
+- **Adding a person.** The Owner types a name, an email address and a role (Editor or Author). The person is made at once and nothing is sent: they ask for a sign-in link on the sign-in page, and Better Auth sends it because the account now exists (it sends a link only to a known address). So the owner must have connected email sending. The setup flow in `docs/DEPLOYMENT.md` already makes the first owner this way. An invite email from AltPress was not built (Mridu chose the simple way).
+- **One Owner.** The Owner role cannot be given, changed or removed through the API. The last Owner can therefore never be lost, and there is no "last owner" rule to get wrong. A second Owner, if it is ever needed, is a new decision.
+- **Removing a person.** Mridu chose "set the role to reader and end the sessions". Nothing is deleted: the user row stays, so the author name on old posts and the names in the activity log stay. It is not a delete, so it does not need the approval gate. A removed person can be added again, and keeps the same ID. A browser that is signed in can keep working for up to a minute, because Better Auth keeps a signed copy of the session in a cookie for that long (a known gotcha in CLAUDE.md).
+- **Privacy.** The activity log gets `team.added`, `team.role_changed` and `team.removed` with the role and the person's ID. It never gets an email address or a name. The list shows email addresses, so it is Owner only and `no-store`.
+- **Existing readers.** If the address belongs to a reader already (for example a subscriber, later), that account is moved up to the role and keeps its name and ID.
+- **Not built:** an invite email, a second Owner, the "Authors may publish their own posts" setting, and a screen of removed people.
+- **No existing test changed.** Two new test files (`team.test.ts` in the worker, `team.test.ts` in the dashboard). No migration, no new package.
+**Why:** `docs/PRD.md` lists staff roles as a Must, and the Team item in Settings was listed but not built. Without it the Owner is the only person who can sign in.
+

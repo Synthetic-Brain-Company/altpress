@@ -362,6 +362,12 @@ This screen is not in the Claude Doc. It was built from the other screens' rules
 
 Not built: delete, a copy-link button, search, and alt text.
 
+### 27. Team (proposed, added in code on 18 Dec 2026, no picture yet)
+
+This screen is not in the Claude Doc. It was built from the other screens' rules, and from the Agent keys screen. It is the "Team" part of Settings and only the Owner can open it. A table lists each person with their name, email address and role. The Owner has no controls. An Editor or an Author has a role box (Editor or Author) and a "Remove" button, which asks "Name can no longer sign in. Their posts stay." before it does anything. One indigo button, "Add person", opens a form with a name, an email address and a role. It says the person signs in with a link sent to that address, so email sending must be connected. It has loading and error states. There is no empty state, because the Owner is always listed.
+
+Not built: an invite email from AltPress, a second Owner, the Author-may-publish setting, a list of people who were removed, and a way to turn a removed person back on without adding them again.
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.
