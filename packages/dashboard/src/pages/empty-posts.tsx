@@ -1,7 +1,9 @@
 import { Download, FileText, Pencil } from "lucide-react";
+import { useNewPost } from "../lib/use-new-post";
 
-/** The posts page before there is a post. Both buttons wait for the editor and the importers. */
+/** The posts page before there is a post. Import waits for the importers. */
 export function EmptyPosts() {
+  const newPost = useNewPost();
   return (
     <div className="px-8 py-6">
       <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Posts</h1>
@@ -16,9 +18,9 @@ export function EmptyPosts() {
         <div className="mt-4 flex gap-2">
           <button
             type="button"
-            disabled
-            title="The editor comes soon"
-            className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent"
+            disabled={newPost.isPending}
+            onClick={() => newPost.mutate()}
+            className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
           >
             <Pencil size={14} aria-hidden />
             Write a post
@@ -33,6 +35,11 @@ export function EmptyPosts() {
             Import posts
           </button>
         </div>
+        {newPost.isError ? (
+          <p role="alert" className="mt-3 text-xs text-danger-ink">
+            Could not start a post. Try again.
+          </p>
+        ) : null}
         <p className="mt-8 text-xs text-muted">
           Tip: press Ctrl K anywhere to search or jump to a page.
         </p>

@@ -1,0 +1,370 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import Placeholder from "@tiptap/extension-placeholder";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Bold,
+  Check,
+  Heading2,
+  Heading3,
+  Italic,
+  List,
+  ListOrdered,
+  Loader,
+  type LucideIcon,
+  Pencil,
+  Quote,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type Draft,
+  editorApi,
+  type PostDetail,
+  publishView,
+  SAVE_DELAY_MS,
+  type SaveState,
+  sameDraft,
+  saveLabel,
+} from "../lib/editor";
+import { postsApi } from "../lib/posts";
+import { ApiProblem } from "../lib/settings-api";
+
+const SAVE_ICONS: Record<SaveState, LucideIcon> = {
+  saved: Check,
+  unsaved: Pencil,
+  saving: Loader,
+  failed: AlertCircle,
+};
+
+const BUTTON =
+  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+
+function problemText(error: unknown): string {
+  return error instanceof ApiProblem
+    ? error.message
+    : "Something went wrong. Reload the page and try again.";
+}
+
+/** Loads one post, then hands it to the editor. The editor starts once, from this first copy. */
+export function PostEditor({ id }: { id: string }) {
+  const post = useQuery({ queryKey: ["post", id], queryFn: () => editorApi.get(id), gcTime: 0 });
+  if (post.isError) {
+    return (
+      <div className="px-8 py-6">
+        <p role="alert" className="text-[13px] text-danger-ink">
+          {problemText(post.error)}{" "}
+          <Link to="/posts" className="underline">
+            Back to posts
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  if (!post.data) return <p className="px-8 py-6 text-[13px] text-muted">Loading the post…</p>;
+  return <EditorBody key={id} post={post.data} />;
+}
+
+function EditorBody({ post }: { post: PostDetail }) {
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState(post.title);
+  const [subtitle, setSubtitle] = useState(post.subtitle);
+  const [status, setStatus] = useState(post.status);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+
+  const editor = useEditor({
+    extensions: [
+      StarterKit,
+      Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
+    ],
+    content: post.content,
+    editorProps: {
+      attributes: { class: "post-text", "aria-label": "Post text", role: "textbox" },
+    },
+    onUpdate: () => changed(),
+  });
+
+  // Text that the editor does not know (a block type from an import or an agent) must never be
+  // dropped by a save. Such a post opens read-only, and nothing is written back.
+  const unsupported = useMemo(() => {
+    if (!editor) return false;
+    try {
+      editor.schema.nodeFromJSON(post.content).check();
+      return false;
+    } catch {
+      return true;
+    }
+  }, [editor, post.content]);
+  useEffect(() => {
+    if (unsupported) editor?.setEditable(false);
+  }, [editor, unsupported]);
+
+  const draftRef = useRef<Draft>({
+    title: post.title,
+    subtitle: post.subtitle,
+    content: JSON.stringify(post.content),
+  });
+  const savedRef = useRef<Draft>({ ...draftRef.current });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const running = useRef<Promise<void> | null>(null);
+
+  const flush = useCallback(async (): Promise<void> => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    // One save at a time. A save that is running finishes first, then this one checks again.
+    if (running.current) {
+      await running.current;
+    }
+    const sending = draftRef.current;
+    if (sameDraft(sending, savedRef.current)) {
+      setSaveState("saved");
+      return;
+    }
+    setSaveState("saving");
+    const run = (async () => {
+      try {
+        await editorApi.save(post.id, sending);
+        savedRef.current = sending;
+        setProblem(null);
+        void queryClient.invalidateQueries({ queryKey: ["posts"] });
+        // The writer kept typing while this saved: save again soon.
+        if (sameDraft(draftRef.current, sending)) setSaveState("saved");
+        else schedule();
+      } catch (error) {
+        setProblem(problemText(error));
+        setSaveState("failed");
+      }
+    })();
+    running.current = run;
+    await run;
+    running.current = null;
+  }, [post.id, queryClient]);
+
+  function schedule() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+  }
+
+  function changed() {
+    if (!editor) return;
+    draftRef.current = { ...draftRef.current, content: JSON.stringify(editor.getJSON()) };
+    setSaveState("unsaved");
+    schedule();
+  }
+
+  function edit(field: "title" | "subtitle", value: string) {
+    draftRef.current = { ...draftRef.current, [field]: value };
+    if (field === "title") setTitle(value);
+    else setSubtitle(value);
+    setSaveState("unsaved");
+    schedule();
+  }
+
+  // Save what is left when the writer leaves the page, and warn if a save has not finished.
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (!sameDraft(draftRef.current, savedRef.current)) event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      if (!sameDraft(draftRef.current, savedRef.current)) void flush();
+    };
+  }, [flush]);
+
+  async function publish() {
+    setPublishing(true);
+    setProblem(null);
+    await flush();
+    if (!sameDraft(draftRef.current, savedRef.current)) {
+      setPublishing(false);
+      setConfirming(false);
+      return;
+    }
+    try {
+      const result = await postsApi.publish(post.id);
+      setStatus(result.status);
+      void queryClient.invalidateQueries({ queryKey: ["posts"] });
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+    setPublishing(false);
+    setConfirming(false);
+  }
+
+  const view = publishView(status);
+  const SaveIcon = SAVE_ICONS[saveState];
+  const tools: { label: string; icon: LucideIcon; active: boolean; run: () => void }[] = editor
+    ? [
+        {
+          label: "Bold",
+          icon: Bold,
+          active: editor.isActive("bold"),
+          run: () => editor.chain().focus().toggleBold().run(),
+        },
+        {
+          label: "Italic",
+          icon: Italic,
+          active: editor.isActive("italic"),
+          run: () => editor.chain().focus().toggleItalic().run(),
+        },
+        {
+          label: "Heading",
+          icon: Heading2,
+          active: editor.isActive("heading", { level: 2 }),
+          run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+        },
+        {
+          label: "Small heading",
+          icon: Heading3,
+          active: editor.isActive("heading", { level: 3 }),
+          run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+        },
+        {
+          label: "Bulleted list",
+          icon: List,
+          active: editor.isActive("bulletList"),
+          run: () => editor.chain().focus().toggleBulletList().run(),
+        },
+        {
+          label: "Numbered list",
+          icon: ListOrdered,
+          active: editor.isActive("orderedList"),
+          run: () => editor.chain().focus().toggleOrderedList().run(),
+        },
+        {
+          label: "Quote",
+          icon: Quote,
+          active: editor.isActive("blockquote"),
+          run: () => editor.chain().focus().toggleBlockquote().run(),
+        },
+      ]
+    : [];
+
+  return (
+    <div className="mx-auto max-w-3xl px-8 py-6">
+      <div className="flex items-center gap-3">
+        <Link to="/posts" className="flex items-center gap-1 text-[13px] text-muted hover:text-ink">
+          <ArrowLeft size={14} aria-hidden />
+          Posts
+        </Link>
+        <span className="flex-1" />
+        {unsupported ? null : (
+          <span aria-live="polite" className="flex items-center gap-1 text-xs text-muted">
+            <SaveIcon size={12} aria-hidden />
+            {saveLabel(saveState)}
+          </span>
+        )}
+        {unsupported ? null : view.kind === "publish" ? (
+          confirming ? (
+            <span className="flex gap-2">
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => void publish()}
+                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+              >
+                {view.confirm}
+              </button>
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => setConfirming(false)}
+                className={BUTTON}
+              >
+                Cancel
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
+            >
+              {view.label}
+            </button>
+          )
+        ) : (
+          <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
+            <Check size={11} aria-hidden />
+            {view.kind === "live" ? "Published" : "Scheduled"}
+          </span>
+        )}
+      </div>
+
+      {unsupported ? (
+        <p role="status" className="mt-3 text-[13px] text-muted">
+          This post has content that the editor cannot show yet, so it is read-only. Nothing was
+          changed.
+        </p>
+      ) : null}
+
+      {problem ? (
+        <p role="alert" className="mt-3 text-xs text-danger-ink">
+          {problem}{" "}
+          {saveState === "failed" ? (
+            <button type="button" onClick={() => void flush()} className="underline">
+              Try again
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+
+      <input
+        aria-label="Title"
+        value={title}
+        readOnly={unsupported}
+        placeholder="Title"
+        onChange={(event) => edit("title", event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            editor?.commands.focus();
+          }
+        }}
+        className="mt-8 w-full bg-transparent text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-ink placeholder:text-placeholder focus:outline-none"
+      />
+      <input
+        aria-label="Subtitle"
+        value={subtitle}
+        readOnly={unsupported}
+        placeholder="Add a subtitle"
+        onChange={(event) => edit("subtitle", event.target.value)}
+        className="mt-2 w-full bg-transparent text-lg text-muted placeholder:text-placeholder focus:outline-none"
+      />
+
+      <div
+        role="toolbar"
+        aria-label="Text formatting"
+        className={`mt-6 gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
+      >
+        {tools.map(({ label, icon: Icon, active, run }) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            aria-pressed={active}
+            title={label}
+            onClick={run}
+            className={`flex size-8 items-center justify-center rounded-md hover:bg-hover ${
+              active ? "bg-selected text-accent-ink" : "text-muted"
+            }`}
+          >
+            <Icon size={16} aria-hidden />
+          </button>
+        ))}
+      </div>
+
+      {unsupported ? null : (
+        <div className="mt-6">
+          <EditorContent editor={editor} />
+        </div>
+      )}
+    </div>
+  );
+}

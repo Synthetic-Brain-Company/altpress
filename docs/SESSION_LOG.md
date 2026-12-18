@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 19: Phase 2 start, PR 18: The editor (branch `feat/editor`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose "Editor (Tiptap)", approved the 4 Tiptap packages, and chose "Write, autosave, publish".
+**Done:** The editor page at `/admin/posts/{id}` (title, subtitle, toolbar, text, autosave through `PATCH`, Publish with a confirm step). "New post" and "Write a post" start a draft and open it. Read-only mode for text the editor does not know. Packages added: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-placeholder` (all MIT, 3.35.2). 5 unit tests in a new file `lib/editor.test.ts`. No migration, no API change, no changeset. D-036.
+**Decisions:** D-036 (Proposed).
+**Checked:** typecheck 20 of 20, lint, `pnpm test`, `test:workers`, `test:access`, `test:approval`, `db:check`, licence check, `cf build` (numbers in the PR). Chromium with the API faked: typing, toolbar, autosave, Publish, failed save (dark), read-only post, `<script>` text. I broke the helper code 3 ways and each failed a test. The page has no automated test. While checking, I found that a block the editor does not know would erase the whole text on the next save. That is why the read-only check exists (D-036).
+**Not done:** Side panel, slash menu, images, embeds, Preview, Publish drawer, scheduling, agent teal bar, an automated browser test for the editor.
+**Status:** Complete
+
+---
+
 ## Session 18: Phase 1, PR 17: Edit and delete posts (branch `feat/edit-delete-posts`)
 
 **Date:** 2026-12-18
