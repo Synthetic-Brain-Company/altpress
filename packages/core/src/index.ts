@@ -37,6 +37,8 @@ export {
   CEILING_MAX_BYTES,
   cleanFilename,
   DEFAULT_MAX_BYTES,
+  type LibraryPicture,
+  listMedia,
   type MediaRecord,
   type MediaStore,
   maxUploadBytes,

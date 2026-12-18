@@ -16,6 +16,7 @@ import {
 import type { PostItem } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "../lib/tags";
+import { PictureGrid } from "./picture-grid";
 
 const BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
@@ -66,6 +67,7 @@ export function PostSettings({
     slug: post.slug,
   });
   const savedSeo = useRef({ ...seo });
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [busy, setBusy] = useState<"tags" | "cover" | "author" | "seo" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -159,17 +161,21 @@ export function PostSettings({
     if (result.tags.length !== tagNames.length) void changeTags(result.tags);
   }
 
-  async function changeCover(file: File | null) {
+  /** A new file to upload, the ID of a picture already in the library, or null to take it away. */
+  async function changeCover(source: File | string | null) {
     setBusy("cover");
     setProblem(null);
     setSaved(false);
     try {
-      if (file && pictureFiles([file]).length === 0) {
+      if (source instanceof File && pictureFiles([source]).length === 0) {
         setProblem(NOT_A_PICTURE);
       } else {
-        const uploaded = file ? await pictureApi.upload(file) : null;
-        const result = await postSettingsApi.saveCover(post.id, uploaded?.id ?? null);
+        const id = source instanceof File ? (await pictureApi.upload(source)).id : source;
+        // A new upload is now in the library.
+        if (source instanceof File) void queryClient.invalidateQueries({ queryKey: ["media"] });
+        const result = await postSettingsApi.saveCover(post.id, id);
         setCover(result.cover);
+        setLibraryOpen(false);
         done();
       }
     } catch (error) {
@@ -357,6 +363,15 @@ export function PostSettings({
                   )}
                   {cover ? "Change picture" : "Choose a picture"}
                 </button>
+                <button
+                  type="button"
+                  disabled={waiting}
+                  aria-expanded={libraryOpen}
+                  onClick={() => setLibraryOpen((open) => !open)}
+                  className={BUTTON}
+                >
+                  Your pictures
+                </button>
                 {cover ? (
                   <button
                     type="button"
@@ -380,6 +395,18 @@ export function PostSettings({
                   }}
                 />
               </div>
+              {libraryOpen ? (
+                <div className="mt-3 max-h-72 overflow-y-auto rounded-md border border-subtle p-2">
+                  <PictureGrid
+                    pageSize={12}
+                    columns="grid-cols-3"
+                    selectedId={cover?.id}
+                    disabled={waiting}
+                    onPick={(picture) => void changeCover(picture.id)}
+                    emptyText="No pictures yet. Use Choose a picture to add one."
+                  />
+                </div>
+              ) : null}
               <p className="mt-1 text-xs text-muted">Shown at the top of the post on your site.</p>
             </div>
 

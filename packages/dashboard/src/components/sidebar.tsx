@@ -6,6 +6,7 @@ import {
   CircleHelp,
   FileText,
   House,
+  Image,
   Inbox,
   Mail,
   Moon,
@@ -21,6 +22,7 @@ import { UserMenu } from "./user-menu";
 type Path =
   | "/"
   | "/posts"
+  | "/media"
   | "/newsletter"
   | "/subscribers"
   | "/analytics"
@@ -41,6 +43,7 @@ const GROUPS: { label?: string; items: NavItem[] }[] = [
     label: "Write",
     items: [
       { to: "/posts", label: "Posts", icon: FileText },
+      { to: "/media", label: "Media", icon: Image },
       { to: "/newsletter", label: "Newsletter", icon: Mail },
     ],
   },

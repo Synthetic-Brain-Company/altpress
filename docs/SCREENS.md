@@ -356,6 +356,12 @@ Ideas from: Linear's triage, made the size of a thumb.
 
 *Picture in the Claude Doc: Phone screens, dark theme*
 
+### 26. Media (proposed, added in code on 18 Dec 2026, no picture yet)
+
+This screen is not in the Claude Doc. It was built from the other screens' rules. It lists every picture that was uploaded, newest first, in a grid with the file name, the size in pixels and the file size. One indigo button, "Add pictures", sits top right. "Show more" loads the next 24. It has loading, empty and error states. The cover picture box in the post's Settings drawer has a "Your pictures" button that opens the same grid, so a writer can reuse a picture.
+
+Not built: delete, a copy-link button, search, and alt text.
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.

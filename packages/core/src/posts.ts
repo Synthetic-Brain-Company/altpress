@@ -18,6 +18,7 @@ import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
 import { bumpContentVersion, contentVersionBump } from "./content-version";
+import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { loadExtras, type PostAuthor, type PostCover } from "./post-extras";
@@ -325,22 +326,6 @@ export async function createDraft(
   const row = rows[0];
   if (!row) throw new Error("The draft was not saved.");
   return { post: await summaryOf(db, row), created: true };
-}
-
-// A cursor is the edit time and ID of the last post on the page. It is only ever made and read here.
-function encodeCursor(at: Date, id: string): string {
-  return btoa(`${at.getTime()}:${id}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function decodeCursor(cursor: string): { at: number; id: string } {
-  try {
-    const text = atob(cursor.replace(/-/g, "+").replace(/_/g, "/"));
-    const match = /^(\d{1,15}):([0-9A-Za-z_]+)$/.exec(text);
-    if (match) return { at: Number(match[1]), id: match[2] as string };
-  } catch {
-    // Falls through to the refusal below.
-  }
-  throw invalid("This page link is not valid. Start from the first page.", "cursor");
 }
 
 /** What this actor may see: an author sees only their own posts. Deleted posts are never shown. */

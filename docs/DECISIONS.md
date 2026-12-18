@@ -541,3 +541,17 @@ Entry format:
 **Why:** A writer must be able to undo a delete (ownership: the writer's words are theirs). The 30 days come from the note in `docs/API.md`. A restore as a draft keeps "agents draft, people decide" true for live posts. Without a purge, the database would keep deleted text for ever.
 **Note:** 14 tests in workerd in `apps/worker/test/trash.test.ts` (list, paging, who may, restore of draft, live and scheduled posts, purge boundary and limit, a restore during a purge, the clock), 3 in `tests/approval/trash.test.ts`, 5 dashboard tests. Eleven code breaks, each caught (one needed a new test: a restore between the purge's look and its delete). `isNotNull` is now exported from `packages/db`. No existing test changed.
 **Source:** Phase 2, PR 28 (trash, restore, purge).
+
+## D-047: Media library
+
+**Status:** Proposed
+**Decision:**
+- **List route.** `GET /api/v1/media` (`limit` 1 to 100, default 24, `cursor`) lists uploaded pictures, newest first, with `id`, `url`, `filename`, `contentType`, `size`, `width`, `height` and `createdAt`. A row whose type is not one of the four picture types is never listed. No migration, no new package.
+- **Who may.** The same rule as upload (`media.upload`): staff, or a key with `media:write`. I did not add a new action, so the access tests did not change. A reader or any other key gets `403`. Pictures are public at `/media/{id}` anyway.
+- **Media screen.** A "Media" link in the sidebar (Write group) opens a grid of pictures with an "Add pictures" button (several files at once, one after another) and "Show more". It is not in the 22 screens of `docs/SCREENS.md`. I added it there as screen 26, proposed, and built it from the other screens' rules. Mridu has not seen a design for it.
+- **Cover picker.** The Settings drawer has a "Your pictures" button next to "Choose a picture". It opens the same grid. Clicking a picture sets it as the cover (the picture that is the cover now is marked). A new upload from the drawer shows up in the library.
+- **Cursor helpers moved.** `encodeCursor` and `decodeCursor` moved from `posts.ts` to `packages/core/src/cursor.ts` so posts and pictures share them. The behaviour is the same.
+- **Not built:** delete (it must go through the delete gate), search, alt text, a copy-link button, resizing, and a count of where a picture is used.
+**Why:** The cover picker could only upload a new file, so a writer could not reuse a picture. A key or a script also had no way to find a picture it had uploaded.
+**Note:** 8 tests in workerd (`apps/worker/test/media-list.test.ts`) and 4 dashboard tests. Thirteen code breaks. Five passed at first (an exact full page, the two size limits and a missing role check were not tested well), so I added tests, and then each failed as it should. No existing test changed.
+**Source:** Phase 2, PR 29 (media library).
