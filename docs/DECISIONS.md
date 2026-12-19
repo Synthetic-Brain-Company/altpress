@@ -650,3 +650,15 @@ Entry format:
 - **Approximate.** Cloudflare's counts are kept in each data centre and are approximate (docs/ARCHITECTURE.md). That is enough to stop a loop. It is not an exact count.
 - **Not built:** limits on `/subscribe`, sign-in and `/api/v1` (those belong with Turnstile and the LoginLimiter, and per key limits), a limit for the dashboard, and a message in the search box.
 **Why:** D-048 said the limit belongs with the rate limit work. It needs no new package and no table.
+
+## D-055: A Settings screen for tags and categories
+
+**Status:** Proposed
+**Decision:**
+- **Where.** Settings > Tags and categories (`/admin/settings/labels`), between Team and Agent keys and API. The Claude Doc's Settings menu has no such item, and tags and categories had no screen before (D-044, D-050, D-052 built the API only). Mridu should say if it belongs elsewhere.
+- **What it does.** Lists categories and tags with their address and post count (`GET /api/v1/categories` and `/tags`), renames (`PATCH /:id`) and deletes (`DELETE /:id`). It adds no route, no table and no API field. Making a label stays in the post's Settings drawer.
+- **Who.** The list is for all staff. "Rename" and "Delete" show only to an Owner or an Editor (the session's role, as in the category box). The server checks again, so a hidden button is never the only guard.
+- **Delete.** It asks first and says how many posts lose the label and that the posts stay. It then deletes at once. This follows D-052 (no approval step, Mridu's choice).
+- **Rename.** Only a changed name can be saved. The screen says when the address moves and that the old address redirects. A name whose address is taken shows the server's `409` message. The same checks as the server (empty, no letters or numbers, 40 characters) run first, to save a round trip.
+- **Not built:** making labels here, merging, search and sorting.
+**Why:** D-052 listed "a dashboard screen" as not built. Without it, only an agent or a script could rename or delete a label.

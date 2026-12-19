@@ -23,6 +23,7 @@ import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
+import { Labels } from "./pages/labels";
 import { Media } from "./pages/media";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
@@ -55,6 +56,7 @@ const TITLES = {
   "/settings/email": "Settings › Email sending",
   "/settings/design": "Settings › Site design",
   "/settings/team": "Settings › Team",
+  "/settings/labels": "Settings › Tags and categories",
   "/settings/keys": "Settings › Agent keys and API",
   "/help": "Help and docs",
 } as const;
@@ -219,6 +221,11 @@ const settingsTeamRoute = createRoute({
   path: "/team",
   component: Team,
 });
+const settingsLabelsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/labels",
+  component: Labels,
+});
 const settingsDesignRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/design",
@@ -258,6 +265,7 @@ const routeTree = rootRoute.addChildren([
       settingsDesignRoute,
       settingsEmailRoute,
       settingsTeamRoute,
+      settingsLabelsRoute,
       settingsKeysRoute,
     ]),
     soon("/help"),
