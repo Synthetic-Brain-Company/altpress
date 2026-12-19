@@ -637,3 +637,16 @@ Entry format:
 - **If it fails.** A missing binding or an Images error is `502` and nothing is cached, so the next try can work. There is no fall back to the original (Mridu did not pick that). A browser that chose a copy from `srcset` shows a broken picture while this lasts. **Mridu should say if a fall back to the original is wanted.**
 - **Not built:** resizing at upload time when an owner turns Images off (ARCHITECTURE.md mentions it), AVIF, picking the format from the browser, resizing the picture on the home list, the share image (`og:image`) and the dashboard.
 **Why:** D-043 stored originals only, so a phone downloaded the full file. Images gives 5,000 different copies a month free. With four widths and one WebP format, a blog stays far inside that.
+
+## D-054: A rate limit on reader search
+
+**Status:** Proposed
+**Decision:**
+- **What.** `/search?q=...` allows 20 searches a minute for each reader (Mridu chose this). Each search is one D1 query, and D1 runs one query at a time, so one reader running searches in a loop could slow the whole site (D-048 left this open). Past the limit the answer is `429` with `Retry-After: 60` and a short page ("Please wait a minute, then try again"). The search page with nothing typed is not counted.
+- **Who is counted, without the IP (Mridu chose this).** CLAUDE.md says never to store, log or queue a reader's IP. So `apps/worker/src/search-limit.ts` makes the key from `HMAC(FINGERPRINT_KEY, "search:" + date + ":" + IP)` (the existing `fingerprint` helper) and only that hash goes to the rate limiter. It changes every day and cannot be turned back into an address. The IP is read from `cf-connecting-ip`, used in memory, and never written anywhere. Tests check the key, the page and the logs for it.
+- **Where.** In the Worker entry before the Astro page, so a refused search never reaches the database. `/search` is already outside the edge cache.
+- **The limit is in the config, not in code.** `SEARCH_LIMITER: bindings.rateLimit({ namespace, simple: { limit: 20, period: 60 } })` in `apps/worker/cloudflare.config.ts` and in the config the setup command writes (Mridu chose to add it there). The setup command makes the namespace number from the site name (`rateLimitNamespace`), so two sites on one Cloudflare account do not share counters. A parity test checks both.
+- **Fail open (Mridu chose this).** A missing binding, a failing limiter or a bad fingerprint key never blocks a reader: the search goes on and one line without any address is logged. Without a `cf-connecting-ip` header (local development) nobody is counted.
+- **Approximate.** Cloudflare's counts are kept in each data centre and are approximate (docs/ARCHITECTURE.md). That is enough to stop a loop. It is not an exact count.
+- **Not built:** limits on `/subscribe`, sign-in and `/api/v1` (those belong with Turnstile and the LoginLimiter, and per key limits), a limit for the dashboard, and a message in the search box.
+**Why:** D-048 said the limit belongs with the rate limit work. It needs no new package and no table.

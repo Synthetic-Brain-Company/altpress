@@ -41,6 +41,7 @@ export default defineConfig({
       OAUTH_KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
       BUCKET: bindings.r2({ name: ${quote("bucket name", site.bucket)} }),
       IMAGES: bindings.images(),
+      SEARCH_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(site.name))}, simple: { limit: 20, period: 60 } }),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
@@ -48,6 +49,19 @@ export default defineConfig({
   },
 });
 `;
+}
+
+/**
+ * The number that names this site's rate limit counters. It must be unique in the Cloudflare
+ * account, so it comes from the site name (the same name gives the same number, and two sites on
+ * one account do not share counters).
+ */
+export function rateLimitNamespace(siteName: string): string {
+  let hash = 2166136261;
+  for (const char of siteName) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  }
+  return String(1000 + (hash % 2_000_000_000));
 }
 
 /** A name for Cloudflare resources from the site name: lowercase letters, digits and hyphens. */

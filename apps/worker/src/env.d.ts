@@ -10,6 +10,8 @@ declare namespace Cloudflare {
     BUCKET: R2Bucket;
     /** Makes the smaller copies of pictures for the reader site (`/media/{id}?w=800`). */
     IMAGES: ImagesBinding;
+    /** Counts searches for each reader (by a daily hash, never the IP). The limit is set in the config. */
+    SEARCH_LIMITER: RateLimit;
     /** The public address of this site, for example https://example.com. Sign-in links use it. */
     SITE_URL: string;
     MASTER_KEY: string;
