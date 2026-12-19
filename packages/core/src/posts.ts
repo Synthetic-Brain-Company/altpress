@@ -1,5 +1,6 @@
 import {
   and,
+  categories,
   type Db,
   desc,
   eq,
@@ -17,7 +18,7 @@ import {
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { type ApprovalRecord, cancelWaiting, gate } from "./approvals";
-import { type CategoryRecord, checkedCategoryId } from "./categories";
+import { type CategoryRecord, checkedCategoryId, checkedCategoryName } from "./categories";
 import { bumpContentVersion, contentVersionBump } from "./content-version";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
@@ -77,6 +78,8 @@ export interface NewDraft {
   content?: unknown;
   /** Tag names, at most 5. New names make new tags. */
   tags?: unknown;
+  /** A `categories` ID, or null for none. */
+  categoryId?: string | null;
   /** A retry with the same value gives back the first draft. */
   idempotencyKey?: string;
 }
@@ -297,6 +300,8 @@ export async function createDraft(
   const subtitle = checkedText(input.subtitle ?? "", "subtitle", MAX_SUBTITLE_LENGTH, false);
   const content = checkedContent(input.content);
   const wantedTags = input.tags === undefined ? [] : checkedTags(input.tags);
+  const categoryId =
+    input.categoryId === undefined ? null : await checkedCategoryId(db, input.categoryId);
   let key: string | null = null;
   if (input.idempotencyKey !== undefined) {
     key = checkedText(input.idempotencyKey, "Idempotency-Key", MAX_IDEMPOTENCY_KEY_LENGTH, true);
@@ -312,6 +317,7 @@ export async function createDraft(
     subtitle,
     slug,
     content,
+    categoryId,
     createdByType: actor.type,
     createdById: actor.id,
     idempotencyKey: key,
@@ -345,7 +351,14 @@ function visibleTo(actor: Actor) {
 export async function listPosts(
   db: Db,
   actor: Actor,
-  options: { status?: string; search?: string; tag?: string; cursor?: string; limit?: number } = {},
+  options: {
+    status?: string;
+    search?: string;
+    tag?: string;
+    category?: string;
+    cursor?: string;
+    limit?: number;
+  } = {},
 ): Promise<{ items: PostSummary[]; nextCursor: string | null; counts: PostCounts }> {
   assertAllowed(actor, "posts.read");
   const limit = Math.min(
@@ -364,6 +377,8 @@ export async function listPosts(
   }
   const after = options.cursor ? decodeCursor(options.cursor) : null;
   const tag = options.tag === undefined ? null : checkedTagName(options.tag, "tag").slug;
+  const category =
+    options.category === undefined ? null : checkedCategoryName(options.category, "category").slug;
 
   const visible = visibleTo(actor);
   // % and _ in the search are plain letters, not wildcards.
@@ -376,6 +391,9 @@ export async function listPosts(
       : undefined,
     tag
       ? sql`exists (select 1 from ${postTags} join ${tags} on ${tags.id} = ${postTags.tagId} where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${tag})`
+      : undefined,
+    category
+      ? sql`exists (select 1 from ${categories} where ${categories.id} = ${posts.categoryId} and ${categories.slug} = ${category})`
       : undefined,
     after
       ? sql`(${posts.updatedAt} < ${after.at} or (${posts.updatedAt} = ${after.at} and ${posts.id} < ${after.id}))`

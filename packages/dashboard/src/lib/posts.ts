@@ -45,11 +45,18 @@ export const TABS: readonly { id: PostTab; label: string }[] = [
 ];
 
 export const postsApi = {
-  list: (options: { tab: PostTab; search: string; cursor: string | null; tag?: string }) => {
+  list: (options: {
+    tab: PostTab;
+    search: string;
+    cursor: string | null;
+    tag?: string;
+    category?: string;
+  }) => {
     const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
     if (options.tab !== "all") query.set("status", options.tab);
     if (options.search.trim() !== "") query.set("q", options.search.trim());
     if (options.tag) query.set("tag", options.tag);
+    if (options.category) query.set("category", options.category);
     if (options.cursor) query.set("cursor", options.cursor);
     return call<PostPage>(`?${query}`, {}, "/api/v1/posts");
   },

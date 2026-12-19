@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 40: Phase 2, PR 39: Posts list category filter (branch `feat/posts-label-filter`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose the Posts list category filter, with `categoryId` on `POST /posts`.
+**Done:** No migration, no new scope, no new package. `packages/core`: `listPosts` takes `category`, `createDraft` takes `categoryId`, `checkedCategoryName` takes a field name. `apps/worker`: the `category` query and `categoryId` body field. Dashboard: "Filter by category" box on the Posts page. `docs/API.md` updated.
+**Decisions:** D-057 (Proposed).
+**Checked:** see the PR. Browser check of the box (options, request URL, empty state, "Clear the search" resets it). 11 code breaks all ended in failing tests.
+**Not done:** category column in the table, author filter, `categoryId` on MCP `create_draft`. **Test file changes:** none to existing tests. New files `apps/worker/test/post-label-filter.test.ts` and `packages/dashboard/src/lib/posts-filter.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 39: Phase 2, PR 38: Tags and categories in the MCP tools (branch `feat/mcp-tags-categories`)
 
 **Date:** 2026-12-19

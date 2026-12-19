@@ -31,6 +31,8 @@ const createBody = z
     content: z.record(z.string(), z.unknown()).optional(),
     // Tag names. packages/core checks each name and allows at most 5.
     tags: z.array(z.string().max(200)).max(50).optional(),
+    // A category ID, or null for none. packages/core checks that it exists.
+    categoryId: z.string().max(60).nullable().optional(),
   })
   .strict();
 
@@ -59,6 +61,7 @@ const listQuery = z.object({
   status: z.string().max(20).optional(),
   q: z.string().max(500).optional(),
   tag: z.string().max(200).optional(),
+  category: z.string().max(200).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });

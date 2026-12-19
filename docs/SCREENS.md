@@ -106,7 +106,7 @@ Ideas from: Buttondown's to-do list on its home page, and Substack's dashboard, 
 
 ### 5. Posts list
 
-All posts in one table: title, status, date, where it goes (site, email or both), tags, views and attention. Tabs at the top filter by drafts, scheduled and published, and there is a search box and filters for tag, author and email.
+All posts in one table: title, status, date, where it goes (site, email or both), tags, views and attention. Tabs at the top filter by drafts, scheduled and published, and there is a search box and filters for tag, category, author and email. (Tag and category filters are built.)
 
 Status pills have an icon and a word. Only the first tag shows, with "+2" for the rest, so rows stay one line high. The writer can pick which columns to see. J and K move between rows, like in the approvals screen.
 
