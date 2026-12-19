@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, CalendarClock, Check, Pencil, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { categoriesApi } from "../lib/categories";
 import {
   dateLabel,
   deleteWarning,
@@ -58,6 +59,7 @@ function problemText(error: unknown): string {
 export function Posts() {
   const [tab, setTab] = useState<PostTab>("all");
   const [tag, setTag] = useState("");
+  const [category, setCategory] = useState("");
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   // Cursors of the pages already seen. The last one is the page on screen.
@@ -87,8 +89,8 @@ export function Posts() {
 
   const cursor = cursors[cursors.length - 1] ?? null;
   const posts = useQuery({
-    queryKey: ["posts", tab, search, tag, cursor],
-    queryFn: () => postsApi.list({ tab, search, cursor, tag }),
+    queryKey: ["posts", tab, search, tag, category, cursor],
+    queryFn: () => postsApi.list({ tab, search, cursor, tag, category }),
     placeholderData: keepPreviousData,
   });
 
@@ -102,6 +104,14 @@ export function Posts() {
 
   function pickTag(slug: string) {
     setTag(slug);
+    setCursors([null]);
+  }
+
+  // Same for the category filter.
+  const allCategories = useQuery({ queryKey: ["categories"], queryFn: () => categoriesApi.list() });
+
+  function pickCategory(slug: string) {
+    setCategory(slug);
     setCursors([null]);
   }
 
@@ -156,7 +166,7 @@ export function Posts() {
   }
 
   const start = (cursors.length - 1) * PAGE_SIZE;
-  const filtered = search.trim() !== "" || tag !== "";
+  const filtered = search.trim() !== "" || tag !== "" || category !== "";
 
   return (
     <div className="px-8 py-6">
@@ -217,6 +227,21 @@ export function Posts() {
             ))}
           </select>
         ) : null}
+        {allCategories.data && allCategories.data.data.length > 0 ? (
+          <select
+            aria-label="Filter by category"
+            value={category}
+            onChange={(event) => pickCategory(event.target.value)}
+            className="h-9 rounded-md border border-control bg-raised px-2 text-base text-ink md:text-[13px]"
+          >
+            <option value="">All categories</option>
+            {allCategories.data.data.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
 
       {change.isError ? (
@@ -242,6 +267,7 @@ export function Posts() {
                 onClick={() => {
                   find("");
                   pickTag("");
+                  pickCategory("");
                 }}
                 className="text-accent-ink underline"
               >

@@ -25,18 +25,21 @@ function invalid(message: string, field: string): CoreError {
 }
 
 /** One category name: text, trimmed, spaces collapsed, at most 40 characters, with a letter or number. */
-export function checkedCategoryName(value: unknown): { name: string; slug: string } {
-  if (typeof value !== "string") throw invalid("A category must be text.", "name");
+export function checkedCategoryName(
+  value: unknown,
+  field = "name",
+): { name: string; slug: string } {
+  if (typeof value !== "string") throw invalid("A category must be text.", field);
   const name = value.trim().replace(/\s+/g, " ");
-  if (name.length === 0) throw invalid("Write a name for the category.", "name");
+  if (name.length === 0) throw invalid("Write a name for the category.", field);
   if (name.length > MAX_CATEGORY_LENGTH) {
-    throw invalid(`A category can be at most ${MAX_CATEGORY_LENGTH} characters.`, "name");
+    throw invalid(`A category can be at most ${MAX_CATEGORY_LENGTH} characters.`, field);
   }
   if (CONTROL_CHARACTERS.test(name)) {
-    throw invalid("A category cannot hold control characters.", "name");
+    throw invalid("A category cannot hold control characters.", field);
   }
   const slug = tagSlug(name);
-  if (!slug) throw invalid("A category needs at least one letter or number.", "name");
+  if (!slug) throw invalid("A category needs at least one letter or number.", field);
   return { name, slug };
 }
 

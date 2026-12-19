@@ -675,3 +675,14 @@ Entry format:
 - **Existing tests.** The old test "lists the six tools" still passes (it compares with `TOOL_NAMES`) but its title now says "six" for eight tools. I left it, because changing a test title is a test change. Mridu may ask me to rename it.
 - **Not built:** a tool to make a category (a person or an Editor does it), tools for the cover picture and author, and `create_draft` with tags.
 **Why:** D-040 and D-044 left tags and categories out of MCP. A writing agent that cannot tag or file a draft hands that work back to a person.
+
+## D-057: Filter the Posts list by category, and a category on a new draft
+
+**Status:** Proposed
+**Decision:**
+- **Filter.** `GET /posts?category={slug}` and a "Filter by category" box next to the tag box on the Posts page. It works like the tag filter (D-044): the value is turned into an address, an unknown category gives an empty list, a bad value is `400` with field `category`. The counts at the top do not change. The box shows only when at least one category exists.
+- **New draft.** `POST /posts` takes `categoryId` (an ID or `null`), checked by the same function as `PATCH` (`checkedCategoryId`). A bad ID is `400` and no draft is made. A key with `drafts:write` may use it. It adds no scope.
+- **Small change in core.** `checkedCategoryName` takes an optional field name, so the error names `category` and not `name`. Its other callers are unchanged.
+- **No migration, no new package.** Additive API change only.
+- **Not built:** a category column in the Posts table, an author filter, `categoryId` or `tags` on the MCP `create_draft` tool.
+**Why:** D-050 let a writer file a post in a category, but the list could not be narrowed by it, and a script had to make a draft and then patch it.
