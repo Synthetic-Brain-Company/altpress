@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 42: Phase 2, PR 41: Cover pictures in the MCP tools (branch `feat/mcp-cover-author`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose MCP cover and author. The code showed that a key can never set the author (D-044), and that a key cannot list pictures without `media:write`. Mridu then chose "cover only, with a new media tool".
+**Done:** No migration, no new package. `packages/mcp`: tool `list_media`, `coverMediaId` on `update_draft`, `cover` in post answers, and `media:write` added to `MCP_SCOPES`. `apps/worker/src/authorize.ts` words the new scope. `docs/API.md` updated.
+**Decisions:** D-059 (Proposed).
+**Checked:** see the PR. Real dev server over `/mcp` with a key: `list_media` listed a picture, `update_draft` set the cover. 8 code breaks, all ended in failing tests.
+**Not done:** author tool (refused by rule), upload tool, a run with a real MCP client. **Test file changes:** two existing tests got one new name each: the scopes list in `oauth.test.ts` and the tool list in `mcp-labels.test.ts`. New file `apps/worker/test/mcp-cover.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 41: Phase 2, PR 40: Picture fall back (branch `feat/image-fallback`)
 
 **Date:** 2026-12-19

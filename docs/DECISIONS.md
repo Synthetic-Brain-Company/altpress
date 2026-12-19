@@ -696,3 +696,16 @@ Entry format:
 - **Existing tests.** D-053 had two tests that expected `502` ("answers 502 and keeps nothing" and "answers 502 when the site has no Images binding"). I changed them to the new rule, because Mridu chose this change. Both still check that nothing is kept, and that the next try gives the real copy. No test was deleted. Mridu should look at that diff.
 - **Not built:** a setting to turn the fall back off, and a log line count.
 **Why:** a reader on a post page would see a broken picture while the Images service was down. A big original loads slower, but the page still works.
+
+## D-059: Cover pictures in the MCP tools
+
+**Status:** Proposed
+**Decision:**
+- **Cover.** `update_draft` takes `coverMediaId` (a picture ID, or `null` to take the cover off). It calls the same `updatePost` as `PATCH /posts/{id}`, so the same rules hold: only a draft this key made, scope `drafts:write`, the picture must exist.
+- **Find a picture.** A new tool `list_media` (read only, `limit` 1 to 100, `cursor`) lists the library. Core says whoever may upload may list, so the tool needs `media:write`. That scope is now one of the MCP scopes, and the sign-in page for connected apps offers it ("See your picture library, to pick a cover for a draft"). There is **no upload tool**: an agent picks from pictures a person or script already uploaded.
+- **No author.** A key can never set the author (D-044: the author is a person's decision). `update_draft` has no author input. A test checks that an `authorId` sent anyway is ignored.
+- **Post answers grow.** `search_posts`, `get_post`, `create_draft` and `update_draft` also give `cover` (`{ id, url, width, height }` or `null`). Additive.
+- **Existing tests.** Two existing tests had to change because of the new scope and tool: the exact list of `scopes_supported` in `oauth.test.ts` (adds `media:write`) and the exact tool list in `mcp-labels.test.ts` (adds `list_media`). I only added the new name to each. Mridu should look at that diff.
+- **Wider default.** A connected app that asks for no scope sees all MCP scopes on the sign-in page, so `media:write` is now ticked by default there. The owner can untick it. It lets the app see the library only: OAuth tokens work on `/mcp` only, and no upload tool exists.
+- **Not built:** an upload tool, an author tool, `create_draft` with cover, tags or category.
+**Why:** an agent that writes a draft could not choose its picture, so a person had to open every draft to add one.

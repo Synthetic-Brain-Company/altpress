@@ -63,7 +63,7 @@ Done when: the import tests pass on the real fixtures and an export has every po
 
 Public API at `/api/v1` as in `docs/API.md`, MCP server, agent keys with scopes, the approval gate and approval cards, the activity log screen.
 
-Built so far: the MCP server at `/mcp` with eight tools (drafts, tags and categories, approvals), agent key sign-in and OAuth sign-in for connected apps (Claude, ChatGPT). Not yet run against a real client.
+Built so far: the MCP server at `/mcp` with nine tools (drafts, tags, categories, cover pictures, approvals), agent key sign-in and OAuth sign-in for connected apps (Claude, ChatGPT). Not yet run against a real client.
 
 Done when: Claude, connected by MCP, makes a draft and asks to publish, and the owner approves it in the dashboard. The access and approval tests cover every route and tool.
 

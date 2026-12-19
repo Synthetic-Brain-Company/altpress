@@ -18,6 +18,7 @@ const SCOPE_WORDS: Record<(typeof MCP_SCOPES)[number], string> = {
   "drafts:write": "Write drafts. A draft is never live until you publish it.",
   "publish:request": "Ask you to publish a draft. You decide.",
   "approvals:read": "See the state of its own requests",
+  "media:write": "See your picture library, to pick a cover for a draft",
 };
 
 const esc = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
