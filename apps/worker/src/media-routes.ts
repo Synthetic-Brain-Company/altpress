@@ -105,9 +105,29 @@ export function mediaRoutes() {
 const MEDIA_ID = /^med_[0-9A-Za-z]{24}$/;
 
 /**
+ * When a smaller copy cannot be made, the reader still gets the picture: the original, as saved.
+ * It is not kept in the Worker cache, and the browser may keep it for one minute only, so the
+ * smaller copy is used again as soon as the Images binding works.
+ */
+async function originalInstead(
+  env: Env,
+  id: string,
+  type: string | undefined,
+  headers: Record<string, string>,
+): Promise<Response> {
+  const object = await env.BUCKET.get(mediaKey(id)).catch(() => null);
+  if (!object)
+    return new Response("The picture could not be loaded. Try again later.", { status: 502 });
+  return new Response(object.body, {
+    headers: { ...headers, "cache-control": "public, max-age=60", "content-type": type ?? "" },
+  });
+}
+
+/**
  * A smaller copy of a picture for `/media/{id}?w=800`. The original stays in R2 as it is. The copy
  * is made with the Images binding (never bigger than the original, always WebP) and kept in the
- * Worker cache under its own address. A picture never changes, so a copy never goes stale.
+ * Worker cache under its own address. A picture never changes, so a copy never goes stale. If the
+ * copy cannot be made, the original is sent for a short time instead.
  */
 async function smallerCopy(
   env: Env,
@@ -134,8 +154,8 @@ async function smallerCopy(
       .output({ format: "image/webp" });
     bytes = await result.response().arrayBuffer();
   } catch {
-    console.error("A smaller picture could not be made.");
-    return new Response("The smaller picture could not be made. Try again later.", { status: 502 });
+    console.error("A smaller picture could not be made. The original is sent instead.");
+    return originalInstead(env, id, saved, headers);
   }
   const response = new Response(bytes, { headers: { ...headers, "content-type": "image/webp" } });
   await cache.put(cacheKey, response.clone()).catch(() => {

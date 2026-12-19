@@ -165,18 +165,60 @@ describe("a picture that cannot be resized", () => {
 });
 
 describe("when the Images binding does not work", () => {
-  it("answers 502 and keeps nothing, so the next try can work", async () => {
+  it("sends the original for a short time and keeps nothing, so the next try can work", async () => {
     const id = await store();
     const broken = await get(`/media/${id}?w=800`, fakeImages(true).images);
-    expect(broken.status).toBe(502);
-    expect(broken.headers.get("cache-control")).toBeNull();
+    expect(broken.status).toBe(200);
+    expect(await body(broken)).toBe("original-bytes");
+    expect(broken.headers.get("content-type")).toBe("image/png");
+    expect(broken.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(broken.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(broken.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
     const working = await get(`/media/${id}?w=800`, fakeImages().images);
     expect(working.status).toBe(200);
+    expect(working.headers.get("content-type")).toBe("image/webp");
     expect(await body(working)).toBe("webp-800");
   });
 
-  it("answers 502 when the site has no Images binding", async () => {
+  it("sends the original when the site has no Images binding", async () => {
     const id = await store();
-    expect((await get(`/media/${id}?w=800`)).status).toBe(502);
+    const res = await get(`/media/${id}?w=800`);
+    expect(res.status).toBe(200);
+    expect(await body(res)).toBe("original-bytes");
+  });
+
+  it("answers 502 only when the original is gone too", async () => {
+    const id = await store();
+    const vanishing = {
+      input() {
+        const chain = {
+          transform: () => chain,
+          async output() {
+            await env.BUCKET.delete(`media/${id}`);
+            throw new Error("the Images service is down");
+          },
+        };
+        return chain;
+      },
+    } as unknown as ImagesBinding;
+    expect((await get(`/media/${id}?w=800`, vanishing)).status).toBe(502);
+  });
+
+  it("answers 502 when the storage fails on the second read", async () => {
+    const id = await store();
+    let reads = 0;
+    const bucket = {
+      get: async (key: string) => {
+        reads += 1;
+        if (reads > 1) throw new Error("storage is down");
+        return env.BUCKET.get(key);
+      },
+    };
+    const res = await createApp().request(`${BASE_URL}/media/${id}?w=800`, {}, {
+      ...env,
+      BUCKET: bucket,
+      IMAGES: fakeImages(true).images,
+    } as unknown as Env);
+    expect(res.status).toBe(502);
   });
 });
