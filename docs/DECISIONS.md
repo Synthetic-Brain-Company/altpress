@@ -610,3 +610,17 @@ Entry format:
 - **No existing test changed.** Two new test files (`team.test.ts` in the worker, `team.test.ts` in the dashboard). No migration, no new package.
 **Why:** `docs/PRD.md` lists staff roles as a Must, and the Team item in Settings was listed but not built. Without it the Owner is the only person who can sign in.
 
+## D-052: Rename and delete for tags and categories, and the sitemap
+
+**Status:** Proposed
+**Decision:**
+- **Who.** Only an Owner or an Editor (the same permission as "edit any post", so no new access rule). An Author gets `403`, and a key never can.
+- **Rename.** `PATCH /tags/{id}` and `PATCH /categories/{id}` take a new name. The address follows the name (Mridu chose this). A name whose address is taken is `409`, and the database's unique address rule is what decides, so two requests at once cannot both win. Only a change of spelling keeps the address.
+- **Old addresses.** Migration 0016 (additive) adds `term_redirects` (`kind`, `old_slug`, `term_id`). It points at the term, not at the new address, so a second rename never makes a chain. `/tag/{old}` and `/category/{old}` answer `302` to the current address. It is a temporary redirect on purpose: a rename back must work, and a browser keeps a `301` for good. A redirect is used only when no tag or category has that address today, so a new label made later with an old address is not hidden. A delete removes the term's redirects. These are not the old-link redirects of posts (KV, later): they are in D1 because there is a table to join.
+- **Delete (Mridu chose "at once, no approval").** CLAUDE.md says deleting data goes through the approval gate. Mridu agreed that deleting a tag or a category is different: only the label goes, and no post, subscriber or text is lost. So `deleteTag` and `deleteCategory` act at once. A key still cannot (it has no scope for it). A post keeps all else and just loses the tag or category (drafts and trash too). Mridu should say if this should change.
+- **What a change touches.** If a live post had the label, the content version goes up in the same batch (pages and the sitemap refresh), and for a tag the search index of those posts is made again, because it holds the tags. A label that only drafts have changes nothing a reader sees. Activity entries (`tag.renamed`, `tag.deleted`, `category.renamed`, `category.deleted`) carry the ID and counts, never a name.
+- **Sitemap and `llms.txt`.** `/tag/{slug}` and `/category/{slug}` are listed when at least one live post (not a page) has them, so a label that only a draft has is never exposed. `llms.txt` gets "Categories" and "Tags" sections with links to those pages. Both functions take the labels as a new optional argument, so existing calls and tests are unchanged.
+- **Not built:** a screen in the dashboard for tags and categories (the API is the only way for now), a filter on the Posts list, `categoryId` on `POST /posts`, tags and categories in MCP tools, and `/slug.md` with tags.
+- **Existing tests:** `term_redirects` was added to the table lists in `migrate.ts`, `auth.test.ts`, `core.test.ts` and `db.test.ts` (twice). Additions only. Mridu should confirm these lines.
+**Why:** Follow-ups that D-044 and D-050 listed as not built. Tag and category pages were missing from the sitemap, so search engines could not find them.
+

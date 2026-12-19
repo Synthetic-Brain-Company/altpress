@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 35: Phase 2, PR 34: Tag and category follow-ups (branch `feat/tag-category-follow-ups`)
+
+**Date:** 2026-12-18
+**Scope:** Mridu chose rename, delete, and the sitemap and `llms.txt` (not the Posts list filter, not `categoryId` on create). Delete acts at once, with no approval (Mridu's choice).
+**Done:** Migration 0016 (additive, `term_redirects`). `packages/core`: `labels.ts` (`renameTag`, `renameCategory`, `deleteTag`, `deleteCategory`, `findRenamedSlug`, `listPublicTerms`). Worker: `PATCH` and `DELETE` on `/api/v1/tags/{id}` and `/api/v1/categories/{id}`, the old tag and category addresses redirect (`302`), the sitemap and `llms.txt` list the tag and category pages. No dashboard change. No new package. D-052. `docs/API.md` updated.
+**Decisions:** D-052 (Proposed). The address follows the name. Delete is not through the approval gate (only the label goes).
+**Checked:** biome, lint, typecheck, unit, workers, access, approval, `db:check`, licence check, build. Real dev server: redirects, 404 for labels that only a draft has, the sitemap and `llms.txt`. 16 code breaks: 3 passed at first and all 3 were extra code. I deleted it (the pre-check that the database's unique rule already does twice, and a redirect clean-up the shadow rule covers). The catch for the unique rule is then caught by a test.
+**Not done:** a dashboard screen for tags and categories, a Posts list filter, `categoryId` on create, MCP tools, a run on a real Cloudflare account. **Test file changes (additions only):** `term_redirects` in the table lists (see D-052).
+**Status:** Complete
+
+---
+
 ## Session 34: Phase 2, PR 33: Team settings (branch `feat/team-settings`)
 
 **Date:** 2026-12-18

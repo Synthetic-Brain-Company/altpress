@@ -48,6 +48,7 @@ beforeEach(async () => {
     "post_search",
     "post_tags",
     "categories",
+    "term_redirects",
     "tags",
     "posts",
     "media",

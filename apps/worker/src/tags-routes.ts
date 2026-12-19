@@ -1,4 +1,4 @@
-import { CoreError, createTag, listTags } from "@altpress/core";
+import { CoreError, createTag, deleteTag, listTags, renameTag } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -9,6 +9,7 @@ function error(code: string, message: string, field: string | null = null) {
 }
 
 const createBody = z.object({ name: z.string().max(200) }).strict();
+const renameBody = z.object({ name: z.string().max(200) }).strict();
 
 /** Tag routes at /api/v1/tags. Staff, or an agent key with the scope in docs/API.md. */
 export function tagsRoutes() {
@@ -36,6 +37,35 @@ export function tagsRoutes() {
     }
     const { tag, created } = await createTag(createDb(c.env.DB), c.get("actor"), parsed.data.name);
     return c.json(tag, created ? 201 : 200);
+  });
+
+  /** Renames a tag (Owner or Editor). The address follows the name, and the old address redirects. */
+  app.patch("/:id", async (c) => {
+    const parsed = renameBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return c.json(
+        error(
+          "invalid_input",
+          issue?.message ?? "Check the values and try again.",
+          issue?.path.join(".") || null,
+        ),
+        400,
+      );
+    }
+    const renamed = await renameTag(
+      createDb(c.env.DB),
+      c.get("actor"),
+      c.req.param("id"),
+      parsed.data.name,
+    );
+    return c.json(renamed);
+  });
+
+  /** Deletes a tag (Owner or Editor). Posts stay and just lose it. */
+  app.delete("/:id", async (c) => {
+    await deleteTag(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    return c.body(null, 204);
   });
 
   app.onError((caught, c) => {

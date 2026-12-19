@@ -326,6 +326,26 @@ export const categories = sqliteTable("categories", {
   createdAt: createdAt(),
 });
 
+/**
+ * Where an old tag or category address goes after a rename, so links keep working. `termId` is the
+ * tag or category now, so a second rename never leaves a chain. A row is used only when no tag or
+ * category has `oldSlug` today.
+ */
+export const termRedirects = sqliteTable(
+  "term_redirects",
+  {
+    kind: text("kind", { enum: ["tag", "category"] }).notNull(),
+    oldSlug: text("old_slug").notNull(),
+    termId: text("term_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.kind, table.oldSlug] }),
+    index("term_redirects_term_idx").on(table.termId),
+    check("term_redirects_kind_check", sql`${table.kind} in ('tag', 'category')`),
+  ],
+);
+
 /** A tag. The slug is the lower-case form of the name and is what the address uses (`/tag/{slug}`). */
 export const tags = sqliteTable("tags", {
   id: text("id")
