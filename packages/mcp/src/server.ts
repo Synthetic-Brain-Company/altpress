@@ -5,7 +5,9 @@ import {
   createDraft,
   getPost,
   listApprovals,
+  listCategories,
   listPosts,
+  listTags,
   type PostSummary,
   publishPost,
   updatePost,
@@ -24,6 +26,8 @@ export const TOOL_NAMES = [
   "update_draft",
   "request_publish",
   "list_approvals",
+  "list_tags",
+  "list_categories",
 ] as const;
 
 /** The scopes the tools above use. A connected app (OAuth) can be given these and no others. */
@@ -33,6 +37,8 @@ export const MCP_SCOPES = [
   "publish:request",
   "approvals:read",
 ] as const;
+
+const labelShape = z.object({ id: z.string(), name: z.string(), slug: z.string() });
 
 const postFields = {
   id: z.string(),
@@ -44,6 +50,8 @@ const postFields = {
   scheduledAt: z.string().nullable(),
   publishedAt: z.string().nullable(),
   updatedAt: z.string(),
+  tags: z.array(labelShape),
+  category: labelShape.nullable(),
 };
 const postShape = z.object(postFields);
 
@@ -58,6 +66,10 @@ function postOut(post: PostSummary): z.infer<typeof postShape> {
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
     updatedAt: post.updatedAt.toISOString(),
+    tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
+    category: post.category
+      ? { id: post.category.id, name: post.category.name, slug: post.category.slug }
+      : null,
   };
 }
 
@@ -229,11 +241,13 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
     {
       title: "Update a draft",
       description:
-        "Change the title, subtitle or text of a draft that this key made. A live, scheduled or person-made post is refused. Needs the drafts:write scope.",
+        "Change the title, subtitle, text, tags or category of a draft that this key made. A live, scheduled or person-made post is refused. tags is the complete list of tag names (up to 5) and replaces the tags now on the draft; new names make new tags. categoryId is the id of an existing category from list_categories, or null for no category. Needs the drafts:write scope.",
       inputSchema: z.object({
         id: z.string().min(1).max(64),
         title: z.string().max(500).optional(),
         subtitle: z.string().max(1000).optional(),
+        tags: z.array(z.string().max(200)).max(5).optional(),
+        categoryId: z.string().max(64).nullable().optional(),
         ...bodyInput,
       }),
       outputSchema: z.object({ post: postShape }),
@@ -244,6 +258,8 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
           title: input.title,
           subtitle: input.subtitle,
           content: bodyFrom(input),
+          tags: input.tags,
+          categoryId: input.categoryId,
         });
         return ok(`Updated the draft ${post.id}.`, { post: postOut(post) });
       }),
@@ -305,6 +321,56 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
           approvals: result.items.map(approvalOut),
           nextCursor: result.nextCursor,
           waiting: result.counts.waiting,
+        });
+      }),
+  );
+
+  const labelListShape = z.object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string(),
+    postCount: z.number(),
+  });
+
+  server.registerTool(
+    "list_tags",
+    {
+      title: "List tags",
+      description:
+        "All tags by name, with how many live posts have each. Use the names with update_draft. Needs the posts:read scope.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({ tags: z.array(labelListShape) }),
+      annotations: { readOnlyHint: true },
+    },
+    () =>
+      guarded(async () => {
+        const found = await listTags(db, actor);
+        const tags = found.map(({ id, name, slug, postCount }) => ({ id, name, slug, postCount }));
+        return ok(`Found ${tags.length} tag${tags.length === 1 ? "" : "s"}.`, { tags });
+      }),
+  );
+
+  server.registerTool(
+    "list_categories",
+    {
+      title: "List categories",
+      description:
+        "All categories by name, with how many live posts are in each. Use an id with update_draft. A key cannot make, rename or delete a category. Needs the posts:read scope.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({ categories: z.array(labelListShape) }),
+      annotations: { readOnlyHint: true },
+    },
+    () =>
+      guarded(async () => {
+        const found = await listCategories(db, actor);
+        const categories = found.map(({ id, name, slug, postCount }) => ({
+          id,
+          name,
+          slug,
+          postCount,
+        }));
+        return ok(`Found ${categories.length} categor${categories.length === 1 ? "y" : "ies"}.`, {
+          categories,
         });
       }),
   );

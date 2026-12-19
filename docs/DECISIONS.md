@@ -662,3 +662,16 @@ Entry format:
 - **Rename.** Only a changed name can be saved. The screen says when the address moves and that the old address redirects. A name whose address is taken shows the server's `409` message. The same checks as the server (empty, no letters or numbers, 40 characters) run first, to save a round trip.
 - **Not built:** making labels here, merging, search and sorting.
 **Why:** D-052 listed "a dashboard screen" as not built. Without it, only an agent or a script could rename or delete a label.
+
+## D-056: Tags and categories in the MCP tools
+
+**Status:** Proposed
+**Decision:**
+- **Two read tools.** `list_tags` and `list_categories` (scope `posts:read`) give each label's `id`, `name`, `slug` and the number of live posts. An agent uses them to pick names and category IDs.
+- **No new write tool.** `update_draft` gets two optional inputs: `tags` (the full list of up to 5 names, which replaces the draft's tags, `[]` removes them) and `categoryId` (an existing category ID, or `null`). It is the same call the API makes (`PATCH /posts/{id}`), so the same rules hold: only a draft this key made, scope `drafts:write`, a new tag name makes a tag (logged as `tag.created`), a category must exist.
+- **A key can never make, rename or delete a label.** There is no tool for it, and `packages/core` refuses a key for rename and delete (D-052). Tests check both.
+- **Post answers grow.** `search_posts`, `get_post`, `create_draft` and `update_draft` now also give `tags` and `category` (additive, as the API contract allows).
+- **Scopes.** None added. `MCP_SCOPES` stays `posts:read`, `drafts:write`, `publish:request`, `approvals:read`.
+- **Existing tests.** The old test "lists the six tools" still passes (it compares with `TOOL_NAMES`) but its title now says "six" for eight tools. I left it, because changing a test title is a test change. Mridu may ask me to rename it.
+- **Not built:** a tool to make a category (a person or an Editor does it), tools for the cover picture and author, and `create_draft` with tags.
+**Why:** D-040 and D-044 left tags and categories out of MCP. A writing agent that cannot tag or file a draft hands that work back to a person.
