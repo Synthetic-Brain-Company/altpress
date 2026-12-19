@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { renderConfig } from "./config.ts";
+import { rateLimitNamespace, renderConfig } from "./config.ts";
 
 const site = {
   name: "altpress-small-print",
@@ -48,8 +48,39 @@ describe("the config the setup command writes", () => {
     expect(text).toContain(line);
   });
 
+  it("has the same search limit as the real config, with its own counters", () => {
+    const limit = "simple: { limit: 20, period: 60 }";
+    expect(realConfig).toContain(
+      `SEARCH_LIMITER: bindings.rateLimit({ namespace: "1001", ${limit} })`,
+    );
+    expect(text).toContain(`${limit} })`);
+    expect(text).toContain(
+      `SEARCH_LIMITER: bindings.rateLimit({ namespace: "${rateLimitNamespace(site.name)}"`,
+    );
+  });
+
   it("keeps the clock inside the worker block", () => {
     expect(text.indexOf("triggers: [")).toBeGreaterThan(text.indexOf("worker: {"));
     expect(text.indexOf("triggers: [")).toBeLessThan(text.indexOf("env: {"));
+  });
+});
+
+describe("the rate limit number of a site", () => {
+  it("is a whole number the same site name always gets", () => {
+    expect(rateLimitNamespace("altpress-a")).toBe(rateLimitNamespace("altpress-a"));
+    expect(rateLimitNamespace("altpress-a")).toMatch(/^[1-9][0-9]{3,9}$/);
+  });
+
+  it("is different for different sites", () => {
+    const names = ["altpress-a", "altpress-b", "altpress-small-print", "altpress-site"];
+    expect(new Set(names.map(rateLimitNamespace)).size).toBe(names.length);
+  });
+
+  it("is at least 1000 and fits in a 32-bit number", () => {
+    for (const name of ["a", "altpress-x", "altpress-".repeat(5), "ü"]) {
+      const n = Number(rateLimitNamespace(name));
+      expect(n).toBeGreaterThanOrEqual(1000);
+      expect(n).toBeLessThan(2 ** 31);
+    }
   });
 });

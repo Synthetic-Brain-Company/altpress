@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 37: Phase 2, PR 36: Rate limit on search (branch `feat/search-rate-limit`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose: count each reader by a daily hash of the IP (never the IP), 20 searches a minute, add the binding to the setup command, and let the search through if the limiter fails.
+**Done:** No migration. `apps/worker/src/search-limit.ts` (`limitSearch`), called from the Worker entry for `/search`. A search with words in it is counted per reader per day with a key from the fingerprint key, the date and the IP. Over the limit it gives a `429` page with `Retry-After: 60`. `SEARCH_LIMITER: bindings.rateLimit(...)` in `cloudflare.config.ts` and in the setup command's config (`rateLimitNamespace` makes a number from the site name).
+**Decisions:** D-054 (Proposed).
+**Checked:** biome, lint, typecheck, unit 275, workers 478, access 19, approval 62, `db:check`, licence check, build. `test:privacy` has no test files yet. Real dev server: 20 searches passed, the next ones got `429` with `Retry-After: 60`, another reader and the empty search page were fine, and the dev log held no address. The first dev run failed open because there was no `.dev.vars` (no fingerprint key), which showed the fail open works. 15 code breaks: all ended in a failing test (one try used a wrong pattern, I ran it again).
+**Not done:** limits for `/subscribe`, sign-in and the API, a run on a real Cloudflare account. **Test file changes (additions only):** new tests in `config-parity.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 36: Phase 2, PR 35: Image resizing (branch `feat/image-resizing`)
 
 **Date:** 2026-12-19

@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { runClock } from "./clock";
 import { withEdgeCache } from "./edge-cache";
 import { withOAuth } from "./oauth";
+import { limitSearch } from "./search-limit";
 
 export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
@@ -14,8 +15,12 @@ const app = createApp();
 const cachedPages = withEdgeCache((request, env, ctx) => handle(request, env, ctx));
 
 /** Everything the OAuth provider does not answer itself: /api, /auth, /authorize, /media and /mcp go to Hono, the rest to Astro. */
-const routes = (request: Request, env: Env, ctx: ExecutionContext) => {
+const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {
   const { pathname } = new URL(request.url);
+  if (pathname === "/search") {
+    const tooMany = await limitSearch(request, env);
+    if (tooMany) return tooMany;
+  }
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/auth/") ||
