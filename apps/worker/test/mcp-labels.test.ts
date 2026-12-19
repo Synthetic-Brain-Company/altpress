@@ -89,6 +89,7 @@ describe("the tools", () => {
         "get_post",
         "list_approvals",
         "list_categories",
+        "list_media",
         "list_tags",
         "request_publish",
         "search_posts",

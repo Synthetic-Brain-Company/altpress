@@ -177,6 +177,7 @@ describe("discovery", () => {
       "drafts:write",
       "publish:request",
       "approvals:read",
+      "media:write",
     ]);
     const resource = await send("/.well-known/oauth-protected-resource/mcp");
     expect(resource.status).toBe(200);

@@ -6,6 +6,7 @@ import {
   getPost,
   listApprovals,
   listCategories,
+  listMedia,
   listPosts,
   listTags,
   type PostSummary,
@@ -28,6 +29,7 @@ export const TOOL_NAMES = [
   "list_approvals",
   "list_tags",
   "list_categories",
+  "list_media",
 ] as const;
 
 /** The scopes the tools above use. A connected app (OAuth) can be given these and no others. */
@@ -36,6 +38,7 @@ export const MCP_SCOPES = [
   "drafts:write",
   "publish:request",
   "approvals:read",
+  "media:write",
 ] as const;
 
 const labelShape = z.object({ id: z.string(), name: z.string(), slug: z.string() });
@@ -52,6 +55,9 @@ const postFields = {
   updatedAt: z.string(),
   tags: z.array(labelShape),
   category: labelShape.nullable(),
+  cover: z
+    .object({ id: z.string(), url: z.string(), width: z.number(), height: z.number() })
+    .nullable(),
 };
 const postShape = z.object(postFields);
 
@@ -69,6 +75,14 @@ function postOut(post: PostSummary): z.infer<typeof postShape> {
     tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
     category: post.category
       ? { id: post.category.id, name: post.category.name, slug: post.category.slug }
+      : null,
+    cover: post.cover
+      ? {
+          id: post.cover.id,
+          url: post.cover.url,
+          width: post.cover.width,
+          height: post.cover.height,
+        }
       : null,
   };
 }
@@ -241,13 +255,14 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
     {
       title: "Update a draft",
       description:
-        "Change the title, subtitle, text, tags or category of a draft that this key made. A live, scheduled or person-made post is refused. tags is the complete list of tag names (up to 5) and replaces the tags now on the draft; new names make new tags. categoryId is the id of an existing category from list_categories, or null for no category. Needs the drafts:write scope.",
+        "Change the title, subtitle, text, tags, category or cover picture of a draft that this key made. A live, scheduled or person-made post is refused. tags is the complete list of tag names (up to 5) and replaces the tags now on the draft; new names make new tags. categoryId is the id of an existing category from list_categories, or null for no category. coverMediaId is the id of a picture from list_media, or null to take the cover off. The author cannot be set by a key. Needs the drafts:write scope.",
       inputSchema: z.object({
         id: z.string().min(1).max(64),
         title: z.string().max(500).optional(),
         subtitle: z.string().max(1000).optional(),
         tags: z.array(z.string().max(200)).max(5).optional(),
         categoryId: z.string().max(64).nullable().optional(),
+        coverMediaId: z.string().max(64).nullable().optional(),
         ...bodyInput,
       }),
       outputSchema: z.object({ post: postShape }),
@@ -260,6 +275,7 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
           content: bodyFrom(input),
           tags: input.tags,
           categoryId: input.categoryId,
+          coverMediaId: input.coverMediaId,
         });
         return ok(`Updated the draft ${post.id}.`, { post: postOut(post) });
       }),
@@ -371,6 +387,51 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
         }));
         return ok(`Found ${categories.length} categor${categories.length === 1 ? "y" : "ies"}.`, {
           categories,
+        });
+      }),
+  );
+
+  server.registerTool(
+    "list_media",
+    {
+      title: "List pictures",
+      description:
+        "The uploaded pictures, newest first, a page at a time. Use an id as coverMediaId in update_draft. A key cannot upload here. Needs the media:write scope.",
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(100).optional(),
+        cursor: z.string().max(200).optional(),
+      }),
+      outputSchema: z.object({
+        pictures: z.array(
+          z.object({
+            id: z.string(),
+            url: z.string(),
+            filename: z.string(),
+            contentType: z.string(),
+            size: z.number(),
+            width: z.number(),
+            height: z.number(),
+          }),
+        ),
+        nextCursor: z.string().nullable(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ limit, cursor }) =>
+      guarded(async () => {
+        const { items, nextCursor } = await listMedia(db, actor, { limit, cursor });
+        const pictures = items.map(({ id, url, filename, contentType, size, width, height }) => ({
+          id,
+          url,
+          filename,
+          contentType,
+          size,
+          width,
+          height,
+        }));
+        return ok(`Found ${pictures.length} picture${pictures.length === 1 ? "" : "s"}.`, {
+          pictures,
+          nextCursor,
         });
       }),
   );
