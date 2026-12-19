@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 39: Phase 2, PR 38: Tags and categories in the MCP tools (branch `feat/mcp-tags-categories`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose MCP tools for tags and categories.
+**Done:** No migration, no new scope, no new package. `packages/mcp`: tools `list_tags` and `list_categories` (`posts:read`), and `update_draft` takes `tags` and `categoryId`. Post answers in the tools have `tags` and `category`. `docs/API.md` MCP table updated.
+**Decisions:** D-056 (Proposed). A key cannot make, rename or delete a label.
+**Checked:** biome, lint, typecheck, unit 287, workers 493, access 19, approval 62, `db:check`, licence check, build. Real dev server over `/mcp` with a key: the tools listed the category, `update_draft` set two tags and the category, `list_tags` showed them, and `rename_tag` was "not found". 10 code breaks: 1 passed at first (the 5-tag limit in the tool's schema, which core also checks), so I added a test that reads the schema.
+**Not done:** a tool to make a category, cover and author tools, tags on `create_draft`, a run with a real MCP client. **Test file changes:** none to existing tests. One old test title still says "six tools" (see D-056).
+**Status:** Complete
+
+---
+
 ## Session 38: Phase 2, PR 37: Tags and categories screen (branch `feat/tags-categories-screen`)
 
 **Date:** 2026-12-19
