@@ -8,6 +8,8 @@ declare namespace Cloudflare {
     /** Where the OAuth library keeps tokens and grants for connected apps (Claude, ChatGPT). */
     OAUTH_KV: KVNamespace;
     BUCKET: R2Bucket;
+    /** Makes the smaller copies of pictures for the reader site (`/media/{id}?w=800`). */
+    IMAGES: ImagesBinding;
     /** The public address of this site, for example https://example.com. Sign-in links use it. */
     SITE_URL: string;
     MASTER_KEY: string;

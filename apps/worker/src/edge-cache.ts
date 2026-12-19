@@ -8,8 +8,20 @@ export const EDGE_MAX_AGE_SECONDS = 300;
 /** A Worker remembers the content version this long, so a busy site reads it once in a while. */
 export const VERSION_MEMORY_MS = 5000;
 
-/** Pages that are not for readers, that a person must always see fresh, or that depend on a query (`/search`). */
-const NOT_CACHED = ["/admin", "/_astro", "/api", "/auth", "/oauth", "/.well-known", "/search"];
+/**
+ * Pages that are not for readers, that a person must always see fresh, or that depend on a query
+ * (`/search`, and `/media` for its `?w=` width). A picture never changes and keeps its own cache.
+ */
+const NOT_CACHED = [
+  "/admin",
+  "/_astro",
+  "/api",
+  "/auth",
+  "/oauth",
+  "/.well-known",
+  "/search",
+  "/media",
+];
 
 /** Remembers the content version for a few seconds in this Worker. */
 export function versionReader(read: (env: Env) => Promise<number>, clock: () => number = Date.now) {

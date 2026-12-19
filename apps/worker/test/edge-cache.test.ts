@@ -112,6 +112,16 @@ describe("the page cache", () => {
     }
   });
 
+  it("leaves pictures to their own cache, because the width is in the query", async () => {
+    const { calls, get } = setup();
+    await get("/media/med_aaaaaaaaaaaaaaaaaaaaaaaa?w=400");
+    await get("/media/med_aaaaaaaaaaaaaaaaaaaaaaaa?w=800");
+    expect(calls).toEqual([
+      "/media/med_aaaaaaaaaaaaaaaaaaaaaaaa?w=400",
+      "/media/med_aaaaaaaaaaaaaaaaaaaaaaaa?w=800",
+    ]);
+  });
+
   it("caches a post whose address only starts like a private one", async () => {
     const { calls, get } = setup();
     await get("/administrators");

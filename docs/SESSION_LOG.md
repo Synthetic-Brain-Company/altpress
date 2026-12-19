@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 36: Phase 2, PR 35: Image resizing (branch `feat/image-resizing`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose resize on request with the Images binding, fixed widths, and `srcset` on post pages. Not chosen: a fall back to the original, and the setup command (the binding went into both configs anyway, or the feature could not work).
+**Done:** No migration. `GET /media/{id}?w=400|800|1200|1600` makes a WebP copy with the Images binding (`scale-down`, never bigger), keeps it in the Worker cache and sends it with a one-year `cache-control`. Other widths are `400`. A failure is `502` and nothing is kept. `/media` is on the edge cache's never-cache list. `packages/editor`: `IMAGE_WIDTHS`, `IMAGE_SIZES`, `imageSrcset`, and `renderHtml(doc, { responsive: true })`. The post page uses it for the body and the cover. `IMAGES: bindings.images()` in `cloudflare.config.ts` and in the setup command's config.
+**Decisions:** D-053 (Proposed). No fall back to the original on failure.
+**Checked:** biome, lint, typecheck, unit 271, workers 463, access 19, approval 62, `db:check`, licence check, build. Real dev server with the local Images simulator: 400 and 800 gave 400x240 and 800x480 from a 1000x600 picture, 1200 and 1600 stayed 1000x600, a bad width was `400`, the second request was a cache hit, the post page had `srcset` on the cover and the body, RSS and Markdown kept the original. 12 code breaks: 1 passed at first (a `null` check that did nothing), so I deleted that line.
+**Not done:** fall back to the original, resizing at upload, AVIF, a run on a real Cloudflare account (the real Images service). **Test file changes (additions only):** one new test in `edge-cache.test.ts` and one in `config-parity.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 35: Phase 2, PR 34: Tag and category follow-ups (branch `feat/tag-category-follow-ups`)
 
 **Date:** 2026-12-18

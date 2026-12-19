@@ -42,6 +42,12 @@ describe("the config the setup command writes", () => {
     );
   });
 
+  it("has the same Images binding as the real config", () => {
+    const line = "IMAGES: bindings.images(),";
+    expect(realConfig).toContain(line);
+    expect(text).toContain(line);
+  });
+
   it("keeps the clock inside the worker block", () => {
     expect(text.indexOf("triggers: [")).toBeGreaterThan(text.indexOf("worker: {"));
     expect(text.indexOf("triggers: [")).toBeLessThan(text.indexOf("env: {"));

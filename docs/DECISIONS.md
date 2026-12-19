@@ -624,3 +624,16 @@ Entry format:
 - **Existing tests:** `term_redirects` was added to the table lists in `migrate.ts`, `auth.test.ts`, `core.test.ts` and `db.test.ts` (twice). Additions only. Mridu should confirm these lines.
 **Why:** Follow-ups that D-044 and D-050 listed as not built. Tag and category pages were missing from the sitemap, so search engines could not find them.
 
+## D-053: Smaller copies of pictures for the reader site
+
+**Status:** Proposed
+**Decision:**
+- **On request (Mridu chose this).** `GET /media/{id}?w=800` gives a smaller copy. The Worker makes it with the Images binding from the original in R2 and keeps it in the Worker cache. Originals are never changed (D-043). `/media/{id}` with no `w` is the original, as before.
+- **Fixed widths only.** `w` must be 400, 800, 1200 or 1600 (`IMAGE_WIDTHS` in `packages/editor`). Any other value, or text, is `400` and nothing is made. So nobody can fill the cache or the monthly Images count with copies of every size.
+- **Never bigger.** The copy uses `fit: "scale-down"`, so a 1000 pixel picture asked for at 1200 comes back at 1000. The output is always WebP.
+- **Cache.** The copy is kept under `/media/{id}?w={width}` built from the picture ID and the width only, so other things in the query cannot make more copies. A picture never changes, so a copy never goes stale. Browsers keep it for a year (`immutable`), like the original. `/media` is now on the edge cache's "never cache" list, because that cache drops the query (it would have served one size for every `w`) and it replaced the year-long `cache-control` with 0 seconds. Pictures keep their own cache.
+- **The binding.** `IMAGES: bindings.images()` in `apps/worker/cloudflare.config.ts` and in the config the setup command writes (a parity test checks both). Tests use a stand-in binding, because the Workers test config is a protected file.
+- **Reader pages.** `renderHtml(doc, { responsive: true })` adds `srcset` (each fixed width smaller than the picture, then the original at its own width) and `sizes` to each picture in a post. The cover on the post page gets the same. The default `renderHtml` output is unchanged, so RSS, email and Markdown keep the original address.
+- **If it fails.** A missing binding or an Images error is `502` and nothing is cached, so the next try can work. There is no fall back to the original (Mridu did not pick that). A browser that chose a copy from `srcset` shows a broken picture while this lasts. **Mridu should say if a fall back to the original is wanted.**
+- **Not built:** resizing at upload time when an owner turns Images off (ARCHITECTURE.md mentions it), AVIF, picking the format from the browser, resizing the picture on the home list, the share image (`og:image`) and the dashboard.
+**Why:** D-043 stored originals only, so a phone downloaded the full file. Images gives 5,000 different copies a month free. With four widths and one WebP format, a blog stays far inside that.

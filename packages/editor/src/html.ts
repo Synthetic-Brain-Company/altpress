@@ -1,4 +1,14 @@
-import { altText, type Mark, mediaSrc, type Node, pixels, readDoc, safeUrl } from "./doc";
+import {
+  altText,
+  IMAGE_SIZES,
+  imageSrcset,
+  type Mark,
+  mediaSrc,
+  type Node,
+  pixels,
+  readDoc,
+  safeUrl,
+} from "./doc";
 
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
@@ -48,34 +58,34 @@ function renderText(node: Node): string {
   return html;
 }
 
-function children(node: Node): string {
-  return node.content.map(renderNode).join("");
+function children(node: Node, options: RenderOptions): string {
+  return node.content.map((child) => renderNode(child, options)).join("");
 }
 
-function renderNode(node: Node): string {
+function renderNode(node: Node, options: RenderOptions): string {
   switch (node.type) {
     case "text":
       return renderText(node);
     case "paragraph":
-      return `<p>${children(node)}</p>`;
+      return `<p>${children(node, options)}</p>`;
     case "heading": {
       // The page title is the h1, so a post heading never goes above h2.
       const raw = Number(node.attrs.level);
       const level = Number.isInteger(raw) ? Math.min(Math.max(raw, 2), 6) : 2;
-      return `<h${level}>${children(node)}</h${level}>`;
+      return `<h${level}>${children(node, options)}</h${level}>`;
     }
     case "blockquote":
-      return `<blockquote>${children(node)}</blockquote>`;
+      return `<blockquote>${children(node, options)}</blockquote>`;
     case "bulletList":
-      return `<ul>${children(node)}</ul>`;
+      return `<ul>${children(node, options)}</ul>`;
     case "orderedList": {
       const start = Number(node.attrs.start);
       const attr =
         Number.isInteger(start) && start > 1 && start < 100000 ? ` start="${start}"` : "";
-      return `<ol${attr}>${children(node)}</ol>`;
+      return `<ol${attr}>${children(node, options)}</ol>`;
     }
     case "listItem":
-      return `<li>${children(node)}</li>`;
+      return `<li>${children(node, options)}</li>`;
     case "codeBlock":
       return `<pre><code>${escapeHtml(node.content.map((child) => child.text ?? "").join(""))}</code></pre>`;
     case "hardBreak":
@@ -89,15 +99,27 @@ function renderNode(node: Node): string {
       const width = pixels(node.attrs.width);
       const height = pixels(node.attrs.height);
       const size = width && height ? ` width="${width}" height="${height}"` : "";
-      return `<figure><img src="${src}" alt="${escapeHtml(altText(node.attrs.alt))}"${size} loading="lazy" decoding="async"></figure>`;
+      const srcset = options.responsive ? imageSrcset(src, width) : null;
+      const sizes = srcset ? ` srcset="${srcset}" sizes="${IMAGE_SIZES}"` : "";
+      return `<figure><img src="${src}"${sizes} alt="${escapeHtml(altText(node.attrs.alt))}"${size} loading="lazy" decoding="async"></figure>`;
     }
     default:
       // A block we do not know shows its words and nothing else. It never becomes a tag.
-      return children(node);
+      return children(node, options);
   }
 }
 
+/**
+ * `responsive` adds a `srcset` to each of our pictures, so a browser can ask for a smaller copy.
+ * It is for the reader site only. Feeds and email keep the original address.
+ */
+export interface RenderOptions {
+  responsive?: boolean;
+}
+
 /** The post as HTML for the reader site. Only the tags above can come out. Never raw HTML. */
-export function renderHtml(doc: unknown): string {
-  return readDoc(doc).content.map(renderNode).join("\n");
+export function renderHtml(doc: unknown, options: RenderOptions = {}): string {
+  return readDoc(doc)
+    .content.map((node) => renderNode(node, options))
+    .join("\n");
 }

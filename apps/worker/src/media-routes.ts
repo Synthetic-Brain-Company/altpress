@@ -7,6 +7,7 @@ import {
   uploadMedia,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
+import { IMAGE_WIDTHS } from "@altpress/editor";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
@@ -104,6 +105,46 @@ export function mediaRoutes() {
 const MEDIA_ID = /^med_[0-9A-Za-z]{24}$/;
 
 /**
+ * A smaller copy of a picture for `/media/{id}?w=800`. The original stays in R2 as it is. The copy
+ * is made with the Images binding (never bigger than the original, always WebP) and kept in the
+ * Worker cache under its own address. A picture never changes, so a copy never goes stale.
+ */
+async function smallerCopy(
+  env: Env,
+  origin: string,
+  id: string,
+  width: number,
+  headers: Record<string, string>,
+): Promise<Response> {
+  const cacheKey = new Request(`${origin}/media/${id}?w=${width}`);
+  const cache = (caches as unknown as { default: Cache }).default;
+  const kept = await cache.match(cacheKey).catch(() => undefined);
+  if (kept) return kept;
+
+  const object = await env.BUCKET.get(mediaKey(id));
+  const saved = object?.httpMetadata?.contentType;
+  // Only the four picture types are resized. Anything else in the file's place is not served.
+  if (!object || !IMAGE_TYPES.some((known) => known === saved)) {
+    return new Response("Not found", { status: 404 });
+  }
+  let bytes: ArrayBuffer;
+  try {
+    const result = await env.IMAGES.input(object.body)
+      .transform({ width, fit: "scale-down" })
+      .output({ format: "image/webp" });
+    bytes = await result.response().arrayBuffer();
+  } catch {
+    console.error("A smaller picture could not be made.");
+    return new Response("The smaller picture could not be made. Try again later.", { status: 502 });
+  }
+  const response = new Response(bytes, { headers: { ...headers, "content-type": "image/webp" } });
+  await cache.put(cacheKey, response.clone()).catch(() => {
+    console.error("A smaller picture could not be kept in the cache.");
+  });
+  return response;
+}
+
+/**
  * `/media/{id}`: serves an uploaded picture to anyone. A picture never changes once it is saved, so
  * browsers may keep it for a year. The type comes from what we saved (never from the address), only
  * the four picture types are ever sent, and the file cannot run anything.
@@ -119,6 +160,15 @@ export function mediaFileRoute() {
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",
     };
+    const asked = c.req.query("w");
+    if (asked !== undefined) {
+      // Only a few fixed widths are made, so nobody can fill the cache with copies of every size.
+      const width = /^[0-9]{1,5}$/.test(asked) ? Number(asked) : 0;
+      if (!(IMAGE_WIDTHS as readonly number[]).includes(width)) {
+        return c.text(`Ask for one of these widths: ${IMAGE_WIDTHS.join(", ")}.`, 400);
+      }
+      return smallerCopy(c.env, new URL(c.req.url).origin, id, width, headers);
+    }
     // A browser that already has the file asks with its tag. Only the tag is read to answer.
     const known = c.req.header("if-none-match");
     if (known) {
