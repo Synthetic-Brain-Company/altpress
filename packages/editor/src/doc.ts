@@ -97,3 +97,20 @@ export function pixels(value: unknown): number | null {
 export function altText(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 500) : "";
 }
+
+/** The widths a reader's browser may ask for: `/media/{id}?w=800`. Any other width is refused. */
+export const IMAGE_WIDTHS = [400, 800, 1200, 1600] as const;
+
+/** How wide a picture is drawn on the reader site: the column, or the whole screen on a phone. */
+export const IMAGE_SIZES = "(min-width: 700px) 632px, 100vw";
+
+/**
+ * The `srcset` for one of our pictures: each allowed width below the picture's own width, then the
+ * original at its own width. A picture is never made bigger than it is. It gives null when no
+ * smaller copy would help (or the width is not known).
+ */
+export function imageSrcset(src: string, width: number | null): string | null {
+  const smaller = IMAGE_WIDTHS.filter((candidate) => candidate < (width ?? 0));
+  if (smaller.length === 0) return null;
+  return [...smaller.map((w) => `${src}?w=${w} ${w}w`), `${src} ${width}w`].join(", ");
+}

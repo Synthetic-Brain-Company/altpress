@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { getPublishedPost, readSiteDesignForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { renderHtml } from "@altpress/editor";
+import { IMAGE_SIZES, imageSrcset, renderHtml } from "@altpress/editor";
 import Reader from "../layouts/Reader.astro";
 import { dateText, postHead, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
 import { siteInfo } from "../site";
@@ -32,6 +32,8 @@ const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
 if (!post) Astro.response.status = 404;
 const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : null;
+// Smaller copies of the cover for small screens (a browser picks the one that fits).
+const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : null;
 ---
 
 {post && head ? (
@@ -49,7 +51,7 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     headings={design.headings}
   >
     <article>
-      {post.cover && <img class="cover" src={post.cover.url} width={post.cover.width} height={post.cover.height} alt="" />}
+      {post.cover && <img class="cover" src={post.cover.url} srcset={coverSet ?? undefined} sizes={coverSet ? IMAGE_SIZES : undefined} width={post.cover.width} height={post.cover.height} alt="" />}
       <h1>{post.title}</h1>
       {post.subtitle && <p class="subtitle">{post.subtitle}</p>}
       <p class="meta" style={post.tags.length > 0 ? "margin-bottom: 0.75rem" : undefined}>{post.category && <><a href={`/category/${encodeURIComponent(post.category.slug)}`}>{post.category.name}</a> · </>}{post.author && <>By {post.author.name} · </>}<time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
@@ -58,7 +60,7 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
           {post.tags.map((tag) => <li><a href={`/tag/${encodeURIComponent(tag.slug)}`}>{tag.name}</a></li>)}
         </ul>
       )}
-      <div class="body" set:html={renderHtml(post.content)} />
+      <div class="body" set:html={renderHtml(post.content, { responsive: true })} />
     </article>
   </Reader>
 ) : (

@@ -40,6 +40,7 @@ export default defineConfig({
       KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
       OAUTH_KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
       BUCKET: bindings.r2({ name: ${quote("bucket name", site.bucket)} }),
+      IMAGES: bindings.images(),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),

@@ -21,6 +21,7 @@ export default defineConfig({
       KV: bindings.kv(),
       OAUTH_KV: bindings.kv(),
       BUCKET: bindings.r2(),
+      IMAGES: bindings.images(),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
