@@ -634,7 +634,7 @@ Entry format:
 - **Cache.** The copy is kept under `/media/{id}?w={width}` built from the picture ID and the width only, so other things in the query cannot make more copies. A picture never changes, so a copy never goes stale. Browsers keep it for a year (`immutable`), like the original. `/media` is now on the edge cache's "never cache" list, because that cache drops the query (it would have served one size for every `w`) and it replaced the year-long `cache-control` with 0 seconds. Pictures keep their own cache.
 - **The binding.** `IMAGES: bindings.images()` in `apps/worker/cloudflare.config.ts` and in the config the setup command writes (a parity test checks both). Tests use a stand-in binding, because the Workers test config is a protected file.
 - **Reader pages.** `renderHtml(doc, { responsive: true })` adds `srcset` (each fixed width smaller than the picture, then the original at its own width) and `sizes` to each picture in a post. The cover on the post page gets the same. The default `renderHtml` output is unchanged, so RSS, email and Markdown keep the original address.
-- **If it fails.** A missing binding or an Images error is `502` and nothing is cached, so the next try can work. There is no fall back to the original (Mridu did not pick that). A browser that chose a copy from `srcset` shows a broken picture while this lasts. **Mridu should say if a fall back to the original is wanted.**
+- **If it fails.** A missing binding or an Images error is `502` and nothing is cached, so the next try can work. There was no fall back to the original here (changed in D-058). A browser that chose a copy from `srcset` shows a broken picture while this lasts. **Mridu should say if a fall back to the original is wanted.**
 - **Not built:** resizing at upload time when an owner turns Images off (ARCHITECTURE.md mentions it), AVIF, picking the format from the browser, resizing the picture on the home list, the share image (`og:image`) and the dashboard.
 **Why:** D-043 stored originals only, so a phone downloaded the full file. Images gives 5,000 different copies a month free. With four widths and one WebP format, a blog stays far inside that.
 
@@ -686,3 +686,13 @@ Entry format:
 - **No migration, no new package.** Additive API change only.
 - **Not built:** a category column in the Posts table, an author filter, `categoryId` or `tags` on the MCP `create_draft` tool.
 **Why:** D-050 let a writer file a post in a category, but the list could not be narrowed by it, and a script had to make a draft and then patch it.
+
+## D-058: Send the original picture when a smaller copy cannot be made
+
+**Status:** Proposed
+**Decision:**
+- **Fall back.** If the Images binding is missing or fails, `/media/{id}?w=800` sends the original file (`200`, the saved type, the same safety headers). This replaces the `502` of D-053. The `502` stays only for the case that the original cannot be read either.
+- **Short keep.** The fall back has `cache-control: public, max-age=60` and is not put in the Worker cache. The browser asks again after a minute, and a working Images binding gives the small copy then. The year-long `immutable` header stays only for real copies and originals at `/media/{id}`.
+- **Existing tests.** D-053 had two tests that expected `502` ("answers 502 and keeps nothing" and "answers 502 when the site has no Images binding"). I changed them to the new rule, because Mridu chose this change. Both still check that nothing is kept, and that the next try gives the real copy. No test was deleted. Mridu should look at that diff.
+- **Not built:** a setting to turn the fall back off, and a log line count.
+**Why:** a reader on a post page would see a broken picture while the Images service was down. A big original loads slower, but the page still works.

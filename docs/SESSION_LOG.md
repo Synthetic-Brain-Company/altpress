@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 41: Phase 2, PR 40: Picture fall back (branch `feat/image-fallback`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose the picture fall back: send the original when a smaller copy cannot be made.
+**Done:** No migration, no new scope, no new package. `apps/worker/src/media-routes.ts`: `originalInstead` sends the original with `max-age=60` and keeps nothing. `docs/API.md` updated.
+**Decisions:** D-058 (Proposed). It replaces the `502` rule of D-053.
+**Checked:** see the PR. 6 code breaks, one passed at first (the `.catch` on the second read), so I added a test for a storage failure.
+**Not done:** a switch to turn the fall back off. **Test file changes:** in `apps/worker/test/image-resize.test.ts` I changed two tests that expected `502` to expect the fall back, and added two tests. Mridu chose the behavior change; please look at the diff.
+**Status:** Complete
+
+---
+
 ## Session 40: Phase 2, PR 39: Posts list category filter (branch `feat/posts-label-filter`)
 
 **Date:** 2026-12-19
