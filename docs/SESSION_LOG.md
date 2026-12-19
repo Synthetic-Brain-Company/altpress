@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 38: Phase 2, PR 37: Tags and categories screen (branch `feat/tags-categories-screen`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose a dashboard screen for tags and categories.
+**Done:** No migration, no API change. `packages/dashboard`: `lib/labels.ts` (the API calls, `canManageLabels`, `checkRename`, `deleteWarning`), `pages/labels.tsx` (two cards, rename in the row, a check before delete, loading, empty and error states, read only for an Author), the route `/settings/labels` and a "Tags and categories" item in the Settings menu. Screen 28 in `docs/SCREENS.md` (proposed).
+**Decisions:** D-055 (Proposed). The Settings menu in the Claude Doc has no item for this screen.
+**Checked:** biome, lint, typecheck, unit 287, workers 478, access 19, approval 62, `db:check`, licence check, build. In a real browser (with fake API answers): the list, rename with the address hint, the server conflict message, an empty name, the PATCH and DELETE calls, an Author with no buttons, empty and error states, light and dark. That check found one bug: an old server error stayed on screen after the text changed, next to a new message. I fixed it. 9 code breaks: 1 hit a comment, not the code, and I ran it again on the real line. All others ended in a failing test.
+**Not done:** making labels in this screen, merging, search, sorting, a picture in the Claude Doc. **Test file changes:** none, only a new test file.
+**Status:** Complete
+
+---
+
 ## Session 37: Phase 2, PR 36: Rate limit on search (branch `feat/search-rate-limit`)
 
 **Date:** 2026-12-19

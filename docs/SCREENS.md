@@ -368,6 +368,12 @@ This screen is not in the Claude Doc. It was built from the other screens' rules
 
 Not built: an invite email from AltPress, a second Owner, the Author-may-publish setting, a list of people who were removed, and a way to turn a removed person back on without adding them again.
 
+### 28. Tags and categories (proposed, added in code on 19 Dec 2026, no picture yet)
+
+This screen is not in the Claude Doc. It was built from the other screens' rules, and from the Team screen. It is a part of Settings, between Team and Agent keys and API. The Settings menu in the Claude Doc has no such item, so Mridu should say if the screen belongs somewhere else. Two cards, Categories and Tags, list each label with its public address (`/tag/home-loans`) and how many posts use it. An Owner or an Editor sees "Rename" and "Delete" on each row. "Rename" opens a box with "Save name" (the one indigo button in that row) and says where the page moves to ("The old address sends readers to the new one."). A name whose address another label has shows the server's answer. "Delete" asks first ("It comes off 3 posts. The posts stay. Its page at /tag/mortgages stops working.") and then deletes at once, with no approval step (D-052). An Author sees the list only and a short note. It has loading, empty and error states, with a "Try again" button.
+
+Not built: making a new tag or category here (they are made in a post's Settings drawer), merging two labels, sorting, and search.
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.
