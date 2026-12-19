@@ -230,7 +230,7 @@ Built with `createMcpHandler` from the Agents SDK (stateless, Streamable HTTP) a
 |---|---|---|---|
 | `search_posts` | List posts by words in the title or subtitle, and by status | `posts:read` | yes |
 | `get_post` | One post as Markdown and as Tiptap JSON | `posts:read` | yes |
-| `create_draft` | New draft from `text` (plain paragraphs) or `content` (Tiptap JSON). Accepts `idempotencyKey` | `drafts:write` | yes |
+| `create_draft` | New draft from `text` (plain paragraphs) or `content` (Tiptap JSON). Accepts `idempotencyKey`, `tags` (up to 5 names, new names make tags) and `categoryId` (an existing category, or `null`), as `POST /posts` does. A cover is set with `update_draft` | `drafts:write` | yes |
 | `update_draft` | Edit a draft this key made: title, subtitle, text, `tags` (up to 5 names, the full list), `categoryId` (an existing category, or `null`) and `coverMediaId` (a picture id from `list_media`, or `null` to take the cover off). There is no author input: a key can never set the author. Refuses live posts and drafts a person made | `drafts:write` | yes |
 | `request_publish` | Ask to publish a draft, now or at `scheduledAt`. Answers `waiting_for_owner` | `publish:request` | yes |
 | `list_approvals` | State of this key's own approval requests | `approvals:read` | yes |
@@ -243,7 +243,7 @@ Built with `createMcpHandler` from the Agents SDK (stateless, Streamable HTTP) a
 
 `text` is plain text: a blank line starts a new paragraph, and the words are stored as text, never as HTML. Markdown is not parsed. Send `text` or `content`, not both. A tool that fails answers with `isError: true` and a line that says what went wrong and the error code, for example `You do not have permission to do this. [not_allowed]`.
 
-Every post in a tool answer (`search_posts`, `get_post`, `create_draft`, `update_draft`) now also has `tags` (`[{ id, name, slug }]`) `category` (`{ id, name, slug }` or `null`) and `cover` (`{ id, url, width, height }` or `null`). New tags are made by naming them in `update_draft`, the same as the API. A category must already exist: there is no tool to make, rename or delete a tag or a category, and a key cannot do those through the API either. No tool publishes, sends or deletes. `request_publish` only makes an approval request. A tool's name, input fields and output fields follow the same contract rule as the API: add, never remove or rename.
+Every post in a tool answer (`search_posts`, `get_post`, `create_draft`, `update_draft`) now also has `tags` (`[{ id, name, slug }]`) `category` (`{ id, name, slug }` or `null`) and `cover` (`{ id, url, width, height }` or `null`). New tags are made by naming them in `create_draft` or `update_draft`, the same as the API. A category must already exist: there is no tool to make, rename or delete a tag or a category, and a key cannot do those through the API either. No tool publishes, sends or deletes. `request_publish` only makes an approval request. A tool's name, input fields and output fields follow the same contract rule as the API: add, never remove or rename.
 
 ---|---|---|
 | `search_posts` | Search posts by text, tag or status | `posts:read` |
