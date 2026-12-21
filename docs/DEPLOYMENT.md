@@ -81,19 +81,24 @@ A "Deploy to Cloudflare" button comes after the MVP.
 
 ## Updating AltPress (what owners do)
 
+The update command is a second command of the same package as setup (`packages/create-altpress`, D-061). The owner runs it inside the site folder that setup made:
+
 ```
-npx altpress update
+npm create altpress@latest update
 ```
 
-1. Checks which version is installed and which is newest.
-2. Shows the change notes in between, and any step the owner must take.
-3. Pulls the new version.
-4. Applies the database migrations in order.
-5. Deploys.
+Add `-- --dry-run` to see the steps and change nothing, or `-- --version 1.2.0` to pick a version. (Built and tested with a fake `cf`. Not run against a real Cloudflare account yet, and the package is not published yet.)
+
+1. Checks which version is installed (the file `.altpress-version`, which setup and update write) and which is newest. The same version is "nothing to do". An older version is refused, because the database cannot go back.
+2. Shows the change notes of the releases in between (from the GitHub releases), and any step the owner must take.
+3. Asks yes or no. Nothing changes before a yes.
+4. Downloads the new version into a temporary folder, then replaces the app files in the site folder. `node_modules`, `.git` and `apps/worker/.dev.vars` stay. `apps/worker/cloudflare.config.ts` is written again from the new template with the site's own values (name, address, database, KV and bucket), so new bindings arrive. The old file is kept as `cloudflare.config.ts.old`. Files the owner changed inside the app folder are replaced.
+5. Installs the app, applies the database migrations in order, and deploys. The secret keys stay on the Worker and are not sent again. It then checks that the three keys are still there.
+6. Writes the new version number last. If any step stops, nothing is marked as done, and running the command again starts from the top. Migrations only add things, so the old code keeps working until the deploy.
 
 This is why migrations must be additive and must apply cleanly in order from any earlier release (CLAUDE.md > Architecture invariants). The upgrade test in CI checks it.
 
-(The repo itself uses pnpm only. `npm create` and `npx altpress` are the commands owners type, not ours.)
+(The repo itself uses pnpm only. `npm create` is the command owners type, not ours.)
 
 ---
 

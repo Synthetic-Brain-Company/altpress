@@ -10,3 +10,12 @@ export {
   SetupError,
   type SetupOptions,
 } from "./setup.ts";
+export {
+  compareVersions,
+  installedVersion,
+  parseConfig,
+  runUpdate,
+  UpdateError,
+  type UpdateOptions,
+  VERSION_FILE,
+} from "./update.ts";
