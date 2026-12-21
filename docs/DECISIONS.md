@@ -732,6 +732,14 @@ Entry format:
 - **Secrets.** Not sent again. Publishing keeps the secrets that are on the Worker. The command lists them afterwards and warns if one is missing.
 - **Not built:** a rollback, a backup step (D1 has its own time travel), keeping the owner's edited files, and a separate "upgrade test" in CI.
 **Why:** `docs/DEPLOYMENT.md` and `docs/ARCHITECTURE.md` say owners get new versions with an update command, and migrations were written for it.
+
+## D-062: A cover picture on a new draft
+
+**Status:** Proposed
+**Decision:**
+- `POST /posts` and the MCP tool `create_draft` take `coverMediaId` (an uploaded picture's ID, or `null`). `createDraft` in `packages/core` checks it with the same function `updatePost` uses, so a bad ID is `400 invalid_input` (field `coverMediaId`) and no draft is made. This finishes what D-060 left out, now on the API and the tool together, so they do not differ.
+- No new scope, no migration, no new package. A key with `drafts:write` may use it (a key may already set a cover with `update_draft`, D-059). A key still can never set the author (D-044).
+**Why:** an agent or a script needed two calls to make a draft with a cover.
 **Note:** Nothing here was run against a real Cloudflare account or a real release. It is tested with a fake `cf`, a fake download and a fake GitHub. I ran the real command with `--dry-run` and with a "no" answer on a made-up site folder. The part most likely to need a fix on the first real run is the `cf` output, and what the publish step does with secrets that are not in its environment.
 
 ## D-063: How the first release is made (tag, GitHub release, version step)
