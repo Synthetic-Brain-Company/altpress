@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 44: Phase 2, PR 43: The update command (branch `feat/update-command`)
+
+**Date:** 2026-12-21
+**Scope:** Mridu asked for the update command, then the cover picture. Scope chosen: a second command in `create-altpress`, replace app files and keep owner files, full flow with a yes before the publish.
+**Done:** No migration, no new package, no API change. `packages/create-altpress/src/update.ts` (`runUpdate`, `compareVersions`, `installedVersion`, `parseConfig`), the `update` command in `cli.ts`, and setup now writes `.altpress-version`. `docs/DEPLOYMENT.md` updated.
+**Decisions:** D-061 (Proposed).
+**Checked:** see the PR. The real command was run with `--dry-run` and with a "no" answer on a made-up site folder. 14 code breaks, 2 passed at first (the limits of the notes range), fixed with a new test release.
+**Not done:** a real run against Cloudflare and GitHub releases (no release exists yet), rollback, keeping edited files. **Test file changes:** none to existing tests. New file `packages/create-altpress/src/update.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 43: Phase 2, PR 42: Tags and category on MCP create_draft (branch `feat/mcp-create-draft-extras`)
 
 **Date:** 2026-12-19

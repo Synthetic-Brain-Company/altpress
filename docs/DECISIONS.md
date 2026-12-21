@@ -718,3 +718,18 @@ Entry format:
 - **Cover is not in `create_draft`.** I offered `coverMediaId` too, but `createDraft` in core and `POST /posts` have no cover field. Adding it only to the tool would make the tool and the API differ. An agent sets the cover with `update_draft` (D-059) after it makes the draft. Mridu can ask for cover on both `POST /posts` and `create_draft` as a later piece.
 - **Existing tests.** None changed. New file `apps/worker/test/mcp-create-draft.test.ts`.
 **Why:** D-056 left tags and category out of `create_draft`, so an agent needed two calls to file a new draft.
+
+## D-061: The update command
+
+**Status:** Proposed
+**Decision:**
+- **Where.** A second command of `create-altpress` (`create-altpress update`, run inside the site folder), not a separate `altpress` package. Mridu chose this. It needs no new package or name. `docs/DEPLOYMENT.md` said `altpress update`, and I changed that section.
+- **Version.** Setup and update write `.altpress-version` in the site folder. The update reads it (or the root `package.json` version if it is not 0.0.0). The same version is "nothing to do". An older one is refused, because migrations cannot be undone.
+- **New files.** Replace the app files, keep the owner's files (Mridu chose this). `node_modules`, `.git` and `apps/worker/.dev.vars` stay. Everything else in the folder is replaced, so files the owner edited are lost. The command says so before it asks.
+- **Config.** `apps/worker/cloudflare.config.ts` is written again from the new template with the site's own values, read back from the old file (name, address, database ID, KV ID, bucket). A release that adds a binding (as D-053 and D-054 did) would otherwise break an updated site. The old file is kept as `cloudflare.config.ts.old`. If the values cannot be read, the update stops before it changes anything. Anything else the owner added to the config by hand is not copied.
+- **Steps.** Check versions, show the change notes of the releases in between (GitHub releases, a warning if they cannot be loaded), ask yes or no, download to a temporary folder, replace files, install, apply the migrations, publish the site, check the three secrets, write the version. `--dry-run` shows the steps and does nothing, not even a download. `--version` picks a version.
+- **Safe to run again.** The version is written last. After any failed step the owner runs the command again. Migrations only add things, so the old code keeps working until the site is published. A failed download changes nothing.
+- **Secrets.** Not sent again. Publishing keeps the secrets that are on the Worker. The command lists them afterwards and warns if one is missing.
+- **Not built:** a rollback, a backup step (D1 has its own time travel), keeping the owner's edited files, and a separate "upgrade test" in CI.
+**Why:** `docs/DEPLOYMENT.md` and `docs/ARCHITECTURE.md` say owners get new versions with an update command, and migrations were written for it.
+**Note:** Nothing here was run against a real Cloudflare account or a real release. It is tested with a fake `cf`, a fake download and a fake GitHub. I ran the real command with `--dry-run` and with a "no" answer on a made-up site folder. The part most likely to need a fix on the first real run is the `cf` output, and what the publish step does with secrets that are not in its environment.

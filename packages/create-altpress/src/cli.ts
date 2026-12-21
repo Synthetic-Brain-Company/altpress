@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { access, readdir, rm } from "node:fs/promises";
-import { resolve } from "node:path";
+import { access, readdir, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { nodeRunner } from "./cf.ts";
 import { downloadRelease, latestVersion } from "./download.ts";
 import { REGIONS, type Region, runSetup, SetupError } from "./setup.ts";
+import { runUpdate, VERSION_FILE } from "./update.ts";
 
 /** Asks one question at a time. It also works when the answers are piped in and the input ends. */
 function createAsk() {
@@ -107,6 +108,7 @@ async function main() {
       await rm(appDir, { recursive: true, force: true });
       throw problem;
     }
+    await writeFile(join(appDir, VERSION_FILE), `${version.replace(/^v/, "")}\n`, "utf8");
   }
 
   await runSetup(
@@ -115,7 +117,29 @@ async function main() {
   );
 }
 
-main().catch((problem: unknown) => {
+/** `create-altpress update`: updates the site in this folder (or the folder named). */
+async function updateMain(args: string[]) {
+  const flags = parseFlags(args);
+  const ask = createAsk();
+  try {
+    await runUpdate({
+      appDir: resolve(flags.dir),
+      version: flags.version,
+      dryRun: flags.dryRun,
+      runner: nodeRunner,
+      fetch,
+      download: (version, dir) => downloadRelease(version, dir, fetch, nodeRunner),
+      latest: () => latestVersion(fetch),
+      confirm: async (question) => /^(y|yes)$/i.test((await ask.question(question)).trim()),
+      log: (line) => console.log(line),
+    });
+  } finally {
+    ask.close();
+  }
+}
+
+const command = process.argv[2] === "update" ? updateMain(process.argv.slice(3)) : main();
+command.catch((problem: unknown) => {
   console.error(
     `\n${problem instanceof Error ? problem.message : "Setup stopped. Run the command again."}`,
   );
