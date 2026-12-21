@@ -109,7 +109,7 @@ AltPress has never run on a real Cloudflare account. This is how to make the fir
 **Part 1: make the release (about 10 minutes, on GitHub)**
 
 1. Merge every open PR you want in the release. The release PR sets the version to `0.1.0` (the first release note is in `.changeset/first-release.md`).
-2. After a merge to `main`, the Release workflow runs. It opens a pull request titled "chore: version packages". It holds the version number `0.1.0` and the change notes in `packages/create-altpress/CHANGELOG.md`. Read it, then merge it (squash).
+2. After a merge to `main`, the Release workflow runs. It opens a pull request titled "chore: version packages". It holds the version number `0.1.0` and the change notes in `packages/create-altpress/CHANGELOG.md`. Read it, then merge it (squash). If the run fails with "GitHub Actions is not permitted to create or approve pull requests", turn on Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and approve pull requests", then re-run the failed run. (This happened on the first release, 21 Dec 2026.)
 3. The merge runs the Release workflow again. Its step "Tag the release" makes the tag `v0.1.0` and a GitHub release with generated notes. Look at the Releases page: you should see "AltPress 0.1.0". If you do not, open the Actions tab, open the Release run and read the step that failed.
 
 **Part 2: install it on your Cloudflare account (about 15 minutes, on your computer)**
