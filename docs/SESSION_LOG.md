@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 45: Phase 2, PR 44: Cover picture on a new draft (branch `feat/cover-on-create`)
+
+**Date:** 2026-12-21
+**Scope:** Mridu asked for the cover picture after the update command: a cover on `POST /posts` and on `create_draft`.
+**Done:** No migration, no new scope, no new package. `packages/core`: `createDraft` takes `coverMediaId`. `apps/worker` route body and `packages/mcp` `create_draft` take it too. `docs/API.md` updated.
+**Decisions:** D-062 (Proposed).
+**Checked:** see the PR. 5 code breaks, all ended in failing tests.
+**Not done:** author on create (a key can never set it). **Test file changes:** none to existing tests. New file `apps/worker/test/cover-on-create.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 44: Phase 2, PR 43: The update command (branch `feat/update-command`)
 
 **Date:** 2026-12-21

@@ -33,6 +33,8 @@ const createBody = z
     tags: z.array(z.string().max(200)).max(50).optional(),
     // A category ID, or null for none. packages/core checks that it exists.
     categoryId: z.string().max(60).nullable().optional(),
+    // A picture ID, or null for none. packages/core checks that it was uploaded.
+    coverMediaId: z.string().max(60).nullable().optional(),
   })
   .strict();
 

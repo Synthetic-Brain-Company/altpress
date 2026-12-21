@@ -226,12 +226,13 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
     {
       title: "Create a draft",
       description:
-        "Make a new draft. It is never live: a person has to publish it. Send text (plain paragraphs) or content (Tiptap JSON). tags is a list of tag names (up to 5; new names make new tags). categoryId is the id of an existing category from list_categories. To add a cover picture, use update_draft afterwards. Needs the drafts:write scope. Send the same idempotencyKey to retry safely.",
+        "Make a new draft. It is never live: a person has to publish it. Send text (plain paragraphs) or content (Tiptap JSON). tags is a list of tag names (up to 5; new names make new tags). categoryId is the id of an existing category from list_categories. coverMediaId is the id of a picture from list_media. Needs the drafts:write scope. Send the same idempotencyKey to retry safely.",
       inputSchema: z.object({
         title: z.string().max(500),
         subtitle: z.string().max(1000).optional(),
         tags: z.array(z.string().max(200)).max(5).optional(),
         categoryId: z.string().max(64).nullable().optional(),
+        coverMediaId: z.string().max(64).nullable().optional(),
         idempotencyKey: z.string().max(100).optional(),
         ...bodyInput,
       }),
@@ -245,6 +246,7 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
           content: bodyFrom(input),
           tags: input.tags,
           categoryId: input.categoryId,
+          coverMediaId: input.coverMediaId,
           idempotencyKey: input.idempotencyKey,
         });
         return ok(created ? `Made the draft ${post.id}.` : `The draft ${post.id} already exists.`, {
