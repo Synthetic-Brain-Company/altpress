@@ -33,10 +33,28 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: changesets/action@v1
         with:
-          version: pnpm changeset version
+          version: node scripts/changeset-version.mjs
           publish: pnpm changeset publish
           title: "chore: version packages"
           commit: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # The setup and update commands download the tag `vX.Y.Z` and read /releases/latest, so
+      # every release needs that tag and a GitHub release. The AltPress version is the version of
+      # packages/create-altpress. It changes only when a human merges the "Version packages" PR.
+      # 0.0.0 means nothing was released yet. A version that already has a release is skipped.
+      - name: Tag the release
+        run: |
+          version=$(node -p "require('./packages/create-altpress/package.json').version")
+          if [ "$version" = "0.0.0" ]; then
+            echo "No release yet (version 0.0.0)."
+            exit 0
+          fi
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released."
+            exit 0
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "AltPress $version" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

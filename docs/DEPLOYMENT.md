@@ -38,7 +38,7 @@ The branch rule is decided, not proposed (D-016, `CLAUDE.md` > Branch strategy).
 6. **Delete the branch** once that deploy is green, on GitHub and locally. If the deploy fails, keep the branch until the fix is deployed.
 7. **`release.yml`** runs on every push to `main`:
    - If there are changesets, it opens or updates the "Version packages" PR with new version numbers and change notes.
-   - When a human merges that PR, it tags the version, writes the GitHub release, and publishes the MIT packages (`@altpress/sdk`, `@altpress/theme-default`) and `create-altpress` to npm.
+   - When a human merges that PR, it tags the version, writes the GitHub release, and publishes the MIT packages (`@altpress/sdk`, `@altpress/theme-default`) and `create-altpress` to npm. **Built so far (D-063):** the release tag and GitHub release only. Every package is still private, so nothing goes to npm yet. The AltPress version is the version of `packages/create-altpress`. A step named "Tag the release" makes the release `vX.Y.Z` (with generated notes) when that version is not `0.0.0` and has no release yet. The setup and update commands download that tag and read the newest release. The version step runs `scripts/changeset-version.mjs`, because plain `changeset version` stops with an error in this repo (it runs a formatter command that pnpm cannot find). The script accepts only that one known error and deletes the change notes the version step used up.
 
 ---
 
@@ -99,6 +99,41 @@ Add `-- --dry-run` to see the steps and change nothing, or `-- --version 1.2.0` 
 This is why migrations must be additive and must apply cleanly in order from any earlier release (CLAUDE.md > Architecture invariants). The upgrade test in CI checks it.
 
 (The repo itself uses pnpm only. `npm create` is the command owners type, not ours.)
+
+---
+
+## First release and first deploy: a guide for the owner
+
+AltPress has never run on a real Cloudflare account. This is how to make the first release and look at the real app. **No agent runs these steps:** an agent never deploys or publishes (CLAUDE.md, hard rule 1). If a step fails, copy the message and ask for a fix. The commands were tested only with a fake `cf`, so expect small fixes on the first real run. Use a Cloudflare account you do not mind testing on.
+
+**Part 1: make the release (about 10 minutes, on GitHub)**
+
+1. Merge every open PR you want in the release. The release PR sets the version to `0.1.0` (the first release note is in `.changeset/first-release.md`).
+2. After a merge to `main`, the Release workflow runs. It opens a pull request titled "chore: version packages". It holds the version number `0.1.0` and the change notes in `packages/create-altpress/CHANGELOG.md`. Read it, then merge it (squash).
+3. The merge runs the Release workflow again. Its step "Tag the release" makes the tag `v0.1.0` and a GitHub release with generated notes. Look at the Releases page: you should see "AltPress 0.1.0". If you do not, open the Actions tab, open the Release run and read the step that failed.
+
+**Part 2: install it on your Cloudflare account (about 15 minutes, on your computer)**
+
+You need: Node 22 or newer, pnpm (`corepack enable`), a Cloudflare account, and an email address for your owner account. Some features need the Workers Paid plan (imports, exports, agents). The picture resizing uses the Cloudflare Images binding, which can ask for a plan: if the first publish complains about it, copy the message.
+
+1. Get the setup command (the package is not on npm yet, so run it from a copy of the code):
+   - `git clone https://github.com/Synthetic-Brain-Company/altpress.git altpress-source`
+   - `cd altpress-source`
+   - `git checkout v0.1.0`
+   - `pnpm install`
+2. Run it. Give it an empty folder for your site, for example `node packages/create-altpress/src/cli.ts ../my-site`. Add `--dry-run` first to see the steps without changing anything.
+3. Answer the questions: the name of your publication, your name, your email, where most readers are, and the site address (press Enter to use a free `workers.dev` address). A browser window opens for the Cloudflare sign-in.
+4. The command downloads `v0.1.0` into the folder, creates the database, the file bucket and the KV namespace, makes the secret keys, publishes the site, and makes your owner account. At the end it prints the dashboard address and a sign-in link. The link works once and lasts 15 minutes.
+5. Open the link. Then follow the setup steps in the dashboard to connect Resend, so the site can send email.
+
+**Part 3: check it**
+
+- Open the dashboard and write a post. Publish it, and open the site address to see it.
+- Look at the screens that have no design yet in the Claude Doc: Media, Categories in the post drawer, Team, and Tags and categories. Tell me what to change.
+- Try a connected app or an agent key: make a key in Settings, Agent keys, and call `/mcp` or `/api/v1`.
+- Later releases: run `create-altpress update` inside the site folder (see "Updating AltPress").
+
+Never put your Cloudflare token or the secret keys in the chat or in a file in the repo.
 
 ---
 
