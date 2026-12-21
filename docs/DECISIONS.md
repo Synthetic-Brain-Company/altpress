@@ -709,3 +709,12 @@ Entry format:
 - **Wider default.** A connected app that asks for no scope sees all MCP scopes on the sign-in page, so `media:write` is now ticked by default there. The owner can untick it. It lets the app see the library only: OAuth tokens work on `/mcp` only, and no upload tool exists.
 - **Not built:** an upload tool, an author tool, `create_draft` with cover, tags or category.
 **Why:** an agent that writes a draft could not choose its picture, so a person had to open every draft to add one.
+
+## D-060: Tags and a category on the MCP `create_draft` tool
+
+**Status:** Proposed
+**Decision:**
+- `create_draft` takes `tags` (up to 5 names) and `categoryId` (an existing category ID, or `null`), the same two fields `POST /posts` has had since D-057. It passes them to `createDraft` in `packages/core`, so the same rules hold: a bad tag or category ID is `invalid_input` and no draft is made, a new tag name makes a tag (logged as `tag.created`), a key can never make a category. No new scope, no core change, no migration.
+- **Cover is not in `create_draft`.** I offered `coverMediaId` too, but `createDraft` in core and `POST /posts` have no cover field. Adding it only to the tool would make the tool and the API differ. An agent sets the cover with `update_draft` (D-059) after it makes the draft. Mridu can ask for cover on both `POST /posts` and `create_draft` as a later piece.
+- **Existing tests.** None changed. New file `apps/worker/test/mcp-create-draft.test.ts`.
+**Why:** D-056 left tags and category out of `create_draft`, so an agent needed two calls to file a new draft.

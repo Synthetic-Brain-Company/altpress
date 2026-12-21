@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 43: Phase 2, PR 42: Tags and category on MCP create_draft (branch `feat/mcp-create-draft-extras`)
+
+**Date:** 2026-12-19
+**Scope:** Mridu chose the MCP `create_draft` extras: tags, category and cover.
+**Done:** No migration, no new scope, no new package, no core change. `packages/mcp`: `create_draft` takes `tags` and `categoryId`. `docs/API.md` updated. Cover is left out on purpose (see D-060): core `createDraft` and `POST /posts` have no cover field, so an agent uses `update_draft`.
+**Decisions:** D-060 (Proposed).
+**Checked:** see the PR. 6 code breaks, all ended in failing tests (one passed first, the schema length limit, so I added a schema check).
+**Not done:** cover on `POST /posts` and `create_draft` together. **Test file changes:** none to existing tests. New file `apps/worker/test/mcp-create-draft.test.ts`.
+**Status:** Complete
+
+---
+
 ## Session 42: Phase 2, PR 41: Cover pictures in the MCP tools (branch `feat/mcp-cover-author`)
 
 **Date:** 2026-12-19
