@@ -733,3 +733,16 @@ Entry format:
 - **Not built:** a rollback, a backup step (D1 has its own time travel), keeping the owner's edited files, and a separate "upgrade test" in CI.
 **Why:** `docs/DEPLOYMENT.md` and `docs/ARCHITECTURE.md` say owners get new versions with an update command, and migrations were written for it.
 **Note:** Nothing here was run against a real Cloudflare account or a real release. It is tested with a fake `cf`, a fake download and a fake GitHub. I ran the real command with `--dry-run` and with a "no" answer on a made-up site folder. The part most likely to need a fix on the first real run is the `cf` output, and what the publish step does with secrets that are not in its environment.
+
+## D-063: How the first release is made (tag, GitHub release, version step)
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** The setup and update commands download the tag `vX.Y.Z` and read `/releases/latest`. The release workflow made no such tag: Changesets tags only packages it publishes, and every package is private. Also, `changeset version` stopped with an error in this repo (it runs `pnpm exec @biomejs/biome format`, and pnpm has no command with that name), after it had written the files but before it deleted the used change notes. In CI that would have failed the "Version packages" step, and a rerun would have counted the same change notes twice.
+- **Version.** The AltPress version is the version of `packages/create-altpress` (now `0.0.0`). `.changeset/config.json` gets `privatePackages: { version: true, tag: false }`, so private packages are versioned. `.changeset/first-release.md` is a minor bump, so the first release is `0.1.0`.
+- **Tag.** A new step "Tag the release" in `release.yml` makes the GitHub release `vX.Y.Z` (generated notes, from the commit that was pushed) when the version is not `0.0.0` and no release with that tag exists. It is safe to run on every push to `main`.
+- **Version step.** `scripts/changeset-version.mjs` runs `changeset version`, accepts only that one known formatter error, deletes the change notes the version step used up, and fails on any other error. It has tests.
+- **Approval.** Changing `release.yml` is a protected change. Mridu chose "Fix the release workflow" in the session, and the label `approved-test-change` goes on this PR only.
+- **Not built:** publishing to npm (all packages stay private), release notes written by hand, a release for the demo site, and the smoke tests. A pre-release flow (`0.1.0-rc.1`) is not set up: the tag step would make an ordinary release.
+- **Not run:** the workflow has not run in GitHub yet. I ran the tag step's shell with a fake `gh` (no release at 0.0.0, a release at 0.1.0, skipped when it exists). I ran the version script on the real repo state: it bumped the version, wrote the change log and removed the change note.
+**Why:** Mridu asked for a release to check. Without a `v0.1.0` tag and release, the setup command cannot install anything.

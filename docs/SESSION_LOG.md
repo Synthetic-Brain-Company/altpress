@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 46: Release workflow and first release guide (branch `ci/release-tags`)
+
+**Date:** 2026-12-21
+**Scope:** Mridu asked for a release to check. Chosen: release notes and a deploy guide, and fix the release workflow.
+**Done:** No migration, no API change, no new package. `release.yml`: a "Tag the release" step and the version step now runs `scripts/changeset-version.mjs`. `.changeset/config.json` versions private packages. `.changeset/first-release.md` makes the first release `0.1.0`. `docs/DEPLOYMENT.md` has a guide for the owner: make the release, install it, check it.
+**Decisions:** D-063 (Proposed).
+**Checked:** see the PR. The tag step's shell was run with a fake `gh`. The version script was run on the real repo state, then reverted. Not run in GitHub Actions yet.
+**Not done:** publishing to npm, a pre-release flow, a real run of setup on Cloudflare. **Test file changes:** none to existing tests. New file `scripts/changeset-version.test.mjs`. `release.yml` is a protected file: it needs the label `approved-test-change` (Mridu chose this change).
+**Status:** Complete
+
+---
+
 ## Session 44: Phase 2, PR 43: The update command (branch `feat/update-command`)
 
 **Date:** 2026-12-21
