@@ -80,6 +80,8 @@ export interface NewDraft {
   tags?: unknown;
   /** A `categories` ID, or null for none. */
   categoryId?: string | null;
+  /** A `media` ID for the cover picture, or null for none. */
+  coverMediaId?: string | null;
   /** A retry with the same value gives back the first draft. */
   idempotencyKey?: string;
 }
@@ -302,6 +304,8 @@ export async function createDraft(
   const wantedTags = input.tags === undefined ? [] : checkedTags(input.tags);
   const categoryId =
     input.categoryId === undefined ? null : await checkedCategoryId(db, input.categoryId);
+  const coverMediaId =
+    input.coverMediaId === undefined ? null : await checkedCover(db, input.coverMediaId);
   let key: string | null = null;
   if (input.idempotencyKey !== undefined) {
     key = checkedText(input.idempotencyKey, "Idempotency-Key", MAX_IDEMPOTENCY_KEY_LENGTH, true);
@@ -318,6 +322,7 @@ export async function createDraft(
     slug,
     content,
     categoryId,
+    coverMediaId,
     createdByType: actor.type,
     createdById: actor.id,
     idempotencyKey: key,
