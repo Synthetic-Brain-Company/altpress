@@ -23,12 +23,17 @@ function error(code: string, message: string, field: string | null = null) {
 }
 
 /** The routes that Hono handles: /api/v1 and /auth. Everything else goes to Astro (see worker.ts). */
-export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
+export function createApp(
+  options: { settings?: SettingsRouteOptions; turnstileFetch?: typeof fetch } = {},
+) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/api/v1/health", (c) => c.json({ ok: true }));
 
-  app.route("/api/v1/settings", settingsRoutes(options.settings));
+  app.route(
+    "/api/v1/settings",
+    settingsRoutes({ turnstileFetch: options.turnstileFetch, ...options.settings }),
+  );
   app.route("/api/v1/keys", keysRoutes());
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
@@ -39,7 +44,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());
-  app.route("/", subscribeRoutes());
+  app.route("/", subscribeRoutes({ turnstileFetch: options.turnstileFetch }));
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());

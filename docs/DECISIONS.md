@@ -851,3 +851,17 @@ Entry format:
 - The activity log gets `subscriber.requested` and `subscriber.confirmed` (system actor, subscriber ID only, never the address).
 **Why:** The newsletter is the biggest part of the MVP that is still missing. Everything else (sending, list, unsubscribe) needs people on the list first.
 
+## D-072: Turnstile bot check on the sign-up form, and a limit for each reader
+
+**Status:** Proposed
+**Decision:**
+- **Keys.** The owner makes a Turnstile widget in Cloudflare and saves its site key and secret key through `PUT /api/v1/settings/bot-check`. The secret key is stored encrypted (`packages/crypto`, like the Resend key) and only its last 4 characters are shown. The site key is public and is a setting. The secret is tested with Turnstile before it is saved. There is no dashboard screen yet (next piece).
+- **Off until set.** Without keys the form works as before (hidden field, 10-minute wait for each address, the new limit). With keys, a form post without a token gets a step page that runs the check.
+- **Why a step page.** Reader pages send no JavaScript (a strict content policy) and are cached. Only the step page loads Turnstile from `challenges.cloudflare.com`, so reader pages are not changed and no third-party script runs on them.
+- **Fail closed.** If Cloudflare cannot be reached when a token is checked, the sign-up waits (`503`). It is never let through.
+- **No IP.** The reader's IP is not sent to Turnstile (it is optional there) and is not stored. The limit uses a daily hash from the fingerprint key, as the search limit does.
+- **Limit.** `SUBSCRIBE_LIMITER`: 5 posts a minute for each reader. It is a new binding in `cloudflare.config.ts` and in the setup command's config (`update` writes it for older sites). A fault in the limiter never blocks a reader.
+- **Turning off.** Turning the check off removes the site key. The encrypted secret stays unused.
+- **Not changed:** the database, no new package.
+**Why:** D-071 left the form open to anyone who wants to send confirm emails to other people's addresses.
+
