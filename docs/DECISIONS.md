@@ -875,3 +875,16 @@ Entry format:
 - No new package, no API change (the API is from D-072).
 **Why:** Without a screen the owner would have to call the API by hand. The screen was the open item in D-072.
 
+## D-074: A confirmed reader becomes a Resend contact right away, and the clock catches the rest
+
+**Status:** Proposed
+**Decision:**
+- **When.** After the reader clicks Confirm, AltPress makes the Resend contact and puts it in the segment chosen on Email sending (`POST /contacts` with `segments`). The reader does not wait: the call runs after the page is sent. Only `confirmed` readers are ever sent, so nobody who left (unsubscribed, bounced, complained) is added back.
+- **Safety net.** The 5-minute clock runs the same step for any confirmed reader with no contact yet (Resend was down, the key or segment was not saved yet). It makes at most 20 contacts per run and stops at the first Resend error, because a bad key fails for everyone. It is safe to run twice.
+- **Marker.** A new column `subscribers.resend_synced_at` (additive migration 0018) records that the contact exists. The activity log gets `subscriber.synced` with the subscriber ID, never the address.
+- **Contact ID not stored.** PRD says to keep Resend contact IDs encrypted. We do not store it yet. Resend accepts the email address in the path for contact calls, and webhook events carry the address, so unsubscribe sync (next piece) can find the contact without it. If Resend's ID is needed later, a second migration adds it. Tell me if you want it stored now.
+- **Already exists.** If Resend answers 409, we only add the contact to the segment. The `unsubscribed` flag is never sent, so a person who left in Resend stays left. Resend's page does not say what it answers for a duplicate, so the 409 case follows our reading and is not tested against real Resend.
+- **Through the gate.** Every call goes through the `ResendGate`. No queue yet; the clock is the retry (a Queue can replace it when sends need it).
+- **Not changed:** no API route, no new package.
+**Why:** PRD step 2 of "How a newsletter goes out". Without it a confirmed reader is saved in D1 but nobody can send to them.
+

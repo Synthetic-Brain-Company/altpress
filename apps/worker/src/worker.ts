@@ -4,7 +4,9 @@ import { createApp } from "./app";
 import { runClock } from "./clock";
 import { withEdgeCache } from "./edge-cache";
 import { withOAuth } from "./oauth";
+import { gateFetch } from "./resend-gate";
 import { limitSearch } from "./search-limit";
+import { syncSubscribers } from "./subscriber-sync";
 
 export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
@@ -46,7 +48,9 @@ export default {
   fetch: front,
 
   /** The 5-minute clock: publishes scheduled posts that are due, then removes posts that were 30 days in the trash. */
-  async scheduled(_controller, env) {
+  async scheduled(_controller, env, ctx) {
     await runClock(createDb(env.DB));
+    // Makes a Resend contact for readers who confirmed while Resend was not ready (D-074).
+    await syncSubscribers(env, { fetchFn: gateFetch(ctx.exports.ResendGate.getByName("resend")) });
   },
 } satisfies ExportedHandler<Env>;

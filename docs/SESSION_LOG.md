@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 57: Resend contact after confirm (branch `feat/resend-contact`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go, connect Resend and create the contact" after PR #61.
+**Done:** `ResendAdmin.addContact`. `subscribers.resend_synced_at` (migration 0018). Core `listUnsyncedSubscribers`, `markSubscriberSynced`, `loadContactConfig`. `apps/worker/src/subscriber-sync.ts`, called after a confirm and from the 5-minute clock. D-074. Changeset.
+**Decisions:** D-074 (no contact ID stored yet; clock is the retry).
+**Checked:** biome, lint, typecheck, unit and Workers tests (14 new), 13 mutation checks (2 survived at first: one test strengthened, one redundant guard removed; one more is an equal-result change). Not tested against real Resend. The clock wiring in `worker.ts` has no test (the scheduled handler has none today).
+**Open:** Resend's answer for a contact that already exists is not documented, so the 409 case is a guess. The "connect Resend" screen already existed (Email sending), so this piece only adds the contact step.
+
 ## Session 56: Turnstile keys screen (branch `feat/bot-check-screen`)
 
 **Date:** 2026-12-22

@@ -141,3 +141,15 @@ export async function loadSendingConfig(
   const from = quoted ? `"${quoted}" <${address}>` : address;
   return { apiKey, from };
 }
+
+/** What the Worker needs to make a Resend contact. Null until the key and the segment are saved. */
+export async function loadContactConfig(
+  db: Db,
+  ring: KeyRing,
+): Promise<{ apiKey: string; segmentId: string } | null> {
+  const [apiKey, segmentId] = await Promise.all([
+    useSecret(db, ring, RESEND_KEY_SECRET),
+    useSecret(db, ring, RESEND_SEGMENT_SECRET),
+  ]);
+  return apiKey && segmentId ? { apiKey, segmentId } : null;
+}

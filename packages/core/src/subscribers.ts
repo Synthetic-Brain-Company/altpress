@@ -1,4 +1,4 @@
-import { and, type Db, eq, subscribers } from "@altpress/db";
+import { and, asc, type Db, eq, isNull, subscribers } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { CoreError } from "./errors";
@@ -135,4 +135,39 @@ export async function releaseSubscriptionRequest(db: Db, email: string): Promise
     .where(
       and(eq(subscribers.email, email.trim().toLowerCase()), eq(subscribers.status, "pending")),
     );
+}
+
+/**
+ * Confirmed readers who have no Resend contact yet, oldest first. Only `confirmed` counts, so
+ * nobody who left is ever sent to Resend (CLAUDE.md > Hard rules 4).
+ */
+export async function listUnsyncedSubscribers(
+  db: Db,
+  limit: number,
+): Promise<{ id: string; email: string }[]> {
+  return db
+    .select({ id: subscribers.id, email: subscribers.email })
+    .from(subscribers)
+    .where(and(eq(subscribers.status, "confirmed"), isNull(subscribers.resendSyncedAt)))
+    .orderBy(asc(subscribers.confirmedAt))
+    .limit(limit);
+}
+
+/** Resend has the contact now. The activity entry holds the ID, never the address. */
+export async function markSubscriberSynced(
+  db: Db,
+  id: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await db.batch([
+    db
+      .update(subscribers)
+      .set({ resendSyncedAt: now })
+      .where(and(eq(subscribers.id, id), isNull(subscribers.resendSyncedAt))),
+    activityInsert(
+      db,
+      { type: "system" },
+      { action: "subscriber.synced", targetType: "subscriber", targetId: id },
+    ),
+  ]);
 }

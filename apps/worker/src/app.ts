@@ -1,5 +1,6 @@
 import { createAuth } from "@altpress/auth";
 import { createDb } from "@altpress/db";
+import type { ResendAdmin } from "@altpress/email";
 import { Hono } from "hono";
 import { activityRoutes } from "./activity-routes";
 import { approvalsRoutes } from "./approvals-routes";
@@ -24,7 +25,11 @@ function error(code: string, message: string, field: string | null = null) {
 
 /** The routes that Hono handles: /api/v1 and /auth. Everything else goes to Astro (see worker.ts). */
 export function createApp(
-  options: { settings?: SettingsRouteOptions; turnstileFetch?: typeof fetch } = {},
+  options: {
+    settings?: SettingsRouteOptions;
+    turnstileFetch?: typeof fetch;
+    resendAdmin?: (apiKey: string) => ResendAdmin;
+  } = {},
 ) {
   const app = new Hono<{ Bindings: Env }>();
 
@@ -44,7 +49,10 @@ export function createApp(
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());
-  app.route("/", subscribeRoutes({ turnstileFetch: options.turnstileFetch }));
+  app.route(
+    "/",
+    subscribeRoutes({ turnstileFetch: options.turnstileFetch, resendAdmin: options.resendAdmin }),
+  );
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());

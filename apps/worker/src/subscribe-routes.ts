@@ -7,12 +7,14 @@ import {
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
+import type { ResendAdmin } from "@altpress/email";
 import { Hono } from "hono";
 import { emailFor } from "./email";
 import { siteOrigin } from "./reader";
 import { gateFetch } from "./resend-gate";
 import { siteInfo } from "./site";
 import { overSubscribeLimit } from "./subscribe-limit";
+import { syncSubscribers } from "./subscriber-sync";
 import { verifyTurnstile } from "./turnstile";
 
 const HEADERS = {
@@ -96,7 +98,13 @@ function challengePage(email: string, siteKey: string): Response {
  * routes). No sign-in. The page for a link click only shows a button, and the button confirms:
  * mail scanners open links on their own, and that must not sign a person up.
  */
-export function subscribeRoutes(options: { turnstileFetch?: typeof fetch } = {}) {
+export function subscribeRoutes(
+  options: {
+    turnstileFetch?: typeof fetch;
+    /** Tests pass a fake Resend. A real site calls Resend through the ResendGate. */
+    resendAdmin?: (apiKey: string) => ResendAdmin;
+  } = {},
+) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.post("/subscribe", async (c) => {
@@ -205,6 +213,17 @@ export function subscribeRoutes(options: { turnstileFetch?: typeof fetch } = {})
   app.post("/confirm/:token", async (c) => {
     const result = await confirmSubscription(createDb(c.env.DB), c.req.param("token"));
     if (result === "confirmed") {
+      if (c.env.ENV === "test") {
+        // A test has no execution context, so it waits here and can look at the result.
+        await syncSubscribers(c.env, { admin: options.resendAdmin });
+      } else {
+        // The reader does not wait for Resend. If this fails, the 5-minute clock tries again.
+        c.executionCtx.waitUntil(
+          syncSubscribers(c.env, {
+            fetchFn: gateFetch(c.executionCtx.exports.ResendGate.getByName("resend")),
+          }),
+        );
+      }
       return page("You are subscribed", "<p>Thank you. You will get the next issue by email.</p>");
     }
     if (result === "expired") {
