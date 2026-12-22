@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Mail } from "lucide-react";
+import { CircleCheck, Mail, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { defaultScheduleValue, readScheduleValue } from "../lib/editor";
 import {
@@ -57,6 +57,14 @@ export function EmailPost({ postId }: { postId: string }) {
     onError: (error) => setProblem(problemText(error)),
   });
 
+  // Asked only when the panel opens. It is advice: a failed check hides the line and blocks nothing.
+  const sender = useQuery({
+    queryKey: ["issues", "sender-check"],
+    queryFn: issuesApi.senderCheck,
+    enabled: open,
+    staleTime: 60_000,
+    retry: false,
+  });
   const sendTest = useMutation({
     mutationFn: () => issuesApi.test(postId),
     onMutate: () => {
@@ -145,6 +153,30 @@ export function EmailPost({ postId }: { postId: string }) {
               emailed once.
             </p>
           )}
+          {sender.data ? (
+            <p
+              className={`mt-2 flex items-start gap-1.5 text-xs ${
+                sender.data.state === "ok" ? "text-success-ink" : "text-danger-ink"
+              }`}
+            >
+              {sender.data.state === "ok" ? (
+                <CircleCheck size={13} className="mt-px shrink-0" aria-hidden />
+              ) : (
+                <TriangleAlert size={13} className="mt-px shrink-0" aria-hidden />
+              )}
+              <span>
+                {sender.data.message}
+                {sender.data.state === "ok" ? null : (
+                  <>
+                    {" "}
+                    <Link to="/settings/email" className="underline">
+                      Open email settings
+                    </Link>
+                  </>
+                )}
+              </span>
+            </p>
+          ) : null}
           <fieldset className="mt-3">
             <legend className="sr-only">When</legend>
             <label className="flex items-center gap-2 py-1">

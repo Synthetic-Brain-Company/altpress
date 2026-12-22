@@ -1011,3 +1011,15 @@ Entry format:
 - **Screens.** The Newsletter page has Cancel send on a send that waits for its time and Try again or Send again on a failed or cancelled one. Each asks first. A send that waits for its time now says "Scheduled" (it was "Sending").
 - **Not tried for real:** the Durable Object's one-call-at-a-time rule and the real Workflow engine, as before.
 
+## D-085: Sender domain check
+
+**Status:** Proposed
+**Decision:**
+- `GET /api/v1/issues/sender-check` compares the domain of the saved sender address with the domains in the owner's Resend account, and says `ok`, `not_verified`, `unknown_domain`, `test_domain` or `not_set_up` with one plain sentence. The "Email to readers" panel shows it when it opens, with a link to the email settings.
+- **Advice only.** It never blocks a send. Resend has the last word, and a wrong guess here (for example a slow DNS check) must not stop a good send.
+- **A person only** (Owner or Editor), like the other send routes. A key cannot ask. The key is read inside the Worker and is not in the answer or in any error.
+- The domain must match exactly, ignoring case. A parent domain does not count: Resend verifies each domain you add, not its children.
+- `resend.dev` is Resend's test domain. It delivers only to the address of the Resend account, so it is named on its own.
+- **No new Resend call type.** It uses `listDomains` from D-026 and goes through the same `ResendGate`. The panel asks once a minute at most.
+- **Not tried against real Resend.** The status words `pending`, `not_started`, `failed` and `temporary_failure` come from Resend's docs; any other status is read as "not verified".
+

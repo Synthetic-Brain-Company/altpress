@@ -138,6 +138,12 @@ export {
   syncPostSearch,
 } from "./search";
 export { getSecretStatus, saveSecret, useSecret } from "./secrets";
+export {
+  checkSenderDomain,
+  type SenderCheck,
+  type SenderCheckState,
+  type SenderDomain,
+} from "./sender-check";
 export { getSetting, readSettingForServer, setSetting } from "./settings";
 export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";
 export {

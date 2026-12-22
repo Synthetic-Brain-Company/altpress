@@ -50,7 +50,7 @@ export function createApp(
   app.route("/api/v1/categories", categoriesRoutes());
   app.route("/api/v1/team", teamRoutes());
   app.route("/api/v1/subscribers", subscribersRoutes());
-  app.route("/api/v1/issues", issuesRoutes());
+  app.route("/api/v1/issues", issuesRoutes({ resendFetch: options.settings?.resendFetch }));
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());

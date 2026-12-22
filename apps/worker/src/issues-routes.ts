@@ -1,6 +1,7 @@
 import {
   CoreError,
   cancelIssue,
+  checkSenderDomain,
   type IssueItem,
   listIssues,
   retryIssue,
@@ -10,8 +11,8 @@ import {
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
-import { EmailError } from "@altpress/email";
-import { Hono } from "hono";
+import { createResendAdmin, EmailError } from "@altpress/email";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { emailFor } from "./email";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
@@ -65,7 +66,9 @@ function present(item: IssueItem) {
  * Issue routes at /api/v1/issues. An Owner or Editor with a session, or a key with `send:request`
  * (a key never sends: its ask waits for a person). packages/core has the last word on every call.
  */
-export function issuesRoutes() {
+export function issuesRoutes(
+  options: { resendFetch?: (c: Context<OwnerEnvironment>) => typeof fetch } = {},
+) {
   const app = new Hono<OwnerEnvironment>();
   app.use("*", staffGuard());
   app.use("*", async (c, next) => {
@@ -78,6 +81,23 @@ export function issuesRoutes() {
     if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
     const { items, nextCursor } = await listIssues(createDb(c.env.DB), c.get("actor"), parsed.data);
     return c.json({ data: items.map(present), nextCursor });
+  });
+
+  /**
+   * Is the sender address on a domain that Resend has verified? Advice for the panel that sends:
+   * it blocks nothing. A person only (an Owner or an Editor). The answer holds no key.
+   */
+  app.get("/sender-check", async (c) => {
+    const fetchFn = options.resendFetch
+      ? options.resendFetch(c)
+      : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
+    const check = await checkSenderDomain(
+      createDb(c.env.DB),
+      createKeyRing([{ version: 1, key: c.env.MASTER_KEY }]),
+      c.get("actor"),
+      (apiKey) => createResendAdmin({ apiKey, fetch: fetchFn }).listDomains(),
+    );
+    return c.json(check);
   });
 
   /**
@@ -198,6 +218,9 @@ export function issuesRoutes() {
         { invalid_input: 400, not_allowed: 403, not_found: 404, conflict: 409 } as const
       )[caught.code];
       return c.json(error(caught.code, caught.message, caught.field), status);
+    }
+    if (caught instanceof EmailError) {
+      return c.json(error("email_failed", caught.message), 502);
     }
     console.error("Unhandled error:", caught.name);
     return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);

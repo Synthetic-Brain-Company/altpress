@@ -16,6 +16,17 @@ export interface IssueItem {
   createdAt: string;
 }
 
+/** Is the sender address on a domain that Resend has verified? Advice only: it blocks nothing. */
+export type SenderCheckState =
+  "ok" | "not_verified" | "unknown_domain" | "test_domain" | "not_set_up";
+
+export interface SenderCheck {
+  state: SenderCheckState;
+  domain: string;
+  /** One plain sentence. */
+  message: string;
+}
+
 export interface IssuesPage {
   data: IssueItem[];
   nextCursor: string | null;
@@ -35,6 +46,8 @@ export const issuesApi = {
     const page = await call<IssuesPage>(`?${query}`, {}, "/api/v1/issues");
     return page.data[0] ?? null;
   },
+  /** Asks Resend whether the sender address is on a verified domain. */
+  senderCheck: () => call<SenderCheck>("/sender-check", {}, "/api/v1/issues"),
   /** Sends the post as an email to the signed-in person only. The address is never sent. */
   test: (postId: string) =>
     call<{ sent: true }>(
