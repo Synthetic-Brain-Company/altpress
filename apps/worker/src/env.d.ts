@@ -12,6 +12,8 @@ declare namespace Cloudflare {
     IMAGES: ImagesBinding;
     /** Counts searches for each reader (by a daily hash, never the IP). The limit is set in the config. */
     SEARCH_LIMITER: RateLimit;
+    /** Counts sign-up form posts for each reader (by a daily hash, never the IP). The limit is set in the config. */
+    SUBSCRIBE_LIMITER: RateLimit;
     /** The public address of this site, for example https://example.com. Sign-in links use it. */
     SITE_URL: string;
     MASTER_KEY: string;

@@ -23,6 +23,10 @@ export default defineConfig({
       BUCKET: bindings.r2(),
       IMAGES: bindings.images(),
       SEARCH_LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+      SUBSCRIBE_LIMITER: bindings.rateLimit({
+        namespace: "1002",
+        simple: { limit: 5, period: 60 },
+      }),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),

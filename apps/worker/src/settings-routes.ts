@@ -4,14 +4,17 @@ import {
   DESIGN_ACCENTS,
   DESIGN_HEADINGS,
   DESIGN_THEMES,
+  getBotCheck,
   getEmailSettings,
   getSetupState,
   getSiteDesign,
   RESEND_KEY_SECRET,
+  saveBotCheck,
   saveEmailSettings,
   saveResendKey,
   saveSiteDesign,
   saveSiteName,
+  turnOffBotCheck,
   useSecret,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
@@ -21,6 +24,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
 import { gateFetch } from "./resend-gate";
+import { checkTurnstileSecret } from "./turnstile";
 
 type Environment = OwnerEnvironment;
 type AppContext = Context<Environment>;
@@ -28,6 +32,8 @@ type AppContext = Context<Environment>;
 export interface SettingsRouteOptions {
   /** Tests pass a fake. A real site goes through the ResendGate Durable Object. */
   resendFetch?: (c: AppContext) => typeof fetch;
+  /** Tests pass a fake for the Turnstile check. */
+  turnstileFetch?: typeof fetch;
 }
 
 function error(code: string, message: string, field: string | null = null) {
@@ -69,6 +75,20 @@ const patchBody = z
       .optional(),
   })
   .strict();
+// Checked here before the call to Turnstile, so a wrong shape never causes a network call.
+const TURNSTILE_KEY = /^[0-9A-Za-z_-]{8,200}$/;
+const botCheckBody = z
+  .object({
+    siteKey: z
+      .string()
+      .trim()
+      .regex(TURNSTILE_KEY, "Paste the site key from Cloudflare Turnstile."),
+    secretKey: z
+      .string()
+      .trim()
+      .regex(TURNSTILE_KEY, "Paste the secret key from Cloudflare Turnstile."),
+  })
+  .strict();
 const keyBody = z.object({ apiKey: z.string().trim().min(1).max(500) }).strict();
 
 function keyRing(env: Env) {
@@ -97,13 +117,15 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
   /** Every settings group the dashboard reads. The key is never in it, only its last 4 characters. */
   async function snapshot(c: AppContext) {
     const db = createDb(c.env.DB);
-    const [email, design, setup] = await Promise.all([
+    const [email, design, setup, botCheck] = await Promise.all([
       getEmailSettings(db, keyRing(c.env), actor(c)),
       getSiteDesign(db, actor(c)),
       getSetupState(db, actor(c)),
+      getBotCheck(db, actor(c)),
     ]);
     return {
       email,
+      botCheck,
       design,
       site: { name: setup.siteName },
       setup: { completed: setup.completed },
@@ -134,6 +156,38 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     await saveResendKey(db, keyRing(c.env), actor(c), apiKey);
     const settings = await getEmailSettings(db, keyRing(c.env), actor(c));
     return c.json({ connected: settings.connected, keyLastFour: settings.keyLastFour });
+  });
+
+  /** Tests the Turnstile secret key, and saves both keys only if the secret is right. */
+  app.put("/bot-check", async (c) => {
+    const parsed = botCheckBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(issue(parsed.error), 400);
+    const outcome = await checkTurnstileSecret(parsed.data.secretKey, options.turnstileFetch);
+    if (outcome === "invalid") {
+      return c.json(
+        error(
+          "invalid_input",
+          "Turnstile does not accept this secret key. Check it and try again.",
+          "secretKey",
+        ),
+        400,
+      );
+    }
+    if (outcome === "unavailable") {
+      return c.json(
+        error("provider_error", "Could not reach Turnstile. Try again in a minute."),
+        502,
+      );
+    }
+    const db = createDb(c.env.DB);
+    await saveBotCheck(db, keyRing(c.env), actor(c), parsed.data);
+    return c.json(await getBotCheck(db, actor(c)));
+  });
+
+  app.delete("/bot-check", async (c) => {
+    const db = createDb(c.env.DB);
+    await turnOffBotCheck(db, actor(c));
+    return c.json(await getBotCheck(db, actor(c)));
   });
 
   /** A Resend client made from the saved key, or null when no key is saved. */

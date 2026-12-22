@@ -21,6 +21,14 @@ export {
 } from "./approvals";
 export { listAuthors } from "./authors";
 export {
+  BOT_CHECK_SECRET,
+  type BotCheckSettings,
+  getBotCheck,
+  loadBotCheck,
+  saveBotCheck,
+  turnOffBotCheck,
+} from "./bot-check";
+export {
   type CategoryRecord,
   type CategoryWithCount,
   checkedCategoryName,

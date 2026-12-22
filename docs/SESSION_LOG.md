@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 55: Turnstile bot check and sign-up limit (branch `feat/turnstile`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go, start the Turnstile bot check" after PR #59.
+**Done:** `packages/core/src/bot-check.ts`. `PUT` and `DELETE /api/v1/settings/bot-check` and `botCheck` in `GET /settings`. A Turnstile step page on `POST /subscribe` when keys are saved. `SUBSCRIBE_LIMITER` (5 a minute) in both configs and `env.d.ts`. API.md, D-072, changeset. No migration.
+**Decisions:** D-072.
+**Checked:** biome, lint, typecheck, unit and Workers tests (new: 20 in `bot-check.test.ts`, 2 in `subscribe-limiter-config.test.ts`), 17 mutation checks (2 survived at first, tests added). Not tested with real Turnstile or in a browser.
+**Open:** a dashboard screen to enter the keys (until then, the API). The setup command could make the widget on its own. `GET /settings` has a new field `botCheck` (additive).
+
 ## Session 54: Subscribe and confirm (branch `feat/subscribe-confirm`)
 
 **Date:** 2026-12-22
