@@ -67,6 +67,11 @@ export function describePlan(answers: SetupAnswers): string[] {
   ];
 }
 
+/** True when `text` holds `name` as a whole name, not as a part of a longer one. */
+export function hasName(text: string, name: string): boolean {
+  return new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
+}
+
 /** True only when `cf whoami --json` says somebody is signed in with a token that works. */
 export function isSignedIn(result: RunResult): boolean {
   if (result.code !== 0) return false;
@@ -96,7 +101,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     if (done.code !== 0) {
       const reason = failureReason(done);
       throw new SetupError(
-        `${step} did not work.${reason ? ` Cloudflare said: ${reason}` : ""} ${hint}`,
+        `${step} did not work.${reason ? ` Cloudflare said: ${reason}` : ""} ${hint}`.trim(),
       );
     }
     return `${done.stdout}\n${done.stderr}`;
@@ -129,86 +134,135 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     }
   }
 
-  log("Creating the database, the file bucket and the KV namespace...");
-  const databaseOutput = await must(
-    "Creating the database",
-    cf(["d1", "create", "--name", name, "--primary-location-hint", answers.region]),
-    "A database with this name may already exist. Pick another site name and run the command again.",
-  );
-  const databaseId = parseDatabaseId(databaseOutput);
-  if (!databaseId)
+  // Check the names first, so nothing is created when a name is taken. A deploy with the name of an
+  // old Worker would replace that Worker, so the Worker name is checked too.
+  log("Checking that the names are free...");
+  const lists: [string, string[]][] = [
+    ["a database", ["d1", "list", "--name", name]],
+    ["a KV namespace", ["kv", "namespaces", "list", "--per-page", "1000"]],
+    ["a file bucket", ["r2", "buckets", "list", "--name-contains", name]],
+    ["a Worker", ["workers", "list", "--per-page", "100"]],
+  ];
+  const taken: string[] = [];
+  for (const [label, args] of lists) {
+    const found = await cf(args);
+    if (found.code === 0 && hasName(found.stdout, name)) taken.push(label);
+  }
+  if (taken.length > 0) {
     throw new SetupError(
-      "Creating the database worked, but its ID is not in the answer. Find it with `cf d1 list` and ask for help.",
+      `Your Cloudflare account already has ${taken.join(", ")} named "${name}". Nothing was created. Run the command again with a different publication name, or delete the old ones in the Cloudflare dashboard first.`,
     );
+  }
 
-  const kvOutput = await must(
-    "Creating the KV namespace",
-    cf(["kv", "namespaces", "create", "--title", name]),
-    `The database "${name}" was created. Delete it in the Cloudflare dashboard before you run the command again.`,
-  );
-  const kvId = parseKvId(kvOutput);
-  if (!kvId)
-    throw new SetupError(
-      "Creating the KV namespace worked, but its ID is not in the answer. Find it with `cf kv namespaces list`.",
-    );
-
-  await must(
-    "Creating the file bucket",
-    cf(["r2", "buckets", "create", "--name", name, "--location-hint", answers.region]),
-    `The database and the KV namespace named "${name}" were created. Delete them in the Cloudflare dashboard before you run the command again.`,
-  );
-
+  // What this run made, so a failure before the first deploy can remove it again.
+  const made: { label: string; args: string[] }[] = [];
+  let deployedOnce = false;
+  let databaseId = "";
   const secrets = options.secrets ?? makeSecrets();
   const configPath = join(workerDir, "cloudflare.config.ts");
-  const writeConfig = (siteUrl: string) =>
-    writeFile(configPath, renderConfig({ name, siteUrl, databaseId, kvId, bucket: name }), "utf8");
   let siteUrl = answers.siteUrl || PLACEHOLDER_URL;
-  await writeConfig(siteUrl);
-
-  log("Running the database migrations...");
-  await must(
-    "The database migrations",
-    cf([
-      "d1",
-      "migrations",
-      "apply",
-      databaseId,
-      "--dir",
-      join(options.appDir, "packages", "db", "migrations"),
-    ]),
-    "Your resources were created. Run the command again after you delete them, or ask for help.",
-  );
-
-  // The first deploy must bring the three secrets with it: the config asks for them, and there is
-  // no earlier version to copy them from. They go in a short-lived file in the system temp folder
-  // that only this user can read. It is removed when the deploys are done, even after a failure.
-  const secretsDir = await mkdtemp(join(tmpdir(), "altpress-secrets-"));
-  const secretsFile = join(secretsDir, "secrets.json");
-  await writeFile(secretsFile, JSON.stringify(secrets), { mode: 0o600 });
-  const deploy = async () =>
-    must(
-      "The deploy",
-      cf(["deploy", "--secrets-file", secretsFile]),
-      "Your resources were created and the database is ready. Run `pnpm exec cf deploy` in apps/worker after you fix the problem above.",
-    );
 
   try {
-    log("Deploying the site...");
-    let deployed = await deploy();
-    if (!answers.siteUrl) {
-      const found = parseWorkersDevUrl(deployed);
-      if (!found) {
-        throw new SetupError(
-          "The site was deployed, but its address is not in the answer. Put your site address in SITE_URL in apps/worker/cloudflare.config.ts and deploy again.",
+    log("Creating the database, the file bucket and the KV namespace...");
+    const databaseOutput = await must(
+      "Creating the database",
+      cf(["d1", "create", "--name", name, "--primary-location-hint", answers.region]),
+      "If the name is taken, pick another site name.",
+    );
+    const newDatabaseId = parseDatabaseId(databaseOutput);
+    if (!newDatabaseId)
+      throw new SetupError(
+        "Creating the database worked, but its ID is not in the answer. Find it with `cf d1 list` and ask for help.",
+      );
+    databaseId = newDatabaseId;
+    made.push({ label: "the database", args: ["d1", "delete", databaseId] });
+
+    const kvOutput = await must(
+      "Creating the KV namespace",
+      cf(["kv", "namespaces", "create", "--title", name]),
+      "",
+    );
+    const kvId = parseKvId(kvOutput);
+    if (!kvId)
+      throw new SetupError(
+        "Creating the KV namespace worked, but its ID is not in the answer. Find it with `cf kv namespaces list`.",
+      );
+    made.push({ label: "the KV namespace", args: ["kv", "namespaces", "delete", kvId] });
+
+    await must(
+      "Creating the file bucket",
+      cf(["r2", "buckets", "create", "--name", name, "--location-hint", answers.region]),
+      "",
+    );
+    made.push({ label: "the file bucket", args: ["r2", "buckets", "delete", name] });
+
+    const writeConfig = (url: string) =>
+      writeFile(
+        configPath,
+        renderConfig({ name, siteUrl: url, databaseId, kvId, bucket: name }),
+        "utf8",
+      );
+    await writeConfig(siteUrl);
+
+    log("Running the database migrations...");
+    await must(
+      "The database migrations",
+      cf([
+        "d1",
+        "migrations",
+        "apply",
+        databaseId,
+        "--dir",
+        join(options.appDir, "packages", "db", "migrations"),
+      ]),
+      "",
+    );
+
+    // The first deploy must bring the three secrets with it: the config asks for them, and there is
+    // no earlier version to copy them from. They go in a short-lived file in the system temp folder
+    // that only this user can read. It is removed when the deploys are done, even after a failure.
+    const secretsDir = await mkdtemp(join(tmpdir(), "altpress-secrets-"));
+    const secretsFile = join(secretsDir, "secrets.json");
+    await writeFile(secretsFile, JSON.stringify(secrets), { mode: 0o600 });
+    const deploy = async (hint: string) =>
+      must("The deploy", cf(["deploy", "--secrets-file", secretsFile]), hint);
+
+    try {
+      log("Deploying the site...");
+      const deployed = await deploy("");
+      deployedOnce = true;
+      if (!answers.siteUrl) {
+        const found = parseWorkersDevUrl(deployed);
+        if (!found) {
+          throw new SetupError(
+            "The site was deployed, but its address is not in the answer. Put your site address in SITE_URL in apps/worker/cloudflare.config.ts and deploy again.",
+          );
+        }
+        siteUrl = found;
+        await writeConfig(siteUrl);
+        log("Deploying again with your site address...");
+        await deploy(
+          "The site is online but still has a temporary address. Run `pnpm exec cf deploy` in apps/worker after you fix the problem above.",
         );
       }
-      siteUrl = found;
-      await writeConfig(siteUrl);
-      log("Deploying again with your site address...");
-      deployed = await deploy();
+    } finally {
+      await rm(secretsDir, { recursive: true, force: true });
     }
-  } finally {
-    await rm(secretsDir, { recursive: true, force: true });
+  } catch (problem) {
+    // Before the first deploy the resources hold nothing, so remove them. Then the owner can run
+    // the command again with the same name.
+    if (problem instanceof SetupError && !deployedOnce && made.length > 0) {
+      const stuck: string[] = [];
+      for (const item of [...made].reverse()) {
+        const removed = await cf(item.args);
+        if (removed.code !== 0) stuck.push(item.label);
+      }
+      problem.message +=
+        stuck.length === 0
+          ? " The database, bucket and KV namespace this run made were removed, so you can run the command again."
+          : ` This run made ${made.map((item) => item.label).join(", ")}. Removing ${stuck.join(", ")} did not work. Delete it in the Cloudflare dashboard before you run the command again.`;
+    }
+    throw problem;
   }
 
   const saved = await cf(["workers", "secrets", "list", "--worker", name]);

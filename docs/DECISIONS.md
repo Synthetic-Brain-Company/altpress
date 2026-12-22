@@ -815,3 +815,14 @@ Entry format:
 - **Errors.** `failureReason` now starts at the first line that says "error" (the progress lines before it hid the real reason), and uses the last lines when there is none.
 - **Not changed:** the update command (an earlier version exists, so the secrets are inherited). No new package, no API change, no migration.
 **Why:** Found in the first real run. Without it no first deploy can work.
+
+## D-069: Setup checks the names first and cleans up after itself
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** Each failed run left a database, a bucket and a KV namespace in the owner's account. The next run with the same name then failed on the first one that existed (`[10014] a namespace with this account ID and title already exists`). A deploy under the name of an old Worker would also have replaced that Worker without a warning.
+- **Check first.** After sign-in, the setup lists databases, KV namespaces, buckets and Workers and looks for the site's name as a whole name (a longer name that only starts the same does not count). If one exists, it stops before it creates anything and says which. If a list command fails, the check is skipped for that kind, because the create step still fails safely.
+- **Clean up.** If a step fails before the first deploy works, the setup deletes the database, KV namespace and bucket this run made (newest first), by the IDs it just received. It says so, or says which one it could not remove. After the first deploy worked, nothing is deleted, because the site is online.
+- **Not changed:** the update command, the API, migrations. No new package.
+**Why:** Mridu hit this on the fifth run. Fixing one failure at a time was not enough: any failure after a create step blocked the next try.
+

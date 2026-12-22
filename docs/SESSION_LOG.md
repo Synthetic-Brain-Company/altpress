@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 52: Setup checks names and cleans up (branch `fix/setup-robust`)
+
+**Date:** 2026-12-22
+**Scope:** The setup stopped on "KV namespace already exists" after an earlier failed run. Mridu asked to find all such problems at once.
+**Done:** Name check before anything is created (database, KV, bucket, Worker). Removal of what the run made when it fails before the first deploy. Better hints. `cf deploy --dry-run` on the real config builds and lists all bindings. Changeset (patch).
+**Decisions:** D-069.
+**Checked:** biome, lint, typecheck, unit tests, `db:check`, licence check, test-integrity. 7 mutation checks, all fail a test. Not run on a real account.
+**Open:** Windows quoting of the JSON owner query, the first-time workers.dev address on a new account, and whether `d1 delete` asks for a confirmation are not tested on a real system.
+
+
 ## Session 51: First deploy with secrets (branch `fix/first-deploy-secrets`)
 
 **Date:** 2026-12-22
