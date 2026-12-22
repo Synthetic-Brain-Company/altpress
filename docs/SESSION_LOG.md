@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 64: Screens to email a post (branch `feat/issues-screen`)
+
+**Date:** 2026-12-22
+**Scope:** Piece 4 of 5 for sending an issue (D-081).
+**Done:** The Newsletter page (list of issues with status icon and word, when, readers, failure sentence, looks again every 10 seconds while a send is open). An "Email to readers" panel in the editor for a live post (reader count, now or set time, a button that names the action and the count). `GET /issues` takes `postId`. Dashboard helpers with tests.
+**Checked:** biome, lint, typecheck, unit and Workers tests, mutation checks on the helpers and the filter.
+**Open:** Not looked at in a browser. No checked design for these two screens. No test email, topics, checks list, cancel or retry.
+
 ## Session 63: Sending the issue (branch `feat/send-issue`)
 
 **Date:** 2026-12-22

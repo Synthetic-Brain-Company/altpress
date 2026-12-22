@@ -1,0 +1,197 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Mail } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { defaultScheduleValue, readScheduleValue } from "../lib/editor";
+import {
+  emailedNote,
+  issueStatusView,
+  issuesApi,
+  readersLabel,
+  sendButtonLabel,
+} from "../lib/issues";
+import { ApiProblem } from "../lib/settings-api";
+import { subscribersApi } from "../lib/subscribers";
+
+const BUTTON =
+  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+
+function problemText(error: unknown): string {
+  return error instanceof ApiProblem
+    ? error.message
+    : "Something went wrong. Reload the page and try again.";
+}
+
+/**
+ * The email button of a live post, with its panel. A post is emailed once, so a post that was
+ * already emailed shows where its email stands instead. The panel names the action and the count
+ * ("Send to 4,210 readers"). It shows nothing to a person who cannot send.
+ */
+export function EmailPost({ postId }: { postId: string }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [later, setLater] = useState(false);
+  const [when, setWhen] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const first = useRef<HTMLInputElement>(null);
+
+  const issue = useQuery({
+    queryKey: ["issues", "post", postId],
+    queryFn: () => issuesApi.forPost(postId),
+    // A send takes a short while. Look again until it is over.
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "queued" || status === "sending" ? 10_000 : false;
+    },
+  });
+  const counts = useQuery({ queryKey: ["subscribers", "count"], queryFn: subscribersApi.count });
+  const send = useMutation({
+    mutationFn: (scheduledAt?: string) => issuesApi.send(postId, scheduledAt),
+    onSuccess: (item) => {
+      queryClient.setQueryData(["issues", "post", postId], item);
+      void queryClient.invalidateQueries({ queryKey: ["issues"] });
+      setOpen(false);
+    },
+    onError: (error) => setProblem(problemText(error)),
+  });
+
+  useEffect(() => {
+    if (open) first.current?.focus();
+  }, [open]);
+
+  // A person who cannot see readers cannot send either. They see no button.
+  if (issue.isPending || counts.isPending || counts.isError || issue.isError) return null;
+
+  if (issue.data) {
+    const view = issueStatusView(issue.data);
+    return (
+      <Link
+        to="/newsletter"
+        title={issue.data.failure || undefined}
+        className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
+          view.tone === "bad"
+            ? "border-danger-border bg-danger-tint text-danger-ink"
+            : "border-subtle bg-element text-ink"
+        }`}
+      >
+        <Mail size={11} aria-hidden />
+        {emailedNote(issue.data)}
+      </Link>
+    );
+  }
+
+  const readers = counts.data.byStatus.confirmed;
+  const choice = later ? readScheduleValue(when) : null;
+
+  function submit() {
+    setProblem(null);
+    if (later) {
+      const picked = readScheduleValue(when);
+      if (!picked.ok) {
+        setProblem(picked.message);
+        return;
+      }
+      send.mutate(picked.iso);
+    } else {
+      send.mutate(undefined);
+    }
+  }
+
+  return (
+    <span className="relative">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((now) => !now);
+          setProblem(null);
+        }}
+        className={`${BUTTON} gap-1.5`}
+      >
+        <Mail size={14} aria-hidden />
+        Email to readers
+      </button>
+      {open ? (
+        <div
+          role="dialog"
+          aria-label="Email this post"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setOpen(false);
+          }}
+          className="absolute top-10 right-0 z-10 w-80 rounded-lg border border-subtle bg-raised p-4 text-[13px] shadow-lg"
+        >
+          <h2 className="text-sm font-semibold">Email this post</h2>
+          {readers === 0 ? (
+            <p className="mt-2 text-muted">
+              No reader has confirmed yet, so there is nobody to email. Readers appear here after
+              they click the link in the confirm email.
+            </p>
+          ) : (
+            <p className="mt-2 text-muted">
+              {readersLabel(readers)} will get it. Each email has an unsubscribe link. A post can be
+              emailed once.
+            </p>
+          )}
+          <fieldset className="mt-3">
+            <legend className="sr-only">When</legend>
+            <label className="flex items-center gap-2 py-1">
+              <input
+                ref={first}
+                type="radio"
+                name="when"
+                checked={!later}
+                onChange={() => setLater(false)}
+              />
+              As soon as I press the button
+            </label>
+            <label className="flex items-center gap-2 py-1">
+              <input
+                type="radio"
+                name="when"
+                checked={later}
+                onChange={() => {
+                  setLater(true);
+                  if (when === "") setWhen(defaultScheduleValue());
+                }}
+              />
+              At a set time
+            </label>
+            {later ? (
+              <input
+                type="datetime-local"
+                aria-label="Send at"
+                value={when}
+                onChange={(event) => setWhen(event.target.value)}
+                className="mt-1 h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+              />
+            ) : null}
+          </fieldset>
+          {problem ? (
+            <p role="alert" className="mt-2 text-xs text-danger-ink">
+              {problem}
+            </p>
+          ) : null}
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              disabled={send.isPending || readers === 0 || (choice !== null && !choice.ok)}
+              onClick={submit}
+              className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+            >
+              {sendButtonLabel(readers, choice?.ok ? choice.label : later ? "" : null)}
+            </button>
+            <button
+              type="button"
+              disabled={send.isPending}
+              onClick={() => setOpen(false)}
+              className={BUTTON}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </span>
+  );
+}

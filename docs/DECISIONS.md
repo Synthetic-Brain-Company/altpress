@@ -964,3 +964,14 @@ Entry format:
 - **Config.** `SendLock` and `SendIssue` are added to both configs (the real one and the one the setup command writes). A site gets them with the next update. Migration 0020 (additive) adds the broadcast ID, the time, the reader count and the failure sentence to `issues`.
 - **A lost "sent" mark.** If the email went out but the final write to D1 fails, a retry sees the lock say `sent` and writes the mark again. That write is safe to repeat.
 
+## D-081: The screens to email a post and to watch the issues (fourth piece of sending an issue)
+
+**Status:** Proposed
+**Decision:**
+- **Email to readers** is a button in the editor's top bar, next to the "Published" mark. It shows only for a live post. It opens a small panel: how many confirmed readers will get it, the choice "As soon as I press the button" or "At a set time", and one indigo button that names the action and the count ("Send to 4,210 readers", "Schedule for 4,210 readers"). It is a panel and not a full drawer, because there is only one choice to make.
+- **A post is emailed once.** After it was asked, the button is replaced by a short note with the state ("Email is waiting to go out", "Emailed to 3 readers", "Email failed") that links to the Newsletter page.
+- **Newsletter page.** A table of issues, newest first: post, status (icon and word), when, readers. A failed issue shows its one sentence under the title. The page looks again every 10 seconds while an issue is waiting or sending.
+- **API.** `GET /issues` takes an optional `postId` (additive). The editor uses it to find the issue of its post.
+- **Not built:** "Send a test to me", the checks list (subject line, links), who gets it by topic, opens and clicks, the sidebar with topics and the usual send day, cancelling a scheduled send, trying a failed issue again. The Newsletter and "Email to readers" screens have no checked design in `docs/SCREENS.md` yet (the page names only the table and its tabs). I built the smallest version, and Mridu should look at it.
+- **Not tried in a browser.** The pages are covered by tests of their helpers and the API only.
+

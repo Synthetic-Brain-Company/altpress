@@ -146,6 +146,8 @@ The main button names the action and the number of people, for example "Schedule
 
 Ideas from: beehiiv's review step before sending, Kit's send button that names the audience, and WordPress's checks before publishing.
 
+Built so far (D-081): a small panel on a live post, with the reader count, "now" or "at a set time", and a button that names the action and the count. Not built: the drawer, who gets it by topic, the checks list and the test email.
+
 *Picture in the Claude Doc: Publish drawer, light theme*
 
 *Picture in the Claude Doc: Publish drawer, dark theme*
@@ -169,6 +171,8 @@ This is the list of every issue: the next one waiting for approval, the schedule
 Opens count people, not Apple Mail's automatic opens, and a note under the table says so. New issues default to the writer's usual day and time, so most writers never have to pick a date.
 
 Ideas from: Kit's broadcasts list.
+
+Built so far (D-081): the table with post, status, when and readers, a failed issue's sentence, and the empty state. Not built: tabs, the right side, opens and clicks, and the usual send day.
 
 *Picture in the Claude Doc: Newsletter, light theme*
 

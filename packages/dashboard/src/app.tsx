@@ -25,6 +25,7 @@ import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
 import { Labels } from "./pages/labels";
 import { Media } from "./pages/media";
+import { Newsletter } from "./pages/newsletter";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
 import { Settings } from "./pages/settings";
@@ -246,7 +247,7 @@ const routeTree = rootRoute.addChildren([
     page("/posts", Posts),
     page("/media", Media),
     postEditorRoute,
-    soon("/newsletter"),
+    page("/newsletter", Newsletter),
     page("/subscribers", Subscribers),
     soon("/analytics"),
     page("/agents", () => (
