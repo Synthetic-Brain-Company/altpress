@@ -25,7 +25,17 @@ export function escapeHtml(text: string): string {
 // The outermost mark first. The link wraps everything, code sits closest to the words.
 const MARK_ORDER = ["link", "bold", "italic", "strike", "underline", "code"];
 
-function wrapMark(mark: Mark, inner: string): string {
+/**
+ * For email, where a path like `/about` means nothing. It becomes a full address on the site. A
+ * link to a place on the same page (`#top`) goes nowhere in a mail, so it is dropped (null).
+ */
+function absolute(url: string | null, origin: string | undefined): string | null {
+  if (url === null || origin === undefined) return url;
+  if (url.startsWith("#")) return null;
+  return url.startsWith("/") ? `${origin}${url}` : url;
+}
+
+function wrapMark(mark: Mark, inner: string, options: RenderOptions): string {
   switch (mark.type) {
     case "bold":
       return `<strong>${inner}</strong>`;
@@ -38,7 +48,7 @@ function wrapMark(mark: Mark, inner: string): string {
     case "code":
       return `<code>${inner}</code>`;
     case "link": {
-      const href = safeUrl(mark.attrs.href);
+      const href = absolute(safeUrl(mark.attrs.href), options.origin);
       // An unsafe address drops the link. The words stay.
       return href ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${inner}</a>` : inner;
     }
@@ -48,13 +58,13 @@ function wrapMark(mark: Mark, inner: string): string {
   }
 }
 
-function renderText(node: Node): string {
+function renderText(node: Node, options: RenderOptions): string {
   let html = escapeHtml(node.text ?? "");
   const marks = [...node.marks].sort(
     (a, b) => MARK_ORDER.indexOf(b.type) - MARK_ORDER.indexOf(a.type),
   );
   // Inner marks are applied first, so the link ends up outside.
-  for (const mark of marks) html = wrapMark(mark, html);
+  for (const mark of marks) html = wrapMark(mark, html, options);
   return html;
 }
 
@@ -65,7 +75,7 @@ function children(node: Node, options: RenderOptions): string {
 function renderNode(node: Node, options: RenderOptions): string {
   switch (node.type) {
     case "text":
-      return renderText(node);
+      return renderText(node, options);
     case "paragraph":
       return `<p>${children(node, options)}</p>`;
     case "heading": {
@@ -93,9 +103,10 @@ function renderNode(node: Node, options: RenderOptions): string {
     case "horizontalRule":
       return "<hr>";
     case "image": {
-      const src = mediaSrc(node.attrs.src);
+      const path = mediaSrc(node.attrs.src);
       // A picture with an address that is not one of our uploads is left out.
-      if (!src) return "";
+      if (!path) return "";
+      const src = options.origin ? `${options.origin}${path}` : path;
       const width = pixels(node.attrs.width);
       const height = pixels(node.attrs.height);
       const size = width && height ? ` width="${width}" height="${height}"` : "";
@@ -112,9 +123,13 @@ function renderNode(node: Node, options: RenderOptions): string {
 /**
  * `responsive` adds a `srcset` to each of our pictures, so a browser can ask for a smaller copy.
  * It is for the reader site only. Feeds and email keep the original address.
+ *
+ * `origin` (like `https://news.example.com`, no slash at the end) makes every path a full address.
+ * Email needs it, because a mail has no site to be relative to.
  */
 export interface RenderOptions {
   responsive?: boolean;
+  origin?: string;
 }
 
 /** The post as HTML for the reader site. Only the tags above can come out. Never raw HTML. */

@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 61: Email version of a post (branch `feat/email-render`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go with your picks" for the plan to send an issue. This is piece 1 of 5: the email renderer.
+**Done:** `renderEmail` and `UNSUBSCRIBE_PLACEHOLDER` in `packages/editor`. `renderHtml` takes an `origin` option. D-078. No migration, no changeset (nothing visible yet).
+**Decisions:** D-078. Picks from the plan: no topics for now, our workflow sleeps until a scheduled time, a test send is offered but not required.
+**Checked:** biome, lint, typecheck, unit and Workers tests (26 new editor tests), about 25 mutation checks (2 survived at first and got tests). Not opened in a real mail app.
+**Open:** a postal address in the footer. A look at the email in Gmail, Apple Mail and Outlook. The plain text part drops links inside the post.
+
 ## Session 60: Subscriber list (branch `feat/subscriber-list`)
 
 **Date:** 2026-12-22
