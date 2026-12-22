@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  failureReason,
   parseDatabaseId,
   parseKvId,
   parseWorkersDevUrl,
@@ -76,7 +77,10 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
   async function must(step: string, result: Promise<RunResult>, hint: string): Promise<string> {
     const done = await result;
     if (done.code !== 0) {
-      throw new SetupError(`${step} did not work. ${hint}`);
+      const reason = failureReason(done);
+      throw new SetupError(
+        `${step} did not work.${reason ? ` Cloudflare said: ${reason}` : ""} ${hint}`,
+      );
     }
     return `${done.stdout}\n${done.stderr}`;
   }

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 49: Show the real Cloudflare error (branch `fix/show-cf-errors`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu's third Windows run got through install and sign-in, then "Creating the database" failed with a guessed reason.
+**Done:** No migration, no API change, no new package. `cf.ts`: new `failureReason`; `spawnPlan` gives the Windows shell one line (no DEP0190 warning). `setup.ts` and `update.ts`: the failure message adds what the command said. New test file `failure-message.test.ts`; `spawn-plan.test.ts` updated. Changeset: `create-altpress` patch.
+**Decisions:** D-066 (Proposed).
+**Checked:** biome, typecheck, unit tests. 4 code breaks, all failed a test. The real cause of the database failure is still unknown until Mridu runs again.
+**Not done:** the fix for the real database failure.
+**Status:** Complete
+
+---
+
 ## Session 48: Setup on Windows, part 2 (branch `fix/windows-spawn`)
 
 **Date:** 2026-12-22

@@ -778,3 +778,15 @@ Entry format:
 - **Fix.** `spawnPlan` in `packages/create-altpress/src/cf.ts` decides how to start a command. On Linux and Mac nothing changes. On Windows it uses the shell, and puts any argument with a space or a shell character in double quotes. Secrets still never go in arguments.
 - **Not changed:** no new package, no API change, no migration.
 **Why:** The setup command must run on Windows. Found in the first real run.
+
+---
+
+## D-066: Show what Cloudflare said when a step fails
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** On Mridu's third Windows run, "Creating the database" failed and the message only guessed ("a database with this name may already exist"). The real reason was hidden. A second flaw: Node printed a warning (DEP0190) because commands went to the shell as a list of arguments.
+- **Fix.** `failureReason` in `cf.ts` returns the first 4 lines (300 characters at most) of what the failed command said, from its error output first. The setup and update commands add it to the message ("Cloudflare said: ..."). On Windows the shell now gets one line of text, with quoting kept, so the warning is gone.
+- **Secrets.** The commands that can fail here create a database, a KV namespace and a bucket, or deploy. Their output holds no secret. Secrets still never go in arguments.
+- **Not changed:** no new package, no API change, no migration.
+**Why:** A guess in an error message sends the owner the wrong way. The owner must see the real reason.
