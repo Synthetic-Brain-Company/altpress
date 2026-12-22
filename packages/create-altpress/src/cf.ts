@@ -19,12 +19,31 @@ export interface Runner {
   run(args: string[], options?: RunOptions): Promise<RunResult>;
 }
 
+const SAFE_ARGUMENT = /^[\w@%+=:,./\\-]+$/;
+
+/**
+ * How to start one command. On Windows, `pnpm` is a script file (`pnpm.cmd`), and Node can start
+ * it only through the shell. Arguments with spaces or special characters are put in quotes.
+ */
+export function spawnPlan(
+  command: string,
+  args: string[],
+  platform: string = process.platform,
+): { command: string; args: string[]; shell: boolean } {
+  if (platform !== "win32") return { command, args, shell: false };
+  const quote = (value: string) =>
+    SAFE_ARGUMENT.test(value) ? value : `"${value.replace(/"/g, '""')}"`;
+  return { command: quote(command), args: args.map(quote), shell: true };
+}
+
 export const nodeRunner: Runner = {
   run(args, options = {}) {
     const [command, ...rest] = args;
     if (!command) return Promise.reject(new Error("No command to run."));
+    const plan = spawnPlan(command, rest);
     return new Promise((resolve, reject) => {
-      const child = spawn(command, rest, {
+      const child = spawn(plan.command, plan.args, {
+        shell: plan.shell,
         cwd: options.cwd,
         env: { ...process.env, ...options.env },
         stdio: options.inherit ? "inherit" : ["ignore", "pipe", "pipe"],

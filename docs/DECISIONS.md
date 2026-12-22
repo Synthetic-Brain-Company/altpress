@@ -767,3 +767,14 @@ Entry format:
 - **Public repository.** The setup and update commands read GitHub without signing in, so the repository must be public. Mridu made it public on 22 Dec 2026. A private repository is not supported.
 - **Not changed:** no new package, no API change, no migration.
 **Why:** The setup command is the first thing a new owner runs. It must work on Windows and say what is wrong.
+
+---
+
+## D-065: Start commands through the shell on Windows
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** On Mridu's Windows run, the setup stopped at "Installing the app" with `spawn pnpm ENOENT`. On Windows `pnpm` is `pnpm.cmd`, and Node can start a `.cmd` file only through the shell.
+- **Fix.** `spawnPlan` in `packages/create-altpress/src/cf.ts` decides how to start a command. On Linux and Mac nothing changes. On Windows it uses the shell, and puts any argument with a space or a shell character in double quotes. Secrets still never go in arguments.
+- **Not changed:** no new package, no API change, no migration.
+**Why:** The setup command must run on Windows. Found in the first real run.
