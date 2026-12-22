@@ -118,11 +118,14 @@ export async function sendIssue(
   return { outcome: "queued", issue: item(row, post.title) };
 }
 
-/** The issues, newest first, a page at a time. Anyone who may read posts may read this list. */
+/**
+ * The issues, newest first, a page at a time. Anyone who may read posts may read this list.
+ * `postId` shows only the issue of one post (there is at most one).
+ */
 export async function listIssues(
   db: Db,
   actor: Actor,
-  options: { cursor?: string; limit?: number } = {},
+  options: { cursor?: string; limit?: number; postId?: string } = {},
 ): Promise<{ items: IssueItem[]; nextCursor: string | null }> {
   assertAllowed(actor, "posts.read");
   if (actor.type === "user" && actor.role === "author") {
@@ -138,9 +141,12 @@ export async function listIssues(
     .from(issues)
     .innerJoin(posts, eq(posts.id, issues.postId))
     .where(
-      after
-        ? sql`(${issues.createdAt} < ${after.at} or (${issues.createdAt} = ${after.at} and ${issues.id} < ${after.id}))`
-        : undefined,
+      and(
+        options.postId === undefined ? undefined : eq(issues.postId, options.postId),
+        after
+          ? sql`(${issues.createdAt} < ${after.at} or (${issues.createdAt} = ${after.at} and ${issues.id} < ${after.id}))`
+          : undefined,
+      ),
     )
     .orderBy(desc(issues.createdAt), desc(issues.id))
     .limit(limit + 1);

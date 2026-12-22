@@ -47,6 +47,7 @@ import {
 } from "../lib/images";
 import { postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
 
 const SAVE_ICONS: Record<SaveState, LucideIcon> = {
@@ -499,9 +500,12 @@ function EditorBody({ post }: { post: PostDetail }) {
             </button>
           </span>
         ) : (
-          <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
-            <Check size={11} aria-hidden />
-            Published
+          <span className="flex items-center gap-2">
+            <EmailPost postId={post.id} />
+            <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
+              <Check size={11} aria-hidden />
+              Published
+            </span>
           </span>
         )}
       </div>
