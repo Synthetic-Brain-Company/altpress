@@ -92,6 +92,7 @@ describe("the tools", () => {
         "list_media",
         "list_tags",
         "request_publish",
+        "request_send",
         "search_posts",
         "update_draft",
       ].sort(),

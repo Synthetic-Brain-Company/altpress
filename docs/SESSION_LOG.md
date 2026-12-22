@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 65: The request_send tool (branch `feat/send-tool`)
+
+**Date:** 2026-12-22
+**Scope:** Piece 5 of sending an issue (D-082). Delivery numbers split off to a later piece.
+**Done:** MCP tool `request_send` (agent key with `send:request`; makes an approval request only). The key ring is passed in as a function. Docs and tests.
+**Checked:** lint, typecheck, unit and Workers tests, mutation checks (one equal-result guard survives on purpose).
+**Open:** Delivery numbers from the webhook. Cancel a scheduled send. Retry a failed issue. The test email.
+
 ## Session 64: Screens to email a post (branch `feat/issues-screen`)
 
 **Date:** 2026-12-22
