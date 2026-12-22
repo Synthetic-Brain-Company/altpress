@@ -55,6 +55,19 @@ export function reviewerGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/**
+ * The start of a route that lists readers (owner or editor): a signed-in session. A key may only
+ * read (GET). packages/core checks the `subscribers:read` scope and has the last word.
+ */
+export function subscribersGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to see subscribers.",
+    "Only the owner or an editor can see subscribers.",
+    ["GET"],
+  );
+}
+
 const ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /** The secret in `Authorization: Bearer …`, or null when the header is missing or not a Bearer one. */

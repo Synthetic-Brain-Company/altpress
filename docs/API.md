@@ -153,14 +153,16 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 
 | Method and path | Does | Needs |
 |---|---|---|
-| `GET /subscribers` | List subscribers | Owner, Editor (see only), or `subscribers:read` |
-| `GET /subscribers/count` | Counts by status and topic | Staff, or `subscribers:count` |
+| `GET /subscribers` | List subscribers (built, see below) | Owner, Editor (see only), or `subscribers:read` |
+| `GET /subscribers/count` | Counts by status (built; topics come later) | Owner, Editor, or `subscribers:read` for now (`subscribers:count` alone is not enough yet) |
 | `GET /subscribers/{id}` | One subscriber, with consent and timeline | Owner, Editor |
 | `POST /subscribers/import` | Import a CSV (starts a Workflow, makes an approval request for loading contacts) | Owner |
 | `GET /topics`, `POST /topics` | Newsletter topics | Owner, Editor |
 | `GET /issues` | List sends | Staff, or `stats:read` |
 | `POST /issues` | Make an issue from a post | Owner, Editor. With `send:request`: makes an approval request |
 | `POST /issues/{id}/test` | Send a test to the writer's own address | Owner, Editor |
+
+`GET /subscribers` takes `status` (`confirmed` is the default, then `pending`, `unsubscribed`, `bounced`, `complained`), `cursor` and `limit` (1 to 100, default 50). It answers `{ "data": [{ id, email, status, source, joinedAt, confirmedAt }], "nextCursor" }`, newest first. `joinedAt` is when they asked to join and `confirmedAt` is when they clicked the confirm link (`null` until then). There is no IP address, token or Resend ID in the answer. `GET /subscribers/count` answers `{ "total", "byStatus": { pending, confirmed, unsubscribed, bounced, complained } }`, with zero for an empty status. Both answers say `Cache-Control: no-store`. An author gets `403`. A key may only read: a key with `subscribers:read` works, a key without it is `403 not_allowed`, and a key on any other method is `401`. A bad `status`, `limit` or `cursor` is `400 invalid_input` with the `field`.
 
 ### Agent door, analytics and settings
 

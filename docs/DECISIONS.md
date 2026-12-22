@@ -910,3 +910,14 @@ Entry format:
 - There is no "turn off" button: removing the secret would stop the list from keeping itself true. To stop it, delete the webhook in Resend.
 - The Claude Doc has no design for it. Same reason and same place as D-073. Tell me if it should move.
 
+## D-077: The subscriber list: one status at a time, no search or bulk actions yet
+
+**Status:** Proposed
+**Decision:**
+- `GET /api/v1/subscribers` and `GET /api/v1/subscribers/count` (docs/API.md) and the Subscribers screen at `/admin/subscribers`. The screen has a tab for each status with its count, a table (email, status with icon and word, where they came from, when they joined) and Previous and Next.
+- **One status at a time.** The list always filters by status (default `confirmed`), so it always uses the `(status, created_at)` index. There is no "All" tab and no search by address yet.
+- **Five tabs, not four.** The design lists confirmed, waiting to confirm, bounced and unsubscribed. Spam complaints are kept apart from bounces (Resend reports them apart and they matter more), so the fifth tab is "Marked as spam".
+- **Left out on purpose.** The design also has topics, "reads to the end", ticking rows, add topic, export and remove. None of those exist yet (no topics, no reader tracking, and removing or exporting readers is a data action for its own PR). Names are not saved, so there is no name column.
+- **Who.** Owner and Editor with a session, or a key with `subscribers:read`. The count asks for `subscribers:read` too, which is stricter than API.md's "or `subscribers:count`". A separate count-only permission needs a new action in the access matrix, which only you can approve.
+- No migration, no new package.
+
