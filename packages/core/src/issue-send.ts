@@ -38,12 +38,14 @@ function context(rowId: string) {
 
 /**
  * Reads the issue and its post for a send run.
- * - `done`: the issue is gone, or it already ended (`sent` or `failed`). Nothing to do.
+ * - `done`: the issue is gone, it already ended (`sent` or `failed`), or this run belongs to an
+ *   earlier try (a person tried again since). Nothing to do.
  * - `post_gone`: the post is no longer live, so it must not be emailed.
  */
 export async function loadSendJob(
   db: Db,
   issueId: string,
+  attempt = 0,
 ): Promise<SendJob | "done" | "post_gone"> {
   const [row] = await db
     .select({
@@ -60,6 +62,7 @@ export async function loadSendJob(
     .where(eq(issues.id, issueId))
     .limit(1);
   if (!row || (row.issue.status !== "queued" && row.issue.status !== "sending")) return "done";
+  if (row.issue.attempt !== attempt) return "done";
   if (
     row.title === null ||
     row.slug === null ||
@@ -86,11 +89,11 @@ export async function loadSendJob(
 }
 
 /** `queued` becomes `sending`. A run that starts again finds it already there, which is fine. */
-export async function markIssueSending(db: Db, issueId: string): Promise<void> {
+export async function markIssueSending(db: Db, issueId: string, attempt = 0): Promise<void> {
   await db
     .update(issues)
     .set({ status: "sending", updatedAt: new Date() })
-    .where(and(eq(issues.id, issueId), eq(issues.status, "queued")));
+    .where(and(eq(issues.id, issueId), eq(issues.status, "queued"), eq(issues.attempt, attempt)));
 }
 
 /** Keeps the Resend broadcast ID, encrypted. It is saved once: a second save changes nothing. */
@@ -137,7 +140,7 @@ export async function readBroadcastId(
 }
 
 /** The issue went out. It records when, and to how many confirmed readers. */
-export async function finishIssue(db: Db, issueId: string): Promise<void> {
+export async function finishIssue(db: Db, issueId: string, attempt = 0): Promise<void> {
   const now = new Date();
   const [counted] = await db
     .select({ total: sql<number>`count(*)` })
@@ -147,7 +150,13 @@ export async function finishIssue(db: Db, issueId: string): Promise<void> {
   const changed = await db
     .update(issues)
     .set({ status: "sent", sentAt: now, recipientCount: recipients, failure: "", updatedAt: now })
-    .where(and(eq(issues.id, issueId), inArray(issues.status, ["queued", "sending"])))
+    .where(
+      and(
+        eq(issues.id, issueId),
+        eq(issues.attempt, attempt),
+        inArray(issues.status, ["queued", "sending"]),
+      ),
+    )
     .returning({ id: issues.id });
   if (changed.length === 0) return;
   await activityInsert(db, SYSTEM, {
@@ -159,12 +168,23 @@ export async function finishIssue(db: Db, issueId: string): Promise<void> {
 }
 
 /** The issue ended without going out. `message` is for the writer: plain words, no key, no address. */
-export async function failIssue(db: Db, issueId: string, message: string): Promise<void> {
+export async function failIssue(
+  db: Db,
+  issueId: string,
+  message: string,
+  attempt = 0,
+): Promise<void> {
   const failure = message.replace(/\s+/g, " ").trim().slice(0, MAX_FAILURE_LENGTH);
   const changed = await db
     .update(issues)
     .set({ status: "failed", failure, updatedAt: new Date() })
-    .where(and(eq(issues.id, issueId), inArray(issues.status, ["queued", "sending"])))
+    .where(
+      and(
+        eq(issues.id, issueId),
+        eq(issues.attempt, attempt),
+        inArray(issues.status, ["queued", "sending"]),
+      ),
+    )
     .returning({ id: issues.id });
   if (changed.length === 0) return;
   await activityInsert(db, SYSTEM, {
@@ -188,6 +208,16 @@ export async function listStaleIssues(db: Db, now: Date = new Date()): Promise<s
     )
     .limit(MAX_STALE);
   return rows.map((row) => row.id);
+}
+
+/** Which try an issue is on. A run for a later try has its own run ID (`startSendWorkflow`). */
+export async function issueAttempt(db: Db, issueId: string): Promise<number> {
+  const [row] = await db
+    .select({ attempt: issues.attempt })
+    .from(issues)
+    .where(eq(issues.id, issueId))
+    .limit(1);
+  return row?.attempt ?? 0;
 }
 
 /** The issue that an approved request made, so the route can start its send. */

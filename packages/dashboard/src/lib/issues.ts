@@ -1,7 +1,8 @@
 import { scheduleLabel } from "./editor";
 import { call } from "./settings-api";
 
-export type IssueStatus = "queued" | "sending" | "sent" | "failed";
+/** `cancelled` is a send that a person stopped. */
+export type IssueStatus = "queued" | "sending" | "sent" | "failed" | "cancelled";
 
 export interface IssueItem {
   id: string;
@@ -41,6 +42,12 @@ export const issuesApi = {
       { method: "POST", body: JSON.stringify({ postId }) },
       "/api/v1/issues",
     ),
+  /** Stops a send that has not begun. The answer is the issue, now `cancelled`. */
+  cancel: (id: string) =>
+    call<IssueItem>(`/${id}/cancel`, { method: "POST", body: "{}" }, "/api/v1/issues"),
+  /** Starts a failed or cancelled send again, as a new try. The answer is the issue, `queued`. */
+  retry: (id: string) =>
+    call<IssueItem>(`/${id}/retry`, { method: "POST", body: "{}" }, "/api/v1/issues"),
   /** Queues the email. Without `scheduledAt` it goes out as soon as the send starts. */
   send: (postId: string, scheduledAt?: string) =>
     call<IssueItem>(
@@ -55,7 +62,7 @@ export const issuesApi = {
 
 export interface IssueStatusView {
   label: string;
-  tone: "waiting" | "working" | "good" | "bad";
+  tone: "waiting" | "working" | "good" | "bad" | "stopped";
 }
 
 /** The word on a status chip. Every status has a word and an icon, never colour alone. */
@@ -65,15 +72,20 @@ export function issueStatusView(
 ): IssueStatusView {
   switch (item.status) {
     case "queued":
-      return item.scheduledFor && new Date(item.scheduledFor).getTime() > now.getTime()
-        ? { label: "Scheduled", tone: "waiting" }
-        : { label: "Waiting to send", tone: "waiting" };
     case "sending":
-      return { label: "Sending", tone: "working" };
+      // A run marks the issue "sending" at once and then waits for the send time.
+      if (item.scheduledFor && new Date(item.scheduledFor).getTime() > now.getTime()) {
+        return { label: "Scheduled", tone: "waiting" };
+      }
+      return item.status === "queued"
+        ? { label: "Waiting to send", tone: "waiting" }
+        : { label: "Sending", tone: "working" };
     case "sent":
       return { label: "Sent", tone: "good" };
     case "failed":
       return { label: "Failed", tone: "bad" };
+    case "cancelled":
+      return { label: "Cancelled", tone: "stopped" };
   }
 }
 
@@ -86,7 +98,11 @@ export function issueWhen(
   if (item.status === "sent" && item.sentAt) {
     return `Sent ${scheduleLabel(item.sentAt, now, timeZone)}`;
   }
-  if (item.status === "queued" && item.scheduledFor && new Date(item.scheduledFor) > now) {
+  if (
+    (item.status === "queued" || item.status === "sending") &&
+    item.scheduledFor &&
+    new Date(item.scheduledFor) > now
+  ) {
     return `Goes out ${scheduleLabel(item.scheduledFor, now, timeZone)}`;
   }
   return `Asked ${scheduleLabel(item.createdAt, now, timeZone)}`;
@@ -117,6 +133,8 @@ export function emailedNote(item: Pick<IssueItem, "status" | "recipientCount">):
         : `Emailed to ${readersLabel(item.recipientCount)}`;
     case "failed":
       return "Email failed";
+    case "cancelled":
+      return "Email was cancelled";
   }
 }
 
@@ -132,4 +150,36 @@ export const NEWSLETTER_EMPTY = {
 /** True while a send is still on its way, so the page keeps looking. */
 export function anyOpen(items: readonly Pick<IssueItem, "status">[]): boolean {
   return items.some((item) => item.status === "queued" || item.status === "sending");
+}
+
+/** A scheduled send that has not begun can be stopped. The site has the last word. */
+export function canCancel(
+  item: Pick<IssueItem, "status" | "scheduledFor">,
+  now: Date = new Date(),
+): boolean {
+  return (
+    (item.status === "queued" || item.status === "sending") &&
+    item.scheduledFor !== null &&
+    new Date(item.scheduledFor).getTime() > now.getTime()
+  );
+}
+
+/** The word on the button that starts a stopped send again, or null if there is nothing to start. */
+export function retryLabel(item: Pick<IssueItem, "status">): string | null {
+  if (item.status === "failed") return "Try again";
+  if (item.status === "cancelled") return "Send again";
+  return null;
+}
+
+/** What the confirm button says: who gets it and when. A time that has passed means now. */
+export function retryConfirmLabel(
+  readers: number,
+  item: Pick<IssueItem, "scheduledFor">,
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
+  const later = item.scheduledFor && new Date(item.scheduledFor).getTime() > now.getTime();
+  return later
+    ? `Send to ${readersLabel(readers)} on ${scheduleLabel(item.scheduledFor as string, now, timeZone)}`
+    : `Send to ${readersLabel(readers)} now`;
 }

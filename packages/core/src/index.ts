@@ -53,9 +53,11 @@ export {
 } from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
+export { cancelIssue, type IssueLock, retryIssue } from "./issue-control";
 export {
   failIssue,
   finishIssue,
+  issueAttempt,
   issueForApproval,
   listStaleIssues,
   loadSendJob,

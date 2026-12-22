@@ -499,6 +499,16 @@ export const issues = sqliteTable(
     recipientCount: integer("recipient_count"),
     /** A short plain sentence for the writer when the send failed. Never holds a key or an address. */
     failure: text("failure").notNull().default(""),
+    /**
+     * Which try this is. A person's "try again" or "send again" adds one, so a run that belongs to
+     * an earlier try can tell it is old and stops. The first try is 0.
+     */
+    attempt: integer("attempt").notNull().default(0),
+    /**
+     * Set when a person cancelled the send. The status is then `failed` (the check above has no
+     * room for another word), and the API says `cancelled`.
+     */
+    cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

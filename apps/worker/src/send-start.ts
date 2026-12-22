@@ -1,4 +1,4 @@
-import { listStaleIssues } from "@altpress/core";
+import { issueAttempt, listStaleIssues } from "@altpress/core";
 import type { Db } from "@altpress/db";
 import type { SendParams } from "./send-workflow";
 
@@ -10,17 +10,23 @@ export interface SendStarter {
 }
 
 /**
- * Starts the run that sends one issue. The run's ID is the issue's ID, so a second start for the
- * same issue is refused by Cloudflare: one issue, one run. That refusal, and any other failure,
- * is logged and not shown. Nothing is lost: the 5-minute clock starts a run for an issue that
- * waited too long. The log holds no post text and no address.
+ * Starts the run that sends one issue. The run's ID is the issue's ID (with the try number after
+ * it from the second try on), so a second start for the same try is refused by Cloudflare: one
+ * try, one run. That refusal, and any other failure, is logged and not shown. Nothing is lost: the
+ * 5-minute clock starts a run for an issue that waited too long. The log holds no post text and
+ * no address.
  */
 export async function startSendWorkflow(
   getContext: () => SendStarter,
   issueId: string,
+  attempt = 0,
 ): Promise<void> {
   try {
-    await getContext().exports?.SendIssue?.create({ id: issueId, params: { issueId } });
+    await getContext().exports?.SendIssue?.create(
+      attempt === 0
+        ? { id: issueId, params: { issueId } }
+        : { id: `${issueId}-${attempt}`, params: { issueId, attempt } },
+    );
   } catch {
     console.error(
       "Could not start the send run. It may already be running, or the clock will start it.",
@@ -35,6 +41,6 @@ export async function startStaleSends(
   now: Date = new Date(),
 ): Promise<void> {
   for (const issueId of await listStaleIssues(db, now)) {
-    await startSendWorkflow(getContext, issueId);
+    await startSendWorkflow(getContext, issueId, await issueAttempt(db, issueId));
   }
 }

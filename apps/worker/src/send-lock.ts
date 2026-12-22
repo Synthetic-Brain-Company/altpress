@@ -7,8 +7,11 @@ import { DurableObject } from "cloudflare:workers";
  */
 export type LockPhase = "new" | "created" | "sending" | "sent";
 
-/** The answer to "may I send?". `unsure` means an earlier try began to send and we do not know how it ended. */
-export type Begin = "go" | "unsure" | "done";
+/**
+ * The answer to "may I send?". `unsure` means an earlier try began to send and we do not know how
+ * it ended. `cancelled` means a person stopped the send before it began: do not send.
+ */
+export type Begin = "go" | "unsure" | "done" | "cancelled";
 
 export interface LockStorage {
   get(key: string): Promise<unknown>;
@@ -16,6 +19,7 @@ export interface LockStorage {
 }
 
 const KEY = "phase";
+const CANCELLED = "cancelled";
 
 /**
  * The logic of the lock, apart from the Durable Object class so a test can run it with plain storage.
@@ -37,6 +41,7 @@ export function createSendLock(storage: LockStorage) {
     async begin(): Promise<Begin> {
       const now = await phase();
       if (now === "sent") return "done";
+      if ((await storage.get(CANCELLED)) === true) return "cancelled";
       if (now === "sending") return "unsure";
       if (now === "new") throw new Error("The broadcast was not made before the send began.");
       await storage.put(KEY, "sending");
@@ -44,6 +49,20 @@ export function createSendLock(storage: LockStorage) {
     },
     async sent(): Promise<void> {
       await storage.put(KEY, "sent");
+    },
+    /**
+     * A person stops the send. Only possible before it begins: once `begin` said `go`, the email
+     * may be on its way, so this says no and changes nothing. Asking twice is fine.
+     */
+    async cancel(): Promise<boolean> {
+      const now = await phase();
+      if (now === "sending" || now === "sent") return false;
+      await storage.put(CANCELLED, true);
+      return true;
+    },
+    /** A person's "try again" lets a stopped send go on. The phase is kept. */
+    async reopen(): Promise<void> {
+      await storage.put(CANCELLED, false);
     },
   };
 }
@@ -66,5 +85,11 @@ export class SendLock extends DurableObject<Env> {
   }
   sent() {
     return this.lock.sent();
+  }
+  cancel() {
+    return this.lock.cancel();
+  }
+  reopen() {
+    return this.lock.reopen();
   }
 }
