@@ -65,7 +65,7 @@ The setup command, in `packages/create-altpress`:
 
 1. Signs in to Cloudflare.
 2. Asks for the site name, the domain, and where most readers are (for the Durable Object location hint).
-3. Creates the D1 database, the R2 bucket, the KV namespace and the queues through the Cloudflare API.
+3. Checks that the Cloudflare account has no database, KV namespace, bucket or Worker with the site's name (a deploy with an old Worker's name would replace it), then creates the D1 database, the R2 bucket and the KV namespace. If a step fails before the first deploy, it removes what it just made, so the command can run again with the same name (D-069).
 4. Makes the master key, the fingerprint key and the Better Auth secret. The first deploy uploads them as Worker secrets from a short-lived file in the system temp folder (readable only by the owner). The file is removed when the deploy is done, even after a failure (D-068).
 5. Writes `cloudflare.config.ts`.
 6. Runs the migrations and deploys with the `cf` CLI.

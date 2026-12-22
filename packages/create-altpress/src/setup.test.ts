@@ -97,6 +97,10 @@ describe("runSetup", () => {
     const steps = commands(calls).map((text) => text.split(" ").slice(0, 3).join(" "));
     expect(steps.filter(Boolean)).toEqual([
       "whoami --json",
+      "d1 list --name",
+      "kv namespaces list",
+      "r2 buckets list",
+      "workers list --per-page",
       "d1 create --name",
       "kv namespaces create",
       "r2 buckets create",
@@ -222,7 +226,7 @@ describe("runSetup", () => {
     await expect(runSetup(answers, options(runner))).rejects.toThrow(
       /Creating the database did not work.*another site name/,
     );
-    expect(commands(calls).some((text) => text.startsWith("kv "))).toBe(false);
+    expect(commands(calls).some((text) => text.startsWith("kv namespaces create"))).toBe(false);
     expect(commands(calls).some((text) => text === "deploy")).toBe(false);
   });
 
