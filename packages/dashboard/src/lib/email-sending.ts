@@ -21,3 +21,11 @@ export function recordState(status: string): "connected" | "needs_setup" {
 export function maskedKey(lastFour: string): string {
   return `${"•".repeat(20)}${lastFour}`;
 }
+
+/** The events the owner picks in Resend, in the order Resend lists them. */
+export const WEBHOOK_EVENTS = ["email.bounced", "email.complained", "contact.updated"] as const;
+
+/** Where Resend must send its calls: the site's own address, never a trailing slash. */
+export function webhookUrl(origin: string): string {
+  return `${origin.replace(/\/+$/, "")}/webhooks/resend`;
+}

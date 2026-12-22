@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Lock, TriangleAlert } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { maskedKey, recordPurpose, recordState } from "../lib/email-sending";
+import {
+  maskedKey,
+  recordPurpose,
+  recordState,
+  WEBHOOK_EVENTS,
+  webhookUrl,
+} from "../lib/email-sending";
 import { ApiProblem, type BotCheck, settingsApi } from "../lib/settings-api";
 
 const FIELD =
@@ -456,6 +462,126 @@ function BotCheckForm({ enabled, onDone }: { enabled: boolean; onDone: () => voi
   );
 }
 
+function WebhookForm({ connected, onDone }: { connected: boolean; onDone: () => void }) {
+  const client = useQueryClient();
+  const [secret, setSecret] = useState("");
+  const save = useMutation({
+    mutationFn: () => settingsApi.saveWebhook(secret.trim()),
+    onSuccess: async () => {
+      setSecret("");
+      await client.invalidateQueries({ queryKey: ["settings", "webhook"] });
+      onDone();
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!save.isPending) save.mutate();
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3">
+      <label htmlFor="webhook-secret" className="mb-1 block text-xs font-medium">
+        {connected ? "New signing secret" : "Signing secret"}
+      </label>
+      <input
+        id="webhook-secret"
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        required
+        value={secret}
+        onChange={(event) => setSecret(event.target.value)}
+        aria-describedby={save.isError ? "webhook-problem" : "webhook-help"}
+        className={FIELD}
+      />
+      <p id="webhook-help" className="mt-1 text-xs text-muted">
+        It starts with whsec_. Resend shows it on the webhook's page. We store it encrypted.
+      </p>
+      {save.isError ? <Problem id="webhook-problem">{problemText(save.error)}</Problem> : null}
+      <div className="mt-3 flex gap-2">
+        <button
+          type="submit"
+          disabled={save.isPending || secret.trim() === ""}
+          className={SECONDARY_BUTTON}
+        >
+          {save.isPending ? "Saving…" : "Save secret"}
+        </button>
+        {connected ? (
+          <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
+            Cancel
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/** Lets Resend tell AltPress about unsubscribes, spam complaints and bounces. Off until the secret is saved. */
+function WebhookCard() {
+  const [replacing, setReplacing] = useState(false);
+  const status = useQuery({ queryKey: ["settings", "webhook"], queryFn: settingsApi.webhook });
+  const url = webhookUrl(window.location.origin);
+
+  return (
+    <Card
+      title="Unsubscribes and bounces from Resend"
+      note="When a reader unsubscribes, marks a mail as spam, or their address bounces for good, Resend tells your site and the reader is taken off the list."
+    >
+      <ol className="list-decimal space-y-1 pl-5 text-[13px]">
+        <li>
+          In Resend, open Webhooks and add a webhook with this address:
+          <code className="mt-1 block break-all rounded-md border border-subtle bg-element px-2 py-1 text-xs [font-feature-settings:'zero','tnum']">
+            {url}
+          </code>
+        </li>
+        <li>
+          Choose these events:{" "}
+          {WEBHOOK_EVENTS.map((name, index) => (
+            <span key={name}>
+              {index > 0 ? ", " : ""}
+              <code className="text-xs [font-feature-settings:'zero','tnum']">{name}</code>
+            </span>
+          ))}
+          .
+        </li>
+        <li>Copy the signing secret from the webhook's page and paste it below.</li>
+      </ol>
+
+      {status.isPending ? <p className="mt-3 text-[13px] text-muted">Loading…</p> : null}
+      {status.isError ? (
+        <Problem>
+          {problemText(status.error)}{" "}
+          <button type="button" onClick={() => status.refetch()} className="underline">
+            Try again
+          </button>
+        </Problem>
+      ) : null}
+      {status.data ? (
+        <>
+          <div className="mt-3 flex items-center justify-between">
+            <span className="text-xs font-medium">Signing secret</span>
+            <Status state={status.data.connected ? "connected" : "not_connected"} />
+          </div>
+          {status.data.connected && !replacing ? (
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-md border border-subtle bg-element px-2 text-[13px] text-muted [font-feature-settings:'zero','tnum']">
+                <Lock size={14} aria-hidden />
+                <span>{maskedKey(status.data.secretLastFour)}</span>
+              </div>
+              <button type="button" onClick={() => setReplacing(true)} className={SECONDARY_BUTTON}>
+                Replace secret
+              </button>
+            </div>
+          ) : (
+            <WebhookForm connected={status.data.connected} onDone={() => setReplacing(false)} />
+          )}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 /** The bot check on the sign-up form. Off until the owner adds the two Turnstile keys. */
 function BotCheckCard() {
   const client = useQueryClient();
@@ -563,6 +689,7 @@ export function EmailSending({ domain }: { domain: string }) {
           />
           {settings.data.connected ? <DomainCard domain={domain} /> : null}
           <RulesCard />
+          {settings.data.connected ? <WebhookCard /> : null}
           <BotCheckCard />
         </>
       ) : null}

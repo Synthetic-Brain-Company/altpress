@@ -901,3 +901,12 @@ Entry format:
 - **Not changed:** no migration, no package.
 **Why:** CLAUDE.md hard rule 4: unsubscribes and complaints sync back at once and nothing re-adds them.
 
+## D-076: The webhook secret screen is a card on Email sending
+
+**Status:** Proposed
+**Decision:**
+- A card "Unsubscribes and bounces from Resend" on Settings > Email sending, under "Rules for every email". It shows only after Resend is connected. It gives the address to paste into Resend (the site's own address plus `/webhooks/resend`), the three events to choose, and a password field for the `whsec_` signing secret. Once saved, it shows the last 4 characters and a "Replace secret" button.
+- It uses the API from D-075 (`GET` and `PUT /api/v1/settings/email/webhook`). No API or database change.
+- There is no "turn off" button: removing the secret would stop the list from keeping itself true. To stop it, delete the webhook in Resend.
+- The Claude Doc has no design for it. Same reason and same place as D-073. Tell me if it should move.
+

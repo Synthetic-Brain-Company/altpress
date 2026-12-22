@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 59: Webhook secret screen (branch `feat/webhook-screen`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go" for the screen for the webhook secret.
+**Done:** A card on Settings > Email sending: steps, the address to paste into Resend, the three events, status, masked secret, replace. `settingsApi.webhook`, `saveWebhook`, `webhookUrl`, `WEBHOOK_EVENTS`. D-076. Changeset. No API or database change.
+**Decisions:** D-076.
+**Checked:** biome, lint, typecheck, full unit and Workers tests, 6 mutation checks on the new code (one needed a second run because of formatting). Not looked at in a browser, so the layout is unchecked.
+**Open:** The screen is not in the Claude Doc. The address shown comes from the browser's address, so it is right only when the owner opens the dashboard on the site's real address.
+
 ## Session 58: Resend webhook sync (branch `feat/resend-webhook`)
 
 **Date:** 2026-12-22

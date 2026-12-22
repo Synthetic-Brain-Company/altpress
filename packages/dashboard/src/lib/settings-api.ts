@@ -22,6 +22,12 @@ export interface BotCheck {
   secretLastFour: string;
 }
 
+/** Whether the Resend webhook signing secret is saved. The secret is never here, only its last 4 characters. */
+export interface WebhookStatus {
+  connected: boolean;
+  secretLastFour: string;
+}
+
 export interface SiteDesign {
   theme: "paper" | "column" | "ledger";
   accent: "indigo" | "teal" | "red" | "brown" | "ink";
@@ -183,6 +189,12 @@ export const settingsApi = {
     call<{ connected: boolean; keyLastFour: string }>("/email/resend-key", {
       method: "PUT",
       body: JSON.stringify({ apiKey }),
+    }),
+  webhook: () => call<WebhookStatus>("/email/webhook"),
+  saveWebhook: (signingSecret: string) =>
+    call<WebhookStatus>("/email/webhook", {
+      method: "PUT",
+      body: JSON.stringify({ signingSecret }),
     }),
   botCheck: async () => (await call<{ botCheck: BotCheck }>("")).botCheck,
   saveBotCheck: (siteKey: string, secretKey: string) =>
