@@ -137,9 +137,11 @@ describe("downloadRelease", () => {
     const dir = await mkdtemp(join(tmpdir(), "altpress-dl-"));
     try {
       const calls: string[][] = [];
+      const folders: (string | undefined)[] = [];
       const runner: Runner = {
-        async run(args) {
+        async run(args, options) {
           calls.push(args);
+          folders.push(options?.cwd);
           return { code: 0, stdout: "", stderr: "" };
         },
       };
@@ -154,7 +156,29 @@ describe("downloadRelease", () => {
       );
       expect(calls[0]?.slice(0, 2)).toEqual(["tar", "-xzf"]);
       expect(calls[0]).toContain("--strip-components=1");
+      // Short paths only: a Windows path such as C:\\x breaks GNU tar.
+      expect(folders[0]).toBe(dir);
+      expect(calls[0]).toEqual([
+        "tar",
+        "-xzf",
+        ".altpress-download.tar.gz",
+        "--strip-components=1",
+      ]);
       expect(await readFile(join(dir, ".altpress-download.tar.gz"), "utf8")).toBe("archive");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("shows tar's own message when unpacking fails", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "altpress-dl-"));
+    try {
+      const runner: Runner = {
+        run: async () => ({ code: 2, stdout: "", stderr: "tar: Cannot open: No such file\nmore" }),
+      };
+      await expect(downloadRelease("1.0.0", dir, fakeFetch(200, {}), runner)).rejects.toThrow(
+        /\(tar: Cannot open: No such file\)/,
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

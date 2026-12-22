@@ -140,8 +140,10 @@ async function updateMain(args: string[]) {
 
 const command = process.argv[2] === "update" ? updateMain(process.argv.slice(3)) : main();
 command.catch((problem: unknown) => {
-  console.error(
-    `\n${problem instanceof Error ? problem.message : "Setup stopped. Run the command again."}`,
-  );
+  const reason =
+    problem instanceof Error ? problem.message : "Setup stopped. Run the command again.";
+  // A network error says only "fetch failed". The real reason is in its cause.
+  const cause = problem instanceof Error && problem.cause instanceof Error ? problem.cause : null;
+  console.error(`\n${reason}${cause ? ` (${cause.message})` : ""}`);
   process.exit(1);
 });
