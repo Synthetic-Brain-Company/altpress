@@ -975,3 +975,14 @@ Entry format:
 - **Not built:** "Send a test to me", the checks list (subject line, links), who gets it by topic, opens and clicks, the sidebar with topics and the usual send day, cancelling a scheduled send, trying a failed issue again. The Newsletter and "Email to readers" screens have no checked design in `docs/SCREENS.md` yet (the page names only the table and its tabs). I built the smallest version, and Mridu should look at it.
 - **Not tried in a browser.** The pages are covered by tests of their helpers and the API only.
 
+## D-082: The `request_send` tool (fifth piece of sending an issue)
+
+**Status:** Proposed
+**Decision:**
+- **One new MCP tool, `request_send`** (`postId`, `scheduledAt`?). It calls the same `sendIssue` as the API, so the same rules hold: the key needs `send:request`, the post must be live and not emailed before, Resend must be set up and a reader must have confirmed. The answer is always `waiting_for_owner` with the approval ID. The tool throws if the core ever answered "queued" for a key.
+- **Only an agent key can use it.** A connected app (OAuth) is not offered `send:request`, as before (D-041: nothing that sends or deletes is offered). `MCP_SCOPES` is unchanged and a test guards it.
+- **Same request twice** gives back the same approval, as it does for publish.
+- **Keys at the tool.** The tool gets a function that builds the key ring from the Worker secret, and calls it only when this tool runs. The other tools need no secret.
+- **Split off:** delivery numbers (delivered, bounced) from the Resend webhook. They need new webhook events, a place to store counts for each issue and a decision about what the Newsletter page shows. That is a separate piece (piece 6) and it needs your say on what to count.
+- An equal-result guard (`outcome !== "waiting"`) is kept on purpose, as in `request_publish`. A test cannot reach it.
+

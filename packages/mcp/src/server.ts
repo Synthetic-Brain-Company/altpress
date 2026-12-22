@@ -11,6 +11,7 @@ import {
   listTags,
   type PostSummary,
   publishPost,
+  sendIssue,
   updatePost,
 } from "@altpress/core";
 import type { Db } from "@altpress/db";
@@ -26,6 +27,7 @@ export const TOOL_NAMES = [
   "create_draft",
   "update_draft",
   "request_publish",
+  "request_send",
   "list_approvals",
   "list_tags",
   "list_categories",
@@ -40,6 +42,9 @@ export const MCP_SCOPES = [
   "approvals:read",
   "media:write",
 ] as const;
+
+/** The keys that open Resend's saved settings. The type comes from the one function that needs it. */
+type KeyRing = Parameters<typeof sendIssue>[1];
 
 const labelShape = z.object({ id: z.string(), name: z.string(), slug: z.string() });
 
@@ -162,9 +167,15 @@ function bodyFrom(input: {
  * Builds the MCP server for one request. `actor` is the agent key that signed in. Every tool calls
  * `packages/core`, which checks the key's scope (and returns a refusal if it is missing), so this
  * door has no power the other doors do not have. No tool publishes, sends or deletes: the only way
- * toward a live post is `request_publish`, which makes an approval request for a person.
+ * toward a live post is `request_publish`, and the only way toward an email is `request_send`.
+ * Both make an approval request for a person.
  */
-export function createAltPressServer(db: Db, actor: Actor): McpServer {
+export function createAltPressServer(
+  db: Db,
+  actor: Actor,
+  /** The keys for Resend's settings. Asked for only when a tool needs them. */
+  getKeyRing: () => KeyRing,
+): McpServer {
   const server = new McpServer({ name: "altpress", version: "0.0.0" });
 
   server.registerTool(
@@ -311,6 +322,37 @@ export function createAltPressServer(db: Db, actor: Actor): McpServer {
           throw new CoreError("not_allowed", "You do not have permission to do this.");
         }
         return ok("Waiting for the owner to approve. Nothing is live yet.", {
+          status: "waiting_for_owner" as const,
+          approvalId: result.approval.id,
+          scheduledFor: result.approval.scheduledFor?.toISOString() ?? null,
+        });
+      }),
+  );
+
+  server.registerTool(
+    "request_send",
+    {
+      title: "Ask to email a post to the readers",
+      description:
+        "Ask the owner to email a live post to the confirmed readers, now or at a time (scheduledAt, ISO 8601, in the future, within a year). Nothing is sent: a person must approve in the dashboard first. A post is emailed once. Needs the send:request scope, which a connected app can never be given.",
+      inputSchema: z.object({
+        postId: z.string().min(1).max(64),
+        scheduledAt: z.string().max(40).optional(),
+      }),
+      outputSchema: z.object({
+        status: z.literal("waiting_for_owner"),
+        approvalId: z.string(),
+        scheduledFor: z.string().nullable(),
+      }),
+    },
+    ({ postId, scheduledAt }) =>
+      guarded(async () => {
+        const result = await sendIssue(db, getKeyRing(), actor, postId, { scheduledAt });
+        // A key can only ever get a request. Any other answer would mean the gate was skipped.
+        if (result.outcome !== "waiting") {
+          throw new CoreError("not_allowed", "You do not have permission to do this.");
+        }
+        return ok("Waiting for the owner to approve. Nothing is sent yet.", {
           status: "waiting_for_owner" as const,
           approvalId: result.approval.id,
           scheduledFor: result.approval.scheduledFor?.toISOString() ?? null,

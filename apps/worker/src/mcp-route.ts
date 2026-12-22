@@ -1,4 +1,5 @@
 import { type Actor, authenticateAgentKey } from "@altpress/core";
+import { createKeyRing } from "@altpress/crypto";
 import { createDb, type Db } from "@altpress/db";
 import { createAltPressServer } from "@altpress/mcp";
 import { createMcpHandler } from "agents/mcp/server";
@@ -50,11 +51,15 @@ export function serveMcp(
   } catch {
     hostname = undefined;
   }
-  const handler = createMcpHandler(() => createAltPressServer(db, actor), {
-    route: "/mcp",
-    corsOptions: false,
-    allowedHostnames: hostname ? [hostname] : undefined,
-  });
+  const handler = createMcpHandler(
+    () =>
+      createAltPressServer(db, actor, () => createKeyRing([{ version: 1, key: env.MASTER_KEY }])),
+    {
+      route: "/mcp",
+      corsOptions: false,
+      allowedHostnames: hostname ? [hostname] : undefined,
+    },
+  );
   return handler(request, env, ctx);
 }
 
