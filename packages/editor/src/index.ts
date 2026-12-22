@@ -1,4 +1,5 @@
 export { IMAGE_SIZES, IMAGE_WIDTHS, imageSrcset, safeUrl } from "./doc";
+export { type EmailInput, type RenderedEmail, renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "./email";
 export { escapeHtml, type RenderOptions, renderHtml } from "./html";
 export { escapeMarkdown, renderMarkdown } from "./markdown";
 export { excerpt, renderText } from "./text";

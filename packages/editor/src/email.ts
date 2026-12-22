@@ -1,0 +1,116 @@
+import { safeUrl } from "./doc";
+import { escapeHtml, renderHtml } from "./html";
+import { excerpt, renderText } from "./text";
+
+/** Resend swaps this for each reader's own one-click unsubscribe address when it sends. */
+export const UNSUBSCRIBE_PLACEHOLDER = "{{{RESEND_UNSUBSCRIBE_URL}}}";
+
+export interface EmailInput {
+  title: string;
+  /** The post as Tiptap JSON. */
+  doc: unknown;
+  siteName: string;
+  /** The site address, like `https://news.example.com`. Paths in the post are made full with it. */
+  origin: string;
+  /** The full address of the post on the web. */
+  postUrl: string;
+  /** The short line some inboxes show next to the subject. Falls back to the start of the post. */
+  preview?: string;
+}
+
+export interface RenderedEmail {
+  html: string;
+  text: string;
+}
+
+function cleanOrigin(value: string): string {
+  const origin = value.replace(/\/+$/, "");
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/.test(origin)) {
+    throw new TypeError("The site address must be like https://news.example.com, with no path.");
+  }
+  return origin;
+}
+
+/** The post must be on the site itself, so a mail can never link a reader somewhere else by mistake. */
+function cleanPostUrl(value: string, origin: string): string {
+  if (!value.startsWith(`${origin}/`) || safeUrl(value) === null) {
+    throw new TypeError("The post address must be a full address on the site.");
+  }
+  return value;
+}
+
+// Resend fills in anything written as {{{name}}}. A writer's own words must not be read that way,
+// so every brace in the writer's text is written as a code. Only our unsubscribe link keeps its braces.
+function holdBraces(html: string): string {
+  return html.replace(/\{/g, "&#123;");
+}
+
+function holdBracesInText(text: string): string {
+  return text.replace(/\{\{\{/g, "{\u200b{\u200b{");
+}
+
+const STYLE = `body{margin:0;background:#f6f6f4}
+.wrap{max-width:600px;margin:0 auto;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Inter,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6}
+.wrap h1{font-size:28px;line-height:1.25;margin:0 0 16px}
+.wrap h1 a{color:#1a1a1a;text-decoration:none}
+.wrap a{color:#3f37bd}
+.wrap img{max-width:100%;height:auto}
+.wrap figure{margin:16px 0}
+.wrap blockquote{margin:16px 0;padding-left:16px;border-left:3px solid #d8d8d4;color:#4a4a47}
+.wrap pre{overflow:auto;padding:12px;background:#f1f1ee}
+.foot{margin-top:32px;padding-top:16px;border-top:1px solid #e4e4e0;color:#6b6b66;font-size:13px}`;
+
+/**
+ * The post as an email: HTML and plain text (docs/ARCHITECTURE.md > How a newsletter issue goes
+ * out). It is always light, as the design says. It holds no script, no tracking pixel and no
+ * outside picture: the same cleaning as the reader site, plus full addresses.
+ *
+ * The one place braces are kept is the unsubscribe link. The plain text drops the links inside the
+ * post and keeps the address of the post on the web.
+ */
+export function renderEmail(input: EmailInput): RenderedEmail {
+  const origin = cleanOrigin(input.origin);
+  const postUrl = cleanPostUrl(input.postUrl, origin);
+  const preview = (input.preview ?? "").trim() || excerpt(input.doc, 140);
+  const body = holdBraces(renderHtml(input.doc, { origin }));
+  const title = holdBraces(escapeHtml(input.title));
+  const site = holdBraces(escapeHtml(input.siteName));
+
+  const html = [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="color-scheme" content="light">',
+    '<meta name="supported-color-schemes" content="light">',
+    `<title>${title}</title>`,
+    `<style>${STYLE}</style>`,
+    "</head>",
+    '<body style="margin:0;background:#f6f6f4">',
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${holdBraces(escapeHtml(preview))}</div>`,
+    '<div class="wrap" style="max-width:600px;margin:0 auto;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Inter,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6">',
+    `<h1><a href="${escapeHtml(postUrl)}">${title}</a></h1>`,
+    body,
+    '<div class="foot">',
+    `<p>You get this email because you signed up for ${site}. <a href="${escapeHtml(postUrl)}">Read it on the web</a>.</p>`,
+    `<p><a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
+    "</div>",
+    "</div>",
+    "</body>",
+    "</html>",
+  ].join("\n");
+
+  const text = [
+    holdBracesInText(input.title),
+    "",
+    holdBracesInText(renderText(input.doc)),
+    "",
+    "--",
+    `You get this email because you signed up for ${holdBracesInText(input.siteName)}.`,
+    `Read it on the web: ${postUrl}`,
+    `Unsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`,
+  ].join("\n");
+
+  return { html, text };
+}

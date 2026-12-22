@@ -921,3 +921,17 @@ Entry format:
 - **Who.** Owner and Editor with a session, or a key with `subscribers:read`. The count asks for `subscribers:read` too, which is stricter than API.md's "or `subscribers:count`". A separate count-only permission needs a new action in the access matrix, which only you can approve.
 - No migration, no new package.
 
+## D-078: The email version of a post (first piece of sending an issue)
+
+**Status:** Proposed
+**Decision:**
+- `renderEmail` in `packages/editor` turns a post (Tiptap JSON) into `{ html, text }`. It uses the same cleaning as the reader site, so the same few tags can come out and an outside picture is never allowed. Nothing in it sends mail.
+- **Full addresses.** `renderHtml` gets an `origin` option. Paths in links and pictures become full addresses. A link to a place on the same page (`#top`) is dropped, because it goes nowhere in a mail. The reader site is unchanged: without `origin`, nothing differs.
+- **Unsubscribe.** The footer holds Resend's `{{{RESEND_UNSUBSCRIBE_URL}}}`. The text version has it on its own line.
+- **A writer's braces.** Resend fills in anything written as `{{{name}}}` in a broadcast. A writer's own words must not be read that way, so every brace in the HTML is written as `&#123;` and in the text a run of three braces gets invisible spaces. Only our unsubscribe link keeps its braces.
+- **Light only, no tracking.** The page asks for a light colour scheme, as the design says. There is no pixel and no tracked link. Reader-level tracking comes with level-2 consent (docs/ANALYTICS.md).
+- **Plain text.** It gives the words of the post and the address of the post on the web. The links inside the post are not kept in the text version.
+- **Strict addresses.** The site address must be like `https://news.example.com` (a port is fine) and the post address must start with it. Anything else throws, so a mail never links a reader somewhere by mistake.
+- **No changeset:** nothing a user can see changes yet.
+- **Not done yet:** a postal address in the footer. Some laws (for example CAN-SPAM in the United States) ask for the sender's postal address in a marketing mail. We have no setting for it. Tell me if you want one before the first send.
+
