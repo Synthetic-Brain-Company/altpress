@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 51: First deploy with secrets (branch `fix/first-deploy-secrets`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu's fourth run got through sign-in, database, bucket, KV and migrations, then the deploy failed: `cannot inherit bindings: no previous version exists [10057]`.
+**Done:** No migration, no API change, no new package. `setup.ts`: the secrets go to the deploy in a short-lived 0600 file (`--secrets-file`) in a system temp folder, removed in a `finally`. `cf.ts`: `failureReason` starts at the first "error" line. Docs: `DEPLOYMENT.md`, `SECURITY.md`, `secrets.ts` comment. Tests: `setup.test.ts` (file content, mode, removal after success and failure, two deploys), `spawn-plan.test.ts` (real error text). Changeset: `create-altpress` patch.
+**Decisions:** D-068 (Proposed).
+**Checked:** biome, typecheck, unit tests (71 in the package). 6 code breaks, all failed a test. Not run on a real Cloudflare account by me; the `--secrets-file` flag is from Cloudflare's docs.
+**Not done:** the rest of the first real run (owner account, sign-in link). The Images binding or other deploy-time limits may still show up.
+**Status:** Complete
+
+---
+
 ## Session 50: Cloudflare sign-in check (branch `fix/cf-login`)
 
 **Date:** 2026-12-22

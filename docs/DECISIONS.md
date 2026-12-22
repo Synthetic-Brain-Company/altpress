@@ -802,3 +802,16 @@ Entry format:
 - **Tests.** The default fake answer of `whoami` in `setup.test.ts` is now a signed-in answer, and the sign-in test looks for `auth login`. New file `signed-in.test.ts`.
 - **Not changed:** no new package, no API change, no migration.
 **Why:** The setup must never go on without a working sign-in. Found in the first real run.
+
+---
+
+## D-068: The first deploy brings the three secrets in a short-lived file
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** On Mridu's fourth Windows run the deploy failed with `cannot inherit bindings: no previous version exists [code: 10057]`. The config declares the three secrets with `bindings.secret()`, so the deploy needs them. The setup passed them as environment variables, which `cf` does not read for this. On a first deploy there is no earlier version to copy them from.
+- **Fix.** The setup writes the three secrets as JSON to a new folder in the system temp folder (file mode 0600), passes the file with `--secrets-file` to the deploy, and removes the folder when the deploys are done, also after a failure. Both deploys (with and without a site address) get the file. The path is the only thing on the command line; the values are not.
+- **Cost.** This changes the line in `secrets.ts` and `docs/SECURITY.md` that said the secrets are never in a file. They are now in a file for a few seconds, on the owner's own computer, readable only by the owner. Cloudflare's own docs name this as the way to upload secrets with a deploy. Any other way (an environment variable, a second command after the deploy) does not work on a first deploy.
+- **Errors.** `failureReason` now starts at the first line that says "error" (the progress lines before it hid the real reason), and uses the last lines when there is none.
+- **Not changed:** the update command (an earlier version exists, so the secrets are inherited). No new package, no API change, no migration.
+**Why:** Found in the first real run. Without it no first deploy can work.

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -24,6 +24,8 @@ const answers: SetupAnswers = {
 interface Call {
   args: string[];
   options: RunOptions;
+  /** What was in the file named by --secrets-file at the moment the command ran. */
+  secretsFile?: { path: string; content: string; mode: number };
 }
 
 /** A fake runner. `replies` maps the start of a command to its answer. Nothing real is run. */
@@ -38,7 +40,17 @@ function fakeRunner(replies: Record<string, Partial<RunResult>> = {}) {
   };
   const runner: Runner = {
     async run(args, options = {}) {
-      calls.push({ args, options });
+      const call: Call = { args, options };
+      const flag = args.indexOf("--secrets-file");
+      const path = flag >= 0 ? args[flag + 1] : undefined;
+      if (path) {
+        call.secretsFile = {
+          path,
+          content: await readFile(path, "utf8"),
+          mode: (await stat(path)).mode,
+        };
+      }
+      calls.push(call);
       const key = args.slice(3).join(" ");
       const match = Object.keys({ ...defaults, ...replies })
         .filter((prefix) => key.startsWith(prefix))
@@ -70,7 +82,13 @@ const options = (runner: Runner, extra: Partial<SetupOptions> = {}): SetupOption
   ...extra,
 });
 
-const commands = (calls: Call[]) => calls.map((call) => call.args.slice(3).join(" "));
+const commands = (calls: Call[]) =>
+  calls.map((call) =>
+    call.args
+      .slice(3)
+      .join(" ")
+      .replace(/--secrets-file \S+/, "--secrets-file FILE"),
+  );
 
 describe("runSetup", () => {
   it("runs the steps in order", async () => {
@@ -83,7 +101,7 @@ describe("runSetup", () => {
       "kv namespaces create",
       "r2 buckets create",
       "d1 migrations apply",
-      "deploy",
+      "deploy --secrets-file FILE",
       "workers secrets list",
       `d1 query ${DB_ID}`,
     ]);
@@ -114,12 +132,38 @@ describe("runSetup", () => {
     }
   });
 
-  it("gives the secrets only to the deploy, in its environment", async () => {
+  it("gives the secrets only to the deploy, in a short-lived file that is then removed", async () => {
     const { runner, calls } = fakeRunner();
     await runSetup(answers, options(runner));
-    const withSecrets = calls.filter((call) => call.options.env?.MASTER_KEY);
-    expect(withSecrets.map((call) => call.args[3])).toEqual(["deploy"]);
-    expect(withSecrets[0]?.options.env).toMatchObject(SECRETS);
+    const withFile = calls.filter((call) => call.secretsFile);
+    // The site has an address, so there is one deploy. The file holds all three secrets.
+    expect(withFile.map((call) => call.args.slice(3, 5))).toEqual([["deploy", "--secrets-file"]]);
+    const file = withFile[0]?.secretsFile;
+    expect(JSON.parse(file?.content ?? "{}")).toEqual(SECRETS);
+    if (process.platform !== "win32") expect((file?.mode ?? 0) & 0o777).toBe(0o600);
+    // No secret in the environment of any command.
+    expect(calls.some((call) => call.options.env?.MASTER_KEY)).toBe(false);
+    // The file is gone when setup is done.
+    await expect(stat(file?.path ?? "")).rejects.toThrow();
+  });
+
+  it("removes the secrets file even when the deploy fails", async () => {
+    const { runner, calls } = fakeRunner({ deploy: { code: 1, stderr: "Error: boom" } });
+    await expect(runSetup(answers, options(runner))).rejects.toThrow(
+      /Cloudflare said: Error: boom/,
+    );
+    const path = calls.find((call) => call.secretsFile)?.secretsFile?.path ?? "";
+    expect(path).not.toBe("");
+    await expect(stat(path)).rejects.toThrow();
+  });
+
+  it("deploys twice, with the secrets both times, when the site has no address yet", async () => {
+    const { runner, calls } = fakeRunner();
+    await runSetup({ ...answers, siteUrl: "" }, options(runner));
+    const deploys = calls.filter((call) => call.args[3] === "deploy");
+    expect(deploys).toHaveLength(2);
+    for (const call of deploys)
+      expect(JSON.parse(call.secretsFile?.content ?? "{}")).toEqual(SECRETS);
   });
 
   it("writes the config with the new IDs and the site address", async () => {
@@ -137,7 +181,7 @@ describe("runSetup", () => {
   it("uses the workers.dev address and deploys again when there is no domain", async () => {
     const { runner, calls } = fakeRunner();
     await runSetup({ ...answers, siteUrl: "" }, options(runner));
-    expect(commands(calls).filter((text) => text === "deploy")).toHaveLength(2);
+    expect(commands(calls).filter((text) => text.startsWith("deploy"))).toHaveLength(2);
     const config = await readFile(join(appDir, "apps", "worker", "cloudflare.config.ts"), "utf8");
     expect(config).toContain("https://small-print.example.workers.dev");
     expect(logged.join("\n")).toContain(

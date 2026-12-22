@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   failureReason,
@@ -178,27 +179,36 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     "Your resources were created. Run the command again after you delete them, or ask for help.",
   );
 
-  const deployEnv: Record<string, string> = { ...secrets };
+  // The first deploy must bring the three secrets with it: the config asks for them, and there is
+  // no earlier version to copy them from. They go in a short-lived file in the system temp folder
+  // that only this user can read. It is removed when the deploys are done, even after a failure.
+  const secretsDir = await mkdtemp(join(tmpdir(), "altpress-secrets-"));
+  const secretsFile = join(secretsDir, "secrets.json");
+  await writeFile(secretsFile, JSON.stringify(secrets), { mode: 0o600 });
   const deploy = async () =>
     must(
       "The deploy",
-      cf(["deploy"], { env: deployEnv }),
+      cf(["deploy", "--secrets-file", secretsFile]),
       "Your resources were created and the database is ready. Run `pnpm exec cf deploy` in apps/worker after you fix the problem above.",
     );
 
-  log("Deploying the site...");
-  let deployed = await deploy();
-  if (!answers.siteUrl) {
-    const found = parseWorkersDevUrl(deployed);
-    if (!found) {
-      throw new SetupError(
-        "The site was deployed, but its address is not in the answer. Put your site address in SITE_URL in apps/worker/cloudflare.config.ts and deploy again.",
-      );
+  try {
+    log("Deploying the site...");
+    let deployed = await deploy();
+    if (!answers.siteUrl) {
+      const found = parseWorkersDevUrl(deployed);
+      if (!found) {
+        throw new SetupError(
+          "The site was deployed, but its address is not in the answer. Put your site address in SITE_URL in apps/worker/cloudflare.config.ts and deploy again.",
+        );
+      }
+      siteUrl = found;
+      await writeConfig(siteUrl);
+      log("Deploying again with your site address...");
+      deployed = await deploy();
     }
-    siteUrl = found;
-    await writeConfig(siteUrl);
-    log("Deploying again with your site address...");
-    deployed = await deploy();
+  } finally {
+    await rm(secretsDir, { recursive: true, force: true });
   }
 
   const saved = await cf(["workers", "secrets", "list", "--worker", name]);

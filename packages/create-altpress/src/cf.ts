@@ -37,15 +37,18 @@ export function spawnPlan(
   return { command: [command, ...args].map(quote).join(" "), args: [], shell: true };
 }
 
-/** The first lines of what a failed command said, so the owner sees the real reason. */
+/**
+ * What a failed command said, in a few lines. The real reason comes after the progress lines, so
+ * the text starts at the first line that says "error". Without such a line, it is the last lines.
+ */
 export function failureReason(result: { stdout: string; stderr: string }): string {
-  const text = (result.stderr.trim() || result.stdout.trim()).split(/\r?\n/);
-  const lines = text
+  const lines = `${result.stdout}\n${result.stderr}`
+    .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 4)
-    .join(" ");
-  return lines.length > 300 ? `${lines.slice(0, 300)}...` : lines;
+    .filter(Boolean);
+  const first = lines.findIndex((line) => /error/i.test(line));
+  const chosen = (first >= 0 ? lines.slice(first, first + 4) : lines.slice(-4)).join(" ");
+  return chosen.length > 300 ? `${chosen.slice(0, 300)}...` : chosen;
 }
 
 export const nodeRunner: Runner = {
