@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 60: Subscriber list (branch `feat/subscriber-list`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go" for the subscriber list screen.
+**Done:** Core `listSubscribers` and `countSubscribers`. `GET /api/v1/subscribers` and `/count`. The Subscribers screen with five tabs and counts. D-077. API.md. Changeset. No migration.
+**Decisions:** D-077.
+**Checked:** biome, lint, typecheck, unit and Workers tests (13 new Workers tests, 9 new dashboard tests), mutation checks (a few survived at first and got tests; one equal-result guard is left). Not looked at in a browser, so the layout is unchecked.
+**Open:** The key scope `subscribers:count` alone cannot count yet (needs a matrix change). No search, no export, no remove, no topics column. The screen is built from the Claude Doc's text, and I have not compared it to its pictures.
+
 ## Session 59: Webhook secret screen (branch `feat/webhook-screen`)
 
 **Date:** 2026-12-22

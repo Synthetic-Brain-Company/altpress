@@ -31,6 +31,7 @@ import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
 import { SignIn } from "./pages/sign-in";
 import { SiteDesignPage } from "./pages/site-design";
+import { Subscribers } from "./pages/subscribers";
 import { Team } from "./pages/team";
 
 export interface DashboardProps {
@@ -246,7 +247,7 @@ const routeTree = rootRoute.addChildren([
     page("/media", Media),
     postEditorRoute,
     soon("/newsletter"),
-    soon("/subscribers"),
+    page("/subscribers", Subscribers),
     soon("/analytics"),
     page("/agents", () => (
       <ComingSoon title="Agents">

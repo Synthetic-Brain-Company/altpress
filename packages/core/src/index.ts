@@ -138,13 +138,16 @@ export {
   CONFIRM_HOURS,
   type ConfirmResult,
   confirmSubscription,
+  countSubscribers,
   type LeaveReason,
+  listSubscribers,
   listUnsyncedSubscribers,
   markSubscriberLeft,
   markSubscriberSynced,
   RESEND_MINUTES,
   releaseSubscriptionRequest,
   requestSubscription,
+  type SubscriberItem,
   type SubscriptionRequest,
 } from "./subscribers";
 export {

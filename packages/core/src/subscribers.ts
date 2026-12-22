@@ -1,7 +1,21 @@
-import { and, asc, type Db, eq, inArray, isNull, subscribers } from "@altpress/db";
+import {
+  and,
+  asc,
+  type Db,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  SUBSCRIBER_STATUSES,
+  type SubscriberStatus,
+  sql,
+  subscribers,
+} from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
+import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
+import { type Actor, assertAllowed } from "./permissions";
 
 /** How long the link in a confirm email works. */
 export const CONFIRM_HOURS = 48;
@@ -206,4 +220,84 @@ export async function markSubscriberLeft(
     ),
   ]);
   return true;
+}
+
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+
+/** One reader as the list shows it. There is no IP address and no token. */
+export interface SubscriberItem {
+  id: string;
+  email: string;
+  status: SubscriberStatus;
+  source: string;
+  /** When they asked to join. */
+  joinedAt: Date;
+  /** When they clicked the confirm link. Empty until then. */
+  confirmedAt: Date | null;
+}
+
+/**
+ * The readers with one status, newest first, a page at a time. Owner or Editor, or a key with
+ * `subscribers:read` (the route lets a key in; this check has the last word).
+ */
+export async function listSubscribers(
+  db: Db,
+  actor: Actor,
+  options: { status?: SubscriberStatus; cursor?: string; limit?: number } = {},
+): Promise<{ items: SubscriberItem[]; nextCursor: string | null }> {
+  assertAllowed(actor, "subscribers.read");
+  const status = options.status ?? "confirmed";
+  if (!SUBSCRIBER_STATUSES.includes(status)) {
+    throw new CoreError("invalid_input", "This status is not one we know.", "status");
+  }
+  const limit = Math.min(
+    Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
+    MAX_PAGE_SIZE,
+  );
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const rows = await db
+    .select()
+    .from(subscribers)
+    .where(
+      and(
+        eq(subscribers.status, status),
+        after
+          ? sql`(${subscribers.createdAt} < ${after.at} or (${subscribers.createdAt} = ${after.at} and ${subscribers.id} < ${after.id}))`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(subscribers.createdAt), desc(subscribers.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    items: page.map((row) => ({
+      id: row.id,
+      email: row.email,
+      status: row.status,
+      source: row.source,
+      joinedAt: row.requestedAt,
+      confirmedAt: row.confirmedAt,
+    })),
+    nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null,
+  };
+}
+
+/** How many readers have each status, for the tabs. Same permission as the list. */
+export async function countSubscribers(
+  db: Db,
+  actor: Actor,
+): Promise<{ total: number; byStatus: Record<SubscriberStatus, number> }> {
+  assertAllowed(actor, "subscribers.read");
+  const rows = await db
+    .select({ status: subscribers.status, count: sql<number>`count(*)` })
+    .from(subscribers)
+    .groupBy(subscribers.status);
+  const byStatus = Object.fromEntries(SUBSCRIBER_STATUSES.map((name) => [name, 0])) as Record<
+    SubscriberStatus,
+    number
+  >;
+  for (const row of rows) byStatus[row.status] = Number(row.count);
+  return { total: Object.values(byStatus).reduce((sum, n) => sum + n, 0), byStatus };
 }

@@ -16,6 +16,7 @@ import { gateFetch } from "./resend-gate";
 import { webhookRoutes } from "./resend-webhook";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 import { subscribeRoutes } from "./subscribe-routes";
+import { subscribersRoutes } from "./subscribers-routes";
 import { tagsRoutes } from "./tags-routes";
 import { teamRoutes } from "./team-routes";
 
@@ -47,6 +48,7 @@ export function createApp(
   app.route("/api/v1/tags", tagsRoutes());
   app.route("/api/v1/categories", categoriesRoutes());
   app.route("/api/v1/team", teamRoutes());
+  app.route("/api/v1/subscribers", subscribersRoutes());
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());
