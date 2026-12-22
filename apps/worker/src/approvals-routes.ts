@@ -1,9 +1,16 @@
-import { type ApprovalRecord, CoreError, decideApproval, listApprovals } from "@altpress/core";
+import {
+  type ApprovalRecord,
+  CoreError,
+  decideApproval,
+  issueForApproval,
+  listApprovals,
+} from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, reviewerGuard } from "./owner-guard";
 import { startPublishWorkflow } from "./schedule";
+import { startSendWorkflow } from "./send-start";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -86,6 +93,11 @@ export function approvalsRoutes() {
         approval.scheduledFor > new Date()
       ) {
         await startPublishWorkflow(() => c.executionCtx, approval.targetId, approval.scheduledFor);
+      }
+      // An approved request to send: the issue was just queued, so start its run.
+      if (approval.status === "approved" && approval.kind === "issues.send") {
+        const issueId = await issueForApproval(createDb(c.env.DB), approval.id);
+        if (issueId) await startSendWorkflow(() => c.executionCtx, issueId);
       }
       return c.json(present(approval));
     });

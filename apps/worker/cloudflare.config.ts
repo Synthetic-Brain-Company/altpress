@@ -10,7 +10,9 @@ export default defineConfig({
     observability: { enabled: true },
     exports: {
       ResendGate: exports.durableObject({ storage: "sqlite" }),
+      SendLock: exports.durableObject({ storage: "sqlite" }),
       PublishWorkflow: exports.workflow({ name: "altpress-publish" }),
+      SendIssue: exports.workflow({ name: "altpress-send" }),
     },
     // Every 5 minutes: a safety net for scheduled posts (the Workflow does the exact timing).
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],

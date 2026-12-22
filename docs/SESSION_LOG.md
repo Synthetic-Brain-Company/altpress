@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 63: Sending the issue (branch `feat/send-issue`)
+
+**Date:** 2026-12-22
+**Scope:** Piece 3 of 5 for sending an issue (#66 email version, #67 issues and rules, both merged).
+**Done:** `SendIssue` Workflow and `SendLock` object (D-080). `createResendBroadcasts` (create, send, status) in `packages/email`. Migration 0020 (broadcast ID encrypted, sent time, reader count, failure sentence). The routes start the run after a person queues or approves; the 5-minute clock starts a run for an issue that waited more than 10 minutes. `issues` answers now carry `sentAt`, `recipientCount`, `failure`. Both configs have the two new classes.
+**Checked:** biome, lint, typecheck, unit and Workers tests, db:check, licences, privacy/access/approval, dry-run build, about 60 mutation checks (survivors got tests; a few guards are equal-result and are noted in the PR).
+**Open:** Not tried against real Resend, the real Workflow engine or a real Durable Object. A failed issue cannot be tried again. A scheduled send cannot be cancelled. No screen yet. Sender domain check not built.
+
 ## Session 62: Issues and the rules to queue a send (branch `feat/issues`)
 
 **Date:** 2026-12-22
