@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Lock, TriangleAlert } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { maskedKey, recordPurpose, recordState } from "../lib/email-sending";
-import { ApiProblem, settingsApi } from "../lib/settings-api";
+import { ApiProblem, type BotCheck, settingsApi } from "../lib/settings-api";
 
 const FIELD =
   "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
@@ -381,6 +381,157 @@ function RulesCard() {
   );
 }
 
+function BotCheckForm({ enabled, onDone }: { enabled: boolean; onDone: () => void }) {
+  const client = useQueryClient();
+  const [siteKey, setSiteKey] = useState("");
+  const [secretKey, setSecretKey] = useState("");
+  const save = useMutation({
+    mutationFn: () => settingsApi.saveBotCheck(siteKey.trim(), secretKey.trim()),
+    onSuccess: async () => {
+      setSiteKey("");
+      setSecretKey("");
+      await client.invalidateQueries({ queryKey: ["settings", "bot-check"] });
+      onDone();
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!save.isPending) save.mutate();
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-3">
+      <div>
+        <label htmlFor="bot-site-key" className="mb-1 block text-xs font-medium">
+          Site key
+        </label>
+        <input
+          id="bot-site-key"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={siteKey}
+          onChange={(event) => setSiteKey(event.target.value)}
+          className={FIELD}
+        />
+      </div>
+      <div>
+        <label htmlFor="bot-secret-key" className="mb-1 block text-xs font-medium">
+          Secret key
+        </label>
+        <input
+          id="bot-secret-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={secretKey}
+          onChange={(event) => setSecretKey(event.target.value)}
+          aria-describedby={save.isError ? "bot-check-problem" : "bot-check-help"}
+          className={FIELD}
+        />
+        <p id="bot-check-help" className="mt-1 text-xs text-muted">
+          In your Cloudflare dashboard, open Turnstile and add a widget. Use your site address as
+          the hostname. Paste both keys here. We test the secret key, then store it encrypted.
+        </p>
+      </div>
+      {save.isError ? <Problem id="bot-check-problem">{problemText(save.error)}</Problem> : null}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={save.isPending || siteKey.trim() === "" || secretKey.trim() === ""}
+          className={SECONDARY_BUTTON}
+        >
+          {save.isPending ? "Testing the keys…" : "Test and save keys"}
+        </button>
+        {enabled ? (
+          <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
+            Cancel
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/** The bot check on the sign-up form. Off until the owner adds the two Turnstile keys. */
+function BotCheckCard() {
+  const client = useQueryClient();
+  const [replacing, setReplacing] = useState(false);
+  const check = useQuery({ queryKey: ["settings", "bot-check"], queryFn: settingsApi.botCheck });
+  const turnOff = useMutation({
+    mutationFn: settingsApi.turnOffBotCheck,
+    onSuccess: () => client.invalidateQueries({ queryKey: ["settings", "bot-check"] }),
+  });
+  const data: BotCheck | undefined = check.data;
+
+  return (
+    <Card
+      title="Bot check for the sign-up form"
+      note="Cloudflare Turnstile asks new readers to show they are people before we send them a confirm email. It is free and it does not use cookies."
+    >
+      {check.isPending ? <p className="text-[13px] text-muted">Loading…</p> : null}
+      {check.isError ? (
+        <Problem>
+          {problemText(check.error)}{" "}
+          <button type="button" onClick={() => check.refetch()} className="underline">
+            Try again
+          </button>
+        </Problem>
+      ) : null}
+      {data ? (
+        <>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium">Turnstile keys</span>
+            <Status state={data.enabled ? "connected" : "not_connected"} />
+          </div>
+          {data.enabled && !replacing ? (
+            <>
+              <dl className="mt-2 space-y-1 text-[13px]">
+                <div className="flex gap-2">
+                  <dt className="w-24 text-muted">Site key</dt>
+                  <dd className="min-w-0 break-all [font-feature-settings:'zero','tnum']">
+                    {data.siteKey}
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="w-24 text-muted">Secret key</dt>
+                  <dd className="flex items-center gap-1.5 text-muted [font-feature-settings:'zero','tnum']">
+                    <Lock size={14} aria-hidden />
+                    {maskedKey(data.secretLastFour)}
+                  </dd>
+                </div>
+              </dl>
+              {turnOff.isError ? <Problem>{problemText(turnOff.error)}</Problem> : null}
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReplacing(true)}
+                  className={SECONDARY_BUTTON}
+                >
+                  Replace keys
+                </button>
+                <button
+                  type="button"
+                  disabled={turnOff.isPending}
+                  onClick={() => turnOff.mutate()}
+                  className={SECONDARY_BUTTON}
+                >
+                  {turnOff.isPending ? "Turning off…" : "Turn off the check"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <BotCheckForm enabled={data.enabled} onDone={() => setReplacing(false)} />
+          )}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 /** Settings > Email sending. Connects Resend and shows what the owner must set up. */
 export function EmailSending({ domain }: { domain: string }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get });
@@ -412,6 +563,7 @@ export function EmailSending({ domain }: { domain: string }) {
           />
           {settings.data.connected ? <DomainCard domain={domain} /> : null}
           <RulesCard />
+          <BotCheckCard />
         </>
       ) : null}
     </div>
