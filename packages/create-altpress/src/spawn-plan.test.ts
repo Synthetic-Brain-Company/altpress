@@ -23,7 +23,7 @@ describe("spawnPlan", () => {
 });
 
 describe("failureReason", () => {
-  it("shows the first lines of what the command said, from stderr first", () => {
+  it("starts at the first line that says error, from stdout or stderr", () => {
     expect(failureReason({ stdout: "out", stderr: "\n Error: no permission \n second\n" })).toBe(
       "Error: no permission second",
     );
@@ -31,8 +31,25 @@ describe("failureReason", () => {
     expect(failureReason({ stdout: "", stderr: "" })).toBe("");
   });
 
-  it("keeps only 4 lines and about 300 characters", () => {
-    expect(failureReason({ stdout: "", stderr: "a\nb\nc\nd\ne\nf" })).toBe("a b c d");
+  it("skips the progress lines before the error (a real deploy failure)", () => {
+    const stdout = [
+      "├  Build",
+      "|  Delegating to astro build",
+      "*  Build complete",
+      "|  Total Upload: 4616.98 KiB",
+      "┌ APIError",
+      "│ [10057] cannot inherit bindings: no previous version exists [code: 10057]",
+      "│ 400 Bad Request",
+      "└",
+    ].join("\n");
+    expect(failureReason({ stdout, stderr: "" })).toBe(
+      "┌ APIError │ [10057] cannot inherit bindings: no previous version exists [code: 10057] │ 400 Bad Request └",
+    );
+  });
+
+  it("keeps only 4 lines and about 300 characters; with no error line, the last lines", () => {
+    expect(failureReason({ stdout: "", stderr: "a\nb\nc\nd\ne\nf" })).toBe("c d e f");
     expect(failureReason({ stdout: "", stderr: "x".repeat(500) }).length).toBe(303);
+    expect(failureReason({ stdout: "", stderr: "error\n1\n2\n3\n4" })).toBe("error 1 2 3");
   });
 });

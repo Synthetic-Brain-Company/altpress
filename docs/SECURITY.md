@@ -51,7 +51,7 @@ For every Resend, payment and model key, and every Resend ID:
 
 **Key format.** The master key and the fingerprint key are each 32 random bytes, base64 encoded. The master key lives in a key ring with a version number for each key. New values use the highest version, and each row stores the version it used. The additional data is a JSON list of table, column and row ID, so one part can never run into the next. The code is in `packages/crypto` (D-019).
 
-Worker secrets: the master key, the fingerprint key and the Better Auth secret. The setup command makes them on the owner's own Cloudflare account. They are never in D1, code, logs, fixtures, test snapshots or backups.
+Worker secrets: the master key, the fingerprint key and the Better Auth secret. The setup command makes them on the owner's own Cloudflare account. They are never in D1, code, logs, fixtures, test snapshots or backups. The setup command holds them for the first deploy in a short-lived file in the owner's own system temp folder, readable only by the owner. It removes the file when the deploy is done, even after a failure (D-068).
 
 **Changing the master key.** The owner runs one command. New values use the new key version. A background job re-encrypts old values, then the old key can be removed.
 
