@@ -420,3 +420,47 @@ export const approvalRequests = sqliteTable(
     index("approval_requests_requester_idx").on(table.requestedById, table.createdAt),
   ],
 );
+
+export const SUBSCRIBER_STATUSES = [
+  "pending",
+  "confirmed",
+  "unsubscribed",
+  "bounced",
+  "complained",
+] as const;
+export type SubscriberStatus = (typeof SUBSCRIBER_STATUSES)[number];
+
+/**
+ * A reader who asked for the newsletter. D1 is the master list (the export has every row). A person
+ * is `pending` until they click the link in the confirm email (double opt-in). Only a `confirmed`
+ * person is ever sent anything. `unsubscribed`, `bounced` and `complained` are final: nothing in the
+ * code adds them back. The link token is stored only as a SHA-256 hash and is cleared on confirm.
+ * There is no IP address column on purpose (CLAUDE.md > Hard rules 4).
+ */
+export const subscribers = sqliteTable(
+  "subscribers",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("sub")),
+    email: text("email").notNull().unique(),
+    status: text("status", { enum: SUBSCRIBER_STATUSES }).notNull().default("pending"),
+    /** Where the form was: "site" for now. */
+    source: text("source").notNull().default("site"),
+    tokenHash: text("token_hash"),
+    tokenExpiresAt: integer("token_expires_at", { mode: "timestamp_ms" }),
+    /** When the last confirm email was asked for, to stop a person being sent many. */
+    requestedAt: integer("requested_at", { mode: "timestamp_ms" }).notNull(),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check(
+      "subscribers_status_check",
+      sql`${table.status} in ('pending', 'confirmed', 'unsubscribed', 'bounced', 'complained')`,
+    ),
+    index("subscribers_token_idx").on(table.tokenHash),
+    index("subscribers_status_idx").on(table.status, table.createdAt),
+  ],
+);

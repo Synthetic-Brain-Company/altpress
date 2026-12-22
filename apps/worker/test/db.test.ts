@@ -67,6 +67,7 @@ const OUR_TABLES = [
   "media",
   "approval_requests",
   "activity_entries",
+  "subscribers",
   "user",
 ];
 
@@ -100,6 +101,7 @@ describe("tables", () => {
       "secrets",
       "session",
       "settings",
+      "subscribers",
       "tags",
       "term_redirects",
       "user",

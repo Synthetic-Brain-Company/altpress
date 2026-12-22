@@ -49,6 +49,7 @@ const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : n
     publishedTime={post.publishedAt.toISOString()}
     accent={design.accent}
     headings={design.headings}
+    signup={design.showSignup}
   >
     <article>
       {post.cover && <img class="cover" src={post.cover.url} srcset={coverSet ?? undefined} sizes={coverSet ? IMAGE_SIZES : undefined} width={post.cover.width} height={post.cover.height} alt="" />}

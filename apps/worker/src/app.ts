@@ -13,6 +13,7 @@ import { mediaFileRoute, mediaRoutes } from "./media-routes";
 import { postsRoutes } from "./posts-routes";
 import { gateFetch } from "./resend-gate";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
+import { subscribeRoutes } from "./subscribe-routes";
 import { tagsRoutes } from "./tags-routes";
 import { teamRoutes } from "./team-routes";
 
@@ -38,6 +39,7 @@ export function createApp(options: { settings?: SettingsRouteOptions } = {}) {
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());
+  app.route("/", subscribeRoutes());
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());
