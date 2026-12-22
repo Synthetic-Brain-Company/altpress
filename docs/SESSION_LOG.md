@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 56: Turnstile keys screen (branch `feat/bot-check-screen`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go, build the Turnstile keys screen" after PR #60.
+**Done:** A card "Bot check for the sign-up form" on Settings > Email sending: status, site key, masked secret key, replace keys, turn off. `settingsApi.botCheck`, `saveBotCheck`, `turnOffBotCheck`. D-073. Changeset. No API or database change.
+**Decisions:** D-073 (a card, not a new menu entry).
+**Checked:** biome, lint, typecheck, dashboard tests (4 new, 3 mutation checks), full unit and Workers tests, a dry-run deploy build. Not looked at in a browser, so the layout is unchecked.
+**Open:** the screen is not in the Claude Doc; please look at it and say if it should move.
+
 ## Session 55: Turnstile bot check and sign-up limit (branch `feat/turnstile`)
 
 **Date:** 2026-12-22

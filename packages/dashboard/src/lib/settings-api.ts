@@ -15,6 +15,13 @@ export interface EmailSettingsChange {
   segmentId?: string;
 }
 
+/** The bot check (Cloudflare Turnstile) on the sign-up form. The secret key is never here, only its last 4 characters. */
+export interface BotCheck {
+  enabled: boolean;
+  siteKey: string;
+  secretLastFour: string;
+}
+
 export interface SiteDesign {
   theme: "paper" | "column" | "ledger";
   accent: "indigo" | "teal" | "red" | "brown" | "ink";
@@ -177,6 +184,10 @@ export const settingsApi = {
       method: "PUT",
       body: JSON.stringify({ apiKey }),
     }),
+  botCheck: async () => (await call<{ botCheck: BotCheck }>("")).botCheck,
+  saveBotCheck: (siteKey: string, secretKey: string) =>
+    call<BotCheck>("/bot-check", { method: "PUT", body: JSON.stringify({ siteKey, secretKey }) }),
+  turnOffBotCheck: () => call<BotCheck>("/bot-check", { method: "DELETE" }),
   segments: async () => (await call<{ data: Segment[] }>("/email/segments")).data,
   domains: async () => (await call<{ data: SendingDomain[] }>("/email/domains")).data,
 };

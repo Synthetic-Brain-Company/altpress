@@ -865,3 +865,13 @@ Entry format:
 - **Not changed:** the database, no new package.
 **Why:** D-071 left the form open to anyone who wants to send confirm emails to other people's addresses.
 
+## D-073: The Turnstile keys screen is a card on Email sending
+
+**Status:** Proposed
+**Decision:**
+- The owner enters the Turnstile site key and secret key in a new card, "Bot check for the sign-up form", at the bottom of Settings > Email sending. It uses the API from D-072 (`PUT` and `DELETE /api/v1/settings/bot-check`). The dashboard talks only to `/api/v1`, so every button is also an API call.
+- **Why there.** Both are about how readers sign up and how mail is sent, and the Claude Doc has no screen for it. A new menu entry would be a bigger design choice than a card. If you prefer its own section under Settings, it is a small move.
+- The secret key is a password field and is never shown again, only its last 4 characters. A status word and an icon show on or off. Turning the check off asks nothing, because it is not destructive and can be undone.
+- No new package, no API change (the API is from D-072).
+**Why:** Without a screen the owner would have to call the API by hand. The screen was the open item in D-072.
+
