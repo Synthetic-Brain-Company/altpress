@@ -6,12 +6,14 @@ import {
   DESIGN_THEMES,
   getBotCheck,
   getEmailSettings,
+  getResendWebhookStatus,
   getSetupState,
   getSiteDesign,
   RESEND_KEY_SECRET,
   saveBotCheck,
   saveEmailSettings,
   saveResendKey,
+  saveResendWebhookSecret,
   saveSiteDesign,
   saveSiteName,
   turnOffBotCheck,
@@ -89,6 +91,18 @@ const botCheckBody = z
       .regex(TURNSTILE_KEY, "Paste the secret key from Cloudflare Turnstile."),
   })
   .strict();
+// Resend shows the secret as `whsec_` and base64 text.
+const webhookBody = z
+  .object({
+    signingSecret: z
+      .string()
+      .trim()
+      .regex(
+        /^whsec_[A-Za-z0-9+/]{16,200}={0,2}$/,
+        "Paste the signing secret that starts with whsec_.",
+      ),
+  })
+  .strict();
 const keyBody = z.object({ apiKey: z.string().trim().min(1).max(500) }).strict();
 
 function keyRing(env: Env) {
@@ -156,6 +170,19 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     await saveResendKey(db, keyRing(c.env), actor(c), apiKey);
     const settings = await getEmailSettings(db, keyRing(c.env), actor(c));
     return c.json({ connected: settings.connected, keyLastFour: settings.keyLastFour });
+  });
+
+  app.get("/email/webhook", async (c) =>
+    c.json(await getResendWebhookStatus(createDb(c.env.DB), actor(c))),
+  );
+
+  /** Saves the signing secret of the Resend webhook (the owner copies it from Resend). */
+  app.put("/email/webhook", async (c) => {
+    const parsed = webhookBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(issue(parsed.error), 400);
+    const db = createDb(c.env.DB);
+    await saveResendWebhookSecret(db, keyRing(c.env), actor(c), parsed.data.signingSecret);
+    return c.json(await getResendWebhookStatus(db, actor(c)));
   });
 
   /** Tests the Turnstile secret key, and saves both keys only if the secret is right. */

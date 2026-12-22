@@ -7,6 +7,7 @@ import { getSetting, readSettingForServer, setSetting } from "./settings";
 
 export const RESEND_KEY_SECRET = "resend.apiKey";
 export const RESEND_SEGMENT_SECRET = "resend.segmentId";
+export const RESEND_WEBHOOK_SECRET = "resend.webhookSecret";
 const FROM_NAME_SETTING = "email.sender.name";
 const FROM_ADDRESS_SETTING = "email.sender.address";
 
@@ -152,4 +153,30 @@ export async function loadContactConfig(
     useSecret(db, ring, RESEND_SEGMENT_SECRET),
   ]);
   return apiKey && segmentId ? { apiKey, segmentId } : null;
+}
+
+/** Saves the signing secret of the Resend webhook. The caller checks its shape first. */
+export async function saveResendWebhookSecret(
+  db: Db,
+  ring: KeyRing,
+  actor: Actor,
+  signingSecret: string,
+): Promise<void> {
+  await saveSecret(db, ring, actor, RESEND_WEBHOOK_SECRET, signingSecret);
+}
+
+/** For the settings screen: whether the secret is saved, and its last 4 characters. */
+export async function getResendWebhookStatus(
+  db: Db,
+  actor: Actor,
+): Promise<{ connected: boolean; secretLastFour: string }> {
+  const status = await getSecretStatus(db, actor, RESEND_WEBHOOK_SECRET);
+  return status.saved
+    ? { connected: true, secretLastFour: status.lastFour }
+    : { connected: false, secretLastFour: "" };
+}
+
+/** For the webhook route only. Null until the owner saves the secret. */
+export async function loadResendWebhookSecret(db: Db, ring: KeyRing): Promise<string | null> {
+  return useSecret(db, ring, RESEND_WEBHOOK_SECRET);
 }
