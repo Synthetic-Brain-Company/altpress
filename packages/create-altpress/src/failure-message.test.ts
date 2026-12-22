@@ -12,6 +12,8 @@ describe("a failed Cloudflare step", () => {
       const runner: Runner = {
         async run(args) {
           const text = args.join(" ");
+          if (text.includes("whoami"))
+            return { code: 0, stdout: '{"authenticated":true}', stderr: "" };
           if (text.includes("d1 create")) {
             return { code: 1, stdout: "", stderr: "Error: Authentication error [code: 10000]" };
           }

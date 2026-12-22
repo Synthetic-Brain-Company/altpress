@@ -790,3 +790,15 @@ Entry format:
 - **Secrets.** The commands that can fail here create a database, a KV namespace and a bucket, or deploy. Their output holds no secret. Secrets still never go in arguments.
 - **Not changed:** no new package, no API change, no migration.
 **Why:** A guess in an error message sends the owner the wrong way. The owner must see the real reason.
+
+---
+
+## D-067: Check the Cloudflare sign-in properly, and sign in with `cf auth login`
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** On Mridu's third Windows run, "Creating the database" failed with "No authentication token found". The setup had skipped the sign-in because it treated an exit code of 0 from `cf whoami --json` as "signed in". That command can exit with 0 and still say nobody is signed in.
+- **Fix.** `isSignedIn` in `setup.ts` reads the JSON answer. It is true only when the exit code is 0, `authenticated` is true, and `tokenValid` is not false. The sign-in command is `cf auth login` (the name the error message of `cf` gives). After the sign-in the setup checks again, and stops with a clear message if it still fails.
+- **Tests.** The default fake answer of `whoami` in `setup.test.ts` is now a signed-in answer, and the sign-in test looks for `auth login`. New file `signed-in.test.ts`.
+- **Not changed:** no new package, no API change, no migration.
+**Why:** The setup must never go on without a working sign-in. Found in the first real run.

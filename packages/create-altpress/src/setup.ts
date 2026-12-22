@@ -66,6 +66,22 @@ export function describePlan(answers: SetupAnswers): string[] {
   ];
 }
 
+/** True only when `cf whoami --json` says somebody is signed in with a token that works. */
+export function isSignedIn(result: RunResult): boolean {
+  if (result.code !== 0) return false;
+  const start = result.stdout.indexOf("{");
+  const end = result.stdout.lastIndexOf("}");
+  if (start < 0) return false;
+  try {
+    const body: unknown = JSON.parse(result.stdout.slice(start, end + 1));
+    if (!body || typeof body !== "object") return false;
+    const tokenOk = !("tokenValid" in body) || body.tokenValid !== false;
+    return "authenticated" in body && body.authenticated === true && tokenOk;
+  } catch {
+    return false;
+  }
+}
+
 /** Runs the steps. Each step that fails stops the run with a message that says what to do next. */
 export async function runSetup(answers: SetupAnswers, options: SetupOptions): Promise<void> {
   const { runner, log } = options;
@@ -99,13 +115,17 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
   );
 
   log("Signing in to Cloudflare...");
-  const who = await cf(["whoami", "--json"]);
-  if (who.code !== 0) {
+  if (!isSignedIn(await cf(["whoami", "--json"]))) {
     await must(
       "Signing in to Cloudflare",
-      cf(["login"], { inherit: true }),
+      cf(["auth", "login"], { inherit: true }),
       "Run the command again.",
     );
+    if (!isSignedIn(await cf(["whoami", "--json"]))) {
+      throw new SetupError(
+        "Signing in to Cloudflare did not work. Run the command again, and finish the sign-in in the browser window.",
+      );
+    }
   }
 
   log("Creating the database, the file bucket and the KV namespace...");

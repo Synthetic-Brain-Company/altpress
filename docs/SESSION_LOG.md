@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 50: Cloudflare sign-in check (branch `fix/cf-login`)
+
+**Date:** 2026-12-22
+**Scope:** The real error from Mridu's run: "No authentication token found". The setup had skipped the sign-in.
+**Done:** No migration, no API change, no new package. `setup.ts`: new `isSignedIn` (reads the JSON answer of `cf whoami --json`), sign-in with `cf auth login`, a second check after it. Tests: `signed-in.test.ts` (new), `setup.test.ts` (default `whoami` answer is signed in; the sign-in test looks for `auth login` and the failed case), `failure-message.test.ts` (whoami answer). Changeset: `create-altpress` patch.
+**Decisions:** D-067 (Proposed).
+**Checked:** biome, typecheck, unit tests (68 in the package). 4 code breaks failed a test; a 5th showed one check was redundant and I removed it. Not run on a real signed-out Cloudflare account by me.
+**Not done:** the rest of the first real run (database, bucket, KV, migrations, deploy, owner account).
+**Status:** Complete
+
+---
+
 ## Session 49: Show the real Cloudflare error (branch `fix/show-cf-errors`)
 
 **Date:** 2026-12-22
