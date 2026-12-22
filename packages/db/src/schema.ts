@@ -452,6 +452,8 @@ export const subscribers = sqliteTable(
     /** When the last confirm email was asked for, to stop a person being sent many. */
     requestedAt: integer("requested_at", { mode: "timestamp_ms" }).notNull(),
     confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+    /** When the Resend contact was made. Empty until then, so the clock can try again. */
+    resendSyncedAt: integer("resend_synced_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

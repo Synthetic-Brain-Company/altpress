@@ -1,0 +1,1 @@
+ALTER TABLE `subscribers` ADD `resend_synced_at` integer;

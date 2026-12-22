@@ -2,6 +2,7 @@ import { EmailError } from "./index";
 
 const BASE = "https://api.resend.com";
 const PAGE_LIMIT = 100;
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export interface ResendDomain {
   id: string;
@@ -30,6 +31,12 @@ export interface ResendAdmin {
   listDomains(): Promise<ResendDomain[]>;
   getDomainRecords(domainId: string): Promise<DomainRecord[]>;
   listSegments(): Promise<ResendSegment[]>;
+  /**
+   * Makes the contact in Resend and puts it in the segment. Safe to run twice: a contact that
+   * already exists is only added to the segment. It never changes whether the person
+   * unsubscribed in Resend.
+   */
+  addContact(email: string, segmentId: string): Promise<void>;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -41,18 +48,22 @@ function asText(value: unknown): string {
 }
 
 /**
- * Read-only calls to Resend for the settings screen. Pass the gate's fetch from the Worker,
+ * Calls to Resend for the settings screen and for new contacts. Pass the gate's fetch from the Worker,
  * because Resend allows 10 requests a second per account. Errors never hold the key.
  */
 export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetch }): ResendAdmin {
   const fetchFn = options.fetch ?? fetch;
 
-  async function get(path: string): Promise<unknown> {
+  async function call(method: "GET" | "POST", path: string, payload?: unknown): Promise<unknown> {
     let response: Response;
     try {
       response = await fetchFn(`${BASE}${path}`, {
-        method: "GET",
-        headers: { authorization: `Bearer ${options.apiKey}` },
+        method,
+        headers: {
+          authorization: `Bearer ${options.apiKey}`,
+          ...(payload === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
       });
     } catch {
       throw new EmailError("provider_error", "Could not reach Resend. Try again later.", true);
@@ -93,6 +104,8 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
     );
   }
 
+  const get = (path: string) => call("GET", path);
+
   function items(body: unknown): Record<string, unknown>[] {
     const data = asRecord(body).data;
     return Array.isArray(data) ? data.map(asRecord) : [];
@@ -111,7 +124,7 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
       }));
     },
     async getDomainRecords(domainId) {
-      if (!/^[A-Za-z0-9_-]+$/.test(domainId)) {
+      if (!ID_PATTERN.test(domainId)) {
         throw new EmailError("invalid_input", "That domain ID is not valid.");
       }
       const body = asRecord(await get(`/domains/${domainId}`));
@@ -123,6 +136,18 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
         value: asText(item.value),
         status: asText(item.status),
       }));
+    },
+    async addContact(email, segmentId) {
+      if (!ID_PATTERN.test(segmentId)) {
+        throw new EmailError("invalid_input", "That segment ID is not valid.");
+      }
+      try {
+        await call("POST", "/contacts", { email, segments: [{ id: segmentId }] });
+      } catch (error) {
+        // Resend answers 409 when the contact is already there. Then it only needs the segment.
+        if (!(error instanceof EmailError) || error.status !== 409) throw error;
+        await call("POST", `/contacts/${encodeURIComponent(email)}/segments/${segmentId}`);
+      }
     },
     async listSegments() {
       const body = await get(`/segments?limit=${PAGE_LIMIT}`);
