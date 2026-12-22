@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 67: Cancel and try again (branch `feat/cancel-retry`)
+
+**Date:** 2026-12-22
+**Scope:** Cancel a scheduled send, and try a failed or cancelled send again (D-084).
+**Done:** `cancelIssue` and `retryIssue` in `packages/core`, `POST /issues/{id}/cancel` and `/retry`, lock `cancel` and `reopen`, a try number on each issue (migration 0021, additive) so an old run cannot touch a new try, buttons on the Newsletter page with a confirm step. A scheduled send now says "Scheduled".
+**Checked:** lint, typecheck, unit and Workers tests, about 30 mutation checks (all caught; two race guards survive on purpose).
+**Open:** Not tried against real Resend, a real Durable Object or a browser. A cancelled run is not killed, it ends when it wakes. Delivery numbers, sender domain check, a limit on test emails.
+
 ## Session 66: The test email (branch `feat/test-email`)
 
 **Date:** 2026-12-22

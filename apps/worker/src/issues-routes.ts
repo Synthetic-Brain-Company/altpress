@@ -1,4 +1,12 @@
-import { CoreError, type IssueItem, listIssues, sendIssue, sendTestEmail } from "@altpress/core";
+import {
+  CoreError,
+  cancelIssue,
+  type IssueItem,
+  listIssues,
+  retryIssue,
+  sendIssue,
+  sendTestEmail,
+} from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
@@ -150,6 +158,38 @@ export function issuesRoutes() {
       throw caught;
     }
     return c.json({ sent: true });
+  });
+
+  /**
+   * Stops an email that has not begun to go out (for example one waiting for its send time). A
+   * person only: an Owner or an Editor. The send lock has the last word, so an email that is
+   * already on its way cannot be cancelled.
+   */
+  app.post("/:id/cancel", async (c) => {
+    const id = c.req.param("id");
+    const issue = await cancelIssue(
+      createDb(c.env.DB),
+      c.get("actor"),
+      id,
+      c.executionCtx.exports.SendLock.getByName(id),
+    );
+    return c.json(present(issue));
+  });
+
+  /**
+   * Starts a failed or cancelled send again, as a new try. A person only. The post is still
+   * emailed once: the send picks up where it stopped and asks Resend before it sends.
+   */
+  app.post("/:id/retry", async (c) => {
+    const id = c.req.param("id");
+    const { issue, attempt } = await retryIssue(
+      createDb(c.env.DB),
+      c.get("actor"),
+      id,
+      c.executionCtx.exports.SendLock.getByName(id),
+    );
+    await startSendWorkflow(() => c.executionCtx, issue.id, attempt);
+    return c.json(present(issue));
   });
 
   app.onError((caught, c) => {

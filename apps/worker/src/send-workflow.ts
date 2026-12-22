@@ -21,6 +21,8 @@ import { syncSubscribers } from "./subscriber-sync";
 
 export interface SendParams {
   issueId: string;
+  /** Which try this run belongs to. Missing means the first try (0). */
+  attempt?: number;
 }
 
 /** What a run asks of the lock. The real one is the `SendLock` object of this issue. */
@@ -65,21 +67,22 @@ export async function runSendIssue(
   const db = createDb(env.DB);
   const ring = createKeyRing([{ version: 1, key: env.MASTER_KEY }]);
   const { issueId } = params;
+  const attempt = params.attempt ?? 0;
   let sending = false;
 
   try {
     const plan = await step.do("check the issue", async () => {
-      const job = await loadSendJob(db, issueId);
+      const job = await loadSendJob(db, issueId, attempt);
       if (job === "done") return { go: false as const };
       if (job === "post_gone") {
-        await failIssue(db, issueId, "The post is no longer live, so nothing was sent.");
+        await failIssue(db, issueId, "The post is no longer live, so nothing was sent.", attempt);
         return { go: false as const };
       }
       if (job.readers === 0) {
-        await failIssue(db, issueId, "No reader has confirmed, so nobody was emailed.");
+        await failIssue(db, issueId, "No reader has confirmed, so nobody was emailed.", attempt);
         return { go: false as const };
       }
-      await markIssueSending(db, issueId);
+      await markIssueSending(db, issueId, attempt);
       return { go: true as const, at: job.scheduledFor ? job.scheduledFor.toISOString() : null };
     });
     if (!plan.go) return;
@@ -93,7 +96,7 @@ export async function runSendIssue(
     });
 
     await step.do("make the broadcast", RETRIES, async () => {
-      const job = await loadSendJob(db, issueId);
+      const job = await loadSendJob(db, issueId, attempt);
       // The post may have come down while this run slept. A person who unpublishes means "stop".
       if (job === "post_gone")
         throw new NonRetryableError("The post is no longer live, so nothing was sent.");
@@ -150,11 +153,15 @@ export async function runSendIssue(
     });
 
     await step.do("send the broadcast", RETRIES, async () => {
+      // A person may have cancelled while this run slept, or tried again (a later run owns it now).
+      if ((await loadSendJob(db, issueId, attempt)) === "done") return;
       const config = await loadSendingConfig(db, ring);
       const broadcastId = await readBroadcastId(db, ring, issueId);
       if (!config || !broadcastId) throw new NonRetryableError("The broadcast was not found.");
       const resend = deps.broadcasts(config.apiKey);
       const answer = await deps.lock.begin();
+      // The lock says a person stopped the send before it began. The cancel marks the issue.
+      if (answer === "cancelled") return;
       if (answer !== "done") {
         sending = true;
         try {
@@ -170,12 +177,12 @@ export async function runSendIssue(
         }
         await deps.lock.sent();
       }
-      await finishIssue(db, issueId);
+      await finishIssue(db, issueId, attempt);
     });
   } catch (error) {
     // After the send began, we cannot be sure it did not go out, so we say that and do not promise.
     await step.do("record the failure", async () => {
-      await failIssue(db, issueId, sending ? NOT_SURE : words(error));
+      await failIssue(db, issueId, sending ? NOT_SURE : words(error), attempt);
     });
     throw error;
   }

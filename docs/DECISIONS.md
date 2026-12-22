@@ -998,3 +998,16 @@ Entry format:
 - **Log.** `issue.test_sent` with the post, no address, written after the mail was handed to Resend.
 - **No limit yet.** A signed-in person can press the button many times and mail only themselves. A limit for each person is not built.
 
+## D-084: Cancel and try again
+
+**Status:** Proposed
+**Decision:**
+- **Cancel** (`POST /issues/{id}/cancel`) stops a send that has not begun, in practice one that waits for its send time. It asks the issue's `SendLock` first. The lock says yes only before `begin` said `go`, and it is one object that answers one call at a time, so a cancel and the send cannot both win. Once the send began, the answer is `409`. The lock then answers `cancelled` to a run that wakes up, so the run sends nothing.
+- **Try again** (`POST /issues/{id}/retry`) works on a `failed` or `cancelled` issue. It is a new try of the same issue, not a new issue, so the post is still emailed once (`issues.post_id` stays unique). The send lock keeps its phase. A try that follows a send that may have gone out asks Resend whether the broadcast is still `draft` before it sends, as every retry does. A status other than `draft` is read as "already sent". This is the safe way round: it can skip a send, it cannot send twice.
+- **Which run owns the issue.** `issues.attempt` (0, 1, 2…) is the try. A run belongs to one try: the first uses the issue ID as its run ID and has no `attempt` param, later ones use `<issue id>-<attempt>` with `attempt`. Every step of a run, and every write it makes to the issue (sending, sent, failed), checks the try, so a run from an earlier try that wakes up late cannot send, fail or finish the new one. The 5-minute clock reads the try too.
+- **No new status.** `issues` has a CHECK on its status words, and changing it means rebuilding the table (a `DROP`), which is not additive. So a cancelled issue is stored as `failed` with `cancelled_at` set (migration 0021, additive), and the API and the dashboard say `cancelled`. `failure` stays empty for a cancel.
+- **A person only.** An Owner or an Editor. Never a key, even with `send:request`: a key may ask to send (D-082) but it may not stop or restart a send. Cancelling needs no approval because it only stops an email. A try again needs none either: the person who presses it is the person who decides, and it sends the same post to the same readers that was already approved.
+- **The run is not stopped.** A cancelled run is not killed. It wakes at its time, sees the issue is not its own any more and ends. The sleeping run costs nothing, but it stays in the Workflows list until then.
+- **Screens.** The Newsletter page has Cancel send on a send that waits for its time and Try again or Send again on a failed or cancelled one. Each asks first. A send that waits for its time now says "Scheduled" (it was "Sending").
+- **Not tried for real:** the Durable Object's one-call-at-a-time rule and the real Workflow engine, as before.
+

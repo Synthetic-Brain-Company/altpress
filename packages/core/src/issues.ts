@@ -20,7 +20,8 @@ export interface IssueItem {
   id: string;
   postId: string;
   postTitle: string;
-  status: IssueStatus;
+  /** `cancelled` is a send that a person stopped. The table keeps it as `failed`. */
+  status: IssueStatus | "cancelled";
   /** Empty means "as soon as the send starts". */
   scheduledFor: Date | null;
   /** When the email was handed to Resend. Empty until then. */
@@ -32,12 +33,12 @@ export interface IssueItem {
   createdAt: Date;
 }
 
-function item(row: IssueRecord, postTitle: string): IssueItem {
+export function item(row: IssueRecord, postTitle: string): IssueItem {
   return {
     id: row.id,
     postId: row.postId,
     postTitle,
-    status: row.status,
+    status: row.status === "failed" && row.cancelledAt ? "cancelled" : row.status,
     scheduledFor: row.scheduledFor,
     sentAt: row.sentAt,
     recipientCount: row.recipientCount,

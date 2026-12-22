@@ -1,9 +1,18 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, CircleCheck, CircleX, Loader, type LucideIcon, Mail } from "lucide-react";
+import {
+  Ban,
+  CalendarClock,
+  CircleCheck,
+  CircleX,
+  Loader,
+  type LucideIcon,
+  Mail,
+} from "lucide-react";
 import { useState } from "react";
 import {
   anyOpen,
+  canCancel,
   ISSUES_PAGE_SIZE,
   type IssueItem,
   type IssueStatusView,
@@ -12,9 +21,12 @@ import {
   issueWhen,
   NEWSLETTER_EMPTY,
   readersLabel,
+  retryConfirmLabel,
+  retryLabel,
 } from "../lib/issues";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { subscribersApi } from "../lib/subscribers";
 
 const PAGE_BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
@@ -25,6 +37,7 @@ const TONES: Record<IssueStatusView["tone"], { icon: LucideIcon; style: string }
   working: { icon: Loader, style: "border-subtle bg-element text-ink" },
   good: { icon: CircleCheck, style: "border-success-border bg-success-tint text-success-ink" },
   bad: { icon: CircleX, style: "border-danger-border bg-danger-tint text-danger-ink" },
+  stopped: { icon: Ban, style: "border-subtle bg-element text-ink" },
 };
 
 function problemText(error: unknown): string {
@@ -47,7 +60,110 @@ function StatusChip({ item }: { item: IssueItem }) {
   );
 }
 
-function Row({ item }: { item: IssueItem }) {
+/** The buttons of one row: stop a send that waits for its time, or start a stopped one again. */
+function RowActions({ item, readers }: { item: IssueItem; readers: number | null }) {
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState<"cancel" | "retry" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const done = {
+    onSuccess: () => {
+      setConfirming(null);
+      void queryClient.invalidateQueries({ queryKey: ["issues"] });
+    },
+    onError: (error: unknown) => {
+      setProblem(problemText(error));
+      void queryClient.invalidateQueries({ queryKey: ["issues"] });
+    },
+  };
+  const cancel = useMutation({ mutationFn: () => issuesApi.cancel(item.id), ...done });
+  const retry = useMutation({ mutationFn: () => issuesApi.retry(item.id), ...done });
+  const again = retryLabel(item);
+  const busy = cancel.isPending || retry.isPending;
+
+  if (!canCancel(item) && again === null) return null;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {confirming === "cancel" ? (
+        <>
+          <p className="text-xs text-muted">
+            Cancel this send? Your readers will not get the email.
+          </p>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => cancel.mutate()}
+              className={PAGE_BUTTON}
+            >
+              Yes, cancel the send
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirming(null)}
+              className={PAGE_BUTTON}
+            >
+              Keep it
+            </button>
+          </span>
+        </>
+      ) : confirming === "retry" ? (
+        <span className="flex gap-2">
+          <button
+            type="button"
+            disabled={busy || readers === null}
+            onClick={() => retry.mutate()}
+            className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+          >
+            {readers === null ? "Send" : retryConfirmLabel(readers, item)}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirming(null)}
+            className={PAGE_BUTTON}
+          >
+            Not now
+          </button>
+        </span>
+      ) : (
+        <span className="flex gap-2">
+          {canCancel(item) ? (
+            <button
+              type="button"
+              onClick={() => {
+                setProblem(null);
+                setConfirming("cancel");
+              }}
+              className={PAGE_BUTTON}
+            >
+              Cancel send
+            </button>
+          ) : null}
+          {again ? (
+            <button
+              type="button"
+              onClick={() => {
+                setProblem(null);
+                setConfirming("retry");
+              }}
+              className={PAGE_BUTTON}
+            >
+              {again}
+            </button>
+          ) : null}
+        </span>
+      )}
+      {problem ? (
+        <p role="alert" className="text-xs text-danger-ink">
+          {problem}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Row({ item, readers }: { item: IssueItem; readers: number | null }) {
   return (
     <tr className="border-b border-subtle align-top hover:bg-hover">
       <td className="py-2.5 pr-3">
@@ -62,8 +178,11 @@ function Row({ item }: { item: IssueItem }) {
         <StatusChip item={item} />
       </td>
       <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{issueWhen(item)}</td>
-      <td className="py-2.5 whitespace-nowrap text-muted">
+      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
         {item.recipientCount === null ? "–" : readersLabel(item.recipientCount)}
+      </td>
+      <td className="py-2.5">
+        <RowActions item={item} readers={readers} />
       </td>
     </tr>
   );
@@ -82,6 +201,8 @@ export function Newsletter() {
     refetchInterval: (query) =>
       query.state.data && anyOpen(query.state.data.data) ? 10_000 : false,
   });
+  const counts = useQuery({ queryKey: ["subscribers", "count"], queryFn: subscribersApi.count });
+  const readers = counts.data ? counts.data.byStatus.confirmed : null;
   const start = (cursors.length - 1) * ISSUES_PAGE_SIZE;
 
   return (
@@ -130,14 +251,17 @@ export function Newsletter() {
                 <th scope="col" className="w-56 py-2 pr-3 font-medium">
                   When
                 </th>
-                <th scope="col" className="w-36 py-2 font-medium">
+                <th scope="col" className="w-36 py-2 pr-3 font-medium">
                   Readers
+                </th>
+                <th scope="col" className="w-64 py-2 font-medium">
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {list.data.data.map((item) => (
-                <Row key={item.id} item={item} />
+                <Row key={item.id} item={item} readers={readers} />
               ))}
             </tbody>
           </table>
