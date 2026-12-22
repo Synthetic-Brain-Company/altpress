@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 68: Sender domain check (branch `feat/domain-check`)
+
+**Date:** 2026-12-22
+**Scope:** Tell the writer, before a send, whether the sender address is on a domain Resend has verified (D-085).
+**Done:** `checkSenderDomain` in `packages/core`, `GET /api/v1/issues/sender-check`, a line in the "Email to readers" panel. Advice only: it blocks nothing.
+**Checked:** lint, typecheck, unit and Workers tests, mutation checks (all caught; "keys allowed" survives because the permission check already refuses keys).
+**Open:** Not tried against real Resend or a browser. Status words other than `verified` come from the docs. Delivery numbers, a limit on test emails.
+
 ## Session 67: Cancel and try again (branch `feat/cancel-retry`)
 
 **Date:** 2026-12-22
