@@ -1,0 +1,105 @@
+import { CoreError, type IssueItem, listIssues, sendIssue } from "@altpress/core";
+import { createKeyRing } from "@altpress/crypto";
+import { createDb } from "@altpress/db";
+import { Hono } from "hono";
+import { z } from "zod";
+import { type OwnerEnvironment, staffGuard } from "./owner-guard";
+
+function error(code: string, message: string, field: string | null = null) {
+  return { error: { code, message, field } };
+}
+
+function refuse(issue: z.core.$ZodIssue | undefined) {
+  return error(
+    "invalid_input",
+    issue?.message ?? "Check the values and try again.",
+    issue?.path.join(".") || null,
+  );
+}
+
+// The time is optional (ISO 8601). Without it the email goes out as soon as the send starts.
+// packages/core checks the time and the post.
+const sendBody = z
+  .object({ postId: z.string().min(1).max(64), scheduledAt: z.string().max(40).optional() })
+  .strict();
+
+const listQuery = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+/** The shape the API sends. Times are ISO 8601 in UTC. */
+function present(item: IssueItem) {
+  return {
+    id: item.id,
+    postId: item.postId,
+    postTitle: item.postTitle,
+    status: item.status,
+    scheduledFor: item.scheduledFor ? item.scheduledFor.toISOString() : null,
+    createdAt: item.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Issue routes at /api/v1/issues. An Owner or Editor with a session, or a key with `send:request`
+ * (a key never sends: its ask waits for a person). packages/core has the last word on every call.
+ */
+export function issuesRoutes() {
+  const app = new Hono<OwnerEnvironment>();
+  app.use("*", staffGuard());
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("cache-control", "no-store");
+  });
+
+  app.get("/", async (c) => {
+    const parsed = listQuery.safeParse(c.req.query());
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const { items, nextCursor } = await listIssues(createDb(c.env.DB), c.get("actor"), parsed.data);
+    return c.json({ data: items.map(present), nextCursor });
+  });
+
+  /**
+   * Asks to email a live post to the confirmed readers. A person with the right role: 201 with the
+   * queued issue. A key with `send:request`: 202 with the approval request, and nothing is queued
+   * until a person approves. `Idempotency-Key` makes a retry safe: the same issue comes back.
+   */
+  app.post("/", async (c) => {
+    const parsed = sendBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const key = c.req.header("idempotency-key") ?? undefined;
+    const result = await sendIssue(
+      createDb(c.env.DB),
+      createKeyRing([{ version: 1, key: c.env.MASTER_KEY }]),
+      c.get("actor"),
+      parsed.data.postId,
+      { scheduledAt: parsed.data.scheduledAt, idempotencyKey: key },
+    );
+    if (result.outcome === "waiting") {
+      return c.json(
+        {
+          approval: {
+            id: result.approval.id,
+            status: "waiting",
+            scheduledFor: result.approval.scheduledFor?.toISOString() ?? null,
+          },
+        },
+        202,
+      );
+    }
+    return c.json(present(result.issue), 201);
+  });
+
+  app.onError((caught, c) => {
+    if (caught instanceof CoreError) {
+      const status = (
+        { invalid_input: 400, not_allowed: 403, not_found: 404, conflict: 409 } as const
+      )[caught.code];
+      return c.json(error(caught.code, caught.message, caught.field), status);
+    }
+    console.error("Unhandled error:", caught.name);
+    return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);
+  });
+
+  return app;
+}

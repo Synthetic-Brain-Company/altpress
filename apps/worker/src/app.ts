@@ -8,6 +8,7 @@ import { authorizeRoute } from "./authorize";
 import { authorsRoutes } from "./authors-routes";
 import { categoriesRoutes } from "./categories-routes";
 import { emailFor } from "./email";
+import { issuesRoutes } from "./issues-routes";
 import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
 import { mediaFileRoute, mediaRoutes } from "./media-routes";
@@ -49,6 +50,7 @@ export function createApp(
   app.route("/api/v1/categories", categoriesRoutes());
   app.route("/api/v1/team", teamRoutes());
   app.route("/api/v1/subscribers", subscribersRoutes());
+  app.route("/api/v1/issues", issuesRoutes());
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());

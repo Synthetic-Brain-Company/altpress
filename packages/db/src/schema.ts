@@ -466,3 +466,38 @@ export const subscribers = sqliteTable(
     index("subscribers_status_idx").on(table.status, table.createdAt),
   ],
 );
+
+export const ISSUE_STATUSES = ["queued", "sending", "sent", "failed"] as const;
+export type IssueStatus = (typeof ISSUE_STATUSES)[number];
+
+/**
+ * One newsletter send of one post. A post is emailed at most once, so `post_id` is unique: a second
+ * ask finds the first row (the exactly-once rule, docs/ARCHITECTURE.md). `queued` means a person
+ * (or an approval) said yes and the send has not started. `scheduled_for` is empty for "now".
+ */
+export const issues = sqliteTable(
+  "issues",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("iss")),
+    postId: text("post_id").notNull().unique(),
+    status: text("status", { enum: ISSUE_STATUSES }).notNull().default("queued"),
+    scheduledFor: integer("scheduled_for", { mode: "timestamp_ms" }),
+    /** The person or key that asked. If a key asked, `approval_id` names the request a person approved. */
+    requestedByType: text("requested_by_type", { enum: ["user", "agent_key"] }).notNull(),
+    requestedById: text("requested_by_id").notNull(),
+    approvalId: text("approval_id"),
+    /** The Idempotency-Key the ask was made with, so a retry gets the same issue. */
+    idempotencyKey: text("idempotency_key"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("issues_status_check", sql`${table.status} in ('queued', 'sending', 'sent', 'failed')`),
+    check("issues_requested_by_type_check", sql`${table.requestedByType} in ('user', 'agent_key')`),
+    // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
+    index("issues_created_at_idx").on(table.createdAt, table.id),
+    uniqueIndex("issues_idempotency_idx").on(table.requestedById, table.idempotencyKey),
+  ],
+);

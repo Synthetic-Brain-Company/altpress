@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 62: Issues and the rules to queue a send (branch `feat/issues`)
+
+**Date:** 2026-12-22
+**Scope:** Piece 2 of 5 for sending an issue (PR #66 was piece 1, merged).
+**Done:** `issues` table (migration 0019). `sendIssue`, `listIssues`, `queueIssue` and `assertQueueable` in `packages/core`. `POST` and `GET /api/v1/issues`. Approving an `issues.send` request queues the issue. Editing or deleting a post closes its waiting send request. D-079.
+**Checked:** biome, lint, typecheck, unit tests, 643 Workers tests (29 new), db:check, licences, privacy/access/approval, dry-run build, about 45 mutation checks (the survivors got new tests; two guards were equal-result and are noted in the PR).
+**Open:** nothing is sent yet (next piece: `SendIssue` Workflow, `SendLock`, Resend calls). Sender domain check is not built. A table-list line was added to four existing test files (see D-079). Not tried on a real site.
+
 ## Session 61: Email version of a post (branch `feat/email-render`)
 
 **Date:** 2026-12-22
