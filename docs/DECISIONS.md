@@ -888,3 +888,16 @@ Entry format:
 - **Not changed:** no API route, no new package.
 **Why:** PRD step 2 of "How a newsletter goes out". Without it a confirmed reader is saved in D1 but nobody can send to them.
 
+## D-075: Resend webhook keeps the list true: unsubscribes, hard bounces and complaints
+
+**Status:** Proposed
+**Decision:**
+- **Route.** `POST /webhooks/resend` checks the Svix signature (secret saved encrypted as `resend.webhookSecret`, 5-minute window, raw body) before it reads anything. Without a saved secret it answers 503, so Resend sends the call again later.
+- **Events.** A permanent bounce, a spam complaint and `contact.updated` with `unsubscribed: true` move the reader to `bounced`, `complained` or `unsubscribed`. Soft bounces and all other events change nothing. Someone who left is never added back, even if Resend later says they are subscribed. The first reason stays. A reader who has not confirmed yet is removed too.
+- **No queue yet.** ARCHITECTURE says to put the call on `webhooks-in`. We apply the event in the request instead: it is one small D1 update, it is safe to run twice, and a failure answers 500 so Resend retries. Say if you want the queue now.
+- **Secret by paste.** The owner makes the webhook in Resend and pastes the signing secret in settings (API now, screen next). We do not create the webhook through the Resend API yet, so there is one less automatic call that changes the owner's Resend account.
+- **Our own unsubscribe page is not needed yet.** Newsletters go out as Resend broadcasts, which carry Resend's unsubscribe link. Resend tells us, and this route updates the list.
+- **The signature scheme comes from Svix's published method.** Resend's page only names the headers. The code is tested against the example in the Svix documentation, not against a real Resend call.
+- **Not changed:** no migration, no package.
+**Why:** CLAUDE.md hard rule 4: unsubscribes and complaints sync back at once and nothing re-adds them.
+

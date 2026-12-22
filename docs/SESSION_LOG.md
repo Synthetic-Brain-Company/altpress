@@ -21,6 +21,15 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 58: Resend webhook sync (branch `feat/resend-webhook`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu said "go" for unsubscribe and bounce sync.
+**Done:** `POST /webhooks/resend` with Svix signature check. `markSubscriberLeft`. Owner routes `GET` and `PUT /api/v1/settings/email/webhook` for the signing secret. D-075. API.md. Changeset. No migration.
+**Decisions:** D-075 (applied in the request, no queue yet; secret by paste).
+**Checked:** biome, lint, typecheck, unit and Workers tests (26 new), 22 mutation checks (5 survived at first and got tests). The signature check passes the example from the Svix documentation. Not tested with real Resend.
+**Open:** a screen for the signing secret and the webhook steps (next PR). The first reason a reader left stays. No test calls the route with a real Resend payload.
+
 ## Session 57: Resend contact after confirm (branch `feat/resend-contact`)
 
 **Date:** 2026-12-22

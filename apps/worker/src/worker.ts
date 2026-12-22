@@ -29,6 +29,7 @@ const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {
     pathname === "/authorize" ||
     (pathname === "/subscribe" && request.method === "POST") ||
     pathname.startsWith("/confirm/") ||
+    pathname.startsWith("/webhooks/") ||
     pathname.startsWith("/media/") ||
     pathname === "/mcp"
   ) {

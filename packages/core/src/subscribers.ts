@@ -1,4 +1,4 @@
-import { and, asc, type Db, eq, isNull, subscribers } from "@altpress/db";
+import { and, asc, type Db, eq, inArray, isNull, subscribers } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
 import { CoreError } from "./errors";
@@ -170,4 +170,40 @@ export async function markSubscriberSynced(
       { action: "subscriber.synced", targetType: "subscriber", targetId: id },
     ),
   ]);
+}
+
+export type LeaveReason = "unsubscribed" | "bounced" | "complained";
+
+/**
+ * Resend told us a reader left: they unsubscribed, their address bounced for good, or they marked
+ * a mail as spam. They are never mailed again, and nothing adds them back (CLAUDE.md > Hard rules
+ * 4). A reader who already left keeps the first reason. Returns false for an address we do not
+ * know. The activity entry holds the subscriber ID, never the address.
+ */
+export async function markSubscriberLeft(
+  db: Db,
+  email: string,
+  reason: LeaveReason,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const stillOn = ["pending", "confirmed"] as const;
+  const [row] = await db
+    .select({ id: subscribers.id })
+    .from(subscribers)
+    .where(
+      and(eq(subscribers.email, email.trim().toLowerCase()), inArray(subscribers.status, stillOn)),
+    );
+  if (!row) return false;
+  await db.batch([
+    db
+      .update(subscribers)
+      .set({ status: reason, tokenHash: null, tokenExpiresAt: null, updatedAt: now })
+      .where(and(eq(subscribers.id, row.id), inArray(subscribers.status, stillOn))),
+    activityInsert(
+      db,
+      { type: "system" },
+      { action: `subscriber.${reason}`, targetType: "subscriber", targetId: row.id },
+    ),
+  ]);
+  return true;
 }

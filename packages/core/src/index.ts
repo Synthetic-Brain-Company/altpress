@@ -41,12 +41,15 @@ export {
   type EmailSettings,
   type EmailSettingsChange,
   getEmailSettings,
+  getResendWebhookStatus,
   loadContactConfig,
+  loadResendWebhookSecret,
   loadSendingConfig,
   RESEND_KEY_SECRET,
   RESEND_SEGMENT_SECRET,
   saveEmailSettings,
   saveResendKey,
+  saveResendWebhookSecret,
 } from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
@@ -135,7 +138,9 @@ export {
   CONFIRM_HOURS,
   type ConfirmResult,
   confirmSubscription,
+  type LeaveReason,
   listUnsyncedSubscribers,
+  markSubscriberLeft,
   markSubscriberSynced,
   RESEND_MINUTES,
   releaseSubscriptionRequest,
