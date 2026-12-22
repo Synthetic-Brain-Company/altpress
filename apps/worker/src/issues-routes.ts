@@ -1,10 +1,16 @@
-import { CoreError, type IssueItem, listIssues, sendIssue } from "@altpress/core";
+import { CoreError, type IssueItem, listIssues, sendIssue, sendTestEmail } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
+import { renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
+import { EmailError } from "@altpress/email";
 import { Hono } from "hono";
 import { z } from "zod";
+import { emailFor } from "./email";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
+import { siteOrigin } from "./reader";
+import { gateFetch } from "./resend-gate";
 import { startSendWorkflow } from "./send-start";
+import { siteInfo } from "./site";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -23,6 +29,8 @@ function refuse(issue: z.core.$ZodIssue | undefined) {
 const sendBody = z
   .object({ postId: z.string().min(1).max(64), scheduledAt: z.string().max(40).optional() })
   .strict();
+
+const testBody = z.object({ postId: z.string().min(1).max(64) }).strict();
 
 const listQuery = z.object({
   postId: z.string().min(1).max(64).optional(),
@@ -95,6 +103,53 @@ export function issuesRoutes() {
     // The run waits for the send time itself. A start that fails is caught by the 5-minute clock.
     await startSendWorkflow(() => c.executionCtx, result.issue.id);
     return c.json(present(result.issue), 201);
+  });
+
+  /**
+   * Sends the post as an email to the signed-in person's own address, so they can see it before
+   * the readers do. The address is never taken from the request. A key is refused.
+   */
+  app.post("/test", async (c) => {
+    const parsed = testBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const origin = siteOrigin(c.env.SITE_URL);
+    const { siteName } = await siteInfo(c.env);
+    try {
+      await sendTestEmail(createDb(c.env.DB), c.get("actor"), parsed.data.postId, async (job) => {
+        let doc: unknown;
+        try {
+          doc = JSON.parse(job.content);
+        } catch {
+          throw new CoreError("conflict", "The post text could not be read.");
+        }
+        const email = renderEmail({
+          title: job.title,
+          doc,
+          siteName,
+          origin,
+          postUrl: `${origin}/${job.slug}`,
+        });
+        // The real unsubscribe address is made by Resend for each reader. A test has none.
+        const home = `${origin}/`;
+        const gate =
+          c.env.ENV === "test"
+            ? undefined
+            : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
+        await emailFor(c.env, gate).send({
+          to: job.to,
+          subject: `[Test] ${job.title}`,
+          text: email.text.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
+          html: email.html.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
+          idempotencyKey: `test-${crypto.randomUUID()}`,
+        });
+      });
+    } catch (caught) {
+      if (caught instanceof EmailError) {
+        return c.json(error("email_failed", caught.message), 502);
+      }
+      throw caught;
+    }
+    return c.json({ sent: true });
   });
 
   app.onError((caught, c) => {

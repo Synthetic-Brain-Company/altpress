@@ -146,7 +146,7 @@ The main button names the action and the number of people, for example "Schedule
 
 Ideas from: beehiiv's review step before sending, Kit's send button that names the audience, and WordPress's checks before publishing.
 
-Built so far (D-081): a small panel on a live post, with the reader count, "now" or "at a set time", and a button that names the action and the count. Not built: the drawer, who gets it by topic, the checks list and the test email.
+Built so far (D-081): a small panel on a live post, with the reader count, "now" or "at a set time", and a button that names the action and the count. The panel also has "Send a test to me" (D-083). Not built: the drawer, who gets it by topic and the checks list.
 
 *Picture in the Claude Doc: Publish drawer, light theme*
 

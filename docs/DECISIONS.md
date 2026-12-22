@@ -986,3 +986,15 @@ Entry format:
 - **Split off:** delivery numbers (delivered, bounced) from the Resend webhook. They need new webhook events, a place to store counts for each issue and a decision about what the Newsletter page shows. That is a separate piece (piece 6) and it needs your say on what to count.
 - An equal-result guard (`outcome !== "waiting"`) is kept on purpose, as in `request_publish`. A test cannot reach it.
 
+## D-083: The test email
+
+**Status:** Proposed
+**Decision:**
+- **Route.** `POST /api/v1/issues/test` with `{ postId }`. `docs/API.md` planned `POST /issues/{id}/test`, but an issue only exists after the real send is asked for, so a test by issue ID could never be used before sending. The planned row was never built, so nothing is removed.
+- **Only to yourself.** The address is the signed-in person's own address from the `user` table. The request cannot carry an address. Only an Owner or an Editor can send a test. A key cannot, even with `send:request`: a test is a person looking at their own mail, and an agent has no inbox to look at.
+- **No approval.** The rule "any email to more than the writer goes through the approval gate" does not apply, because the test goes to one address, the writer's. It still goes through `EmailProvider`, the ResendGate and a Resend idempotency key (a fresh one for each press, so a second press sends a second mail).
+- **What the mail is.** The same email as the real one (`renderEmail`), with the subject "[Test] <title>". The unsubscribe link goes to the site's home page, because the real link is made by Resend for each reader.
+- **Drafts too.** A draft can be tested, so a writer can see an email before the post is live. The panel in the editor only shows on a live post for now.
+- **Log.** `issue.test_sent` with the post, no address, written after the mail was handed to Resend.
+- **No limit yet.** A signed-in person can press the button many times and mail only themselves. A limit for each person is not built.
+
