@@ -11,6 +11,7 @@ import {
 import { generateId } from "@altpress/ids";
 import { activityInsert, actorNames } from "./activity";
 import { CoreError } from "./errors";
+import { assertQueueable, queueIssue } from "./issue-queue";
 import { type Action, type Actor, assertAllowed, type DecideContext, decide } from "./permissions";
 import { applyPublish, applySchedule } from "./publish";
 
@@ -349,6 +350,12 @@ export async function decideApproval(
     );
   }
 
+  // A send that could not happen now (the post came down, nobody is left to email) is refused
+  // before anything is decided, so the request stays open and the person can reject it.
+  if (decision === "approved" && row.kind === "issues.send" && row.targetType === "post") {
+    await assertQueueable(db, row.targetId);
+  }
+
   // The `status = waiting` check in the update means two people deciding at once cannot both win.
   const changed = await db
     .update(approvalRequests)
@@ -371,6 +378,16 @@ export async function decideApproval(
     } else {
       await applyPublish(db, actor, row.targetId, { approvalId: id });
     }
+  }
+  if (decision === "approved" && row.kind === "issues.send" && row.targetType === "post") {
+    // Only the queue row is made here. The send itself starts from it. The key that asked is kept
+    // as the requester, and the person who approved is the actor in the activity log.
+    await queueIssue(db, actor, {
+      postId: row.targetId,
+      scheduledFor: row.scheduledFor && row.scheduledFor > now ? row.scheduledFor : null,
+      requestedBy: { type: row.requestedByType, id: row.requestedById },
+      approvalId: id,
+    });
   }
   return oneRecord(db, id);
 }

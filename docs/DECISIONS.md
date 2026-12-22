@@ -935,3 +935,18 @@ Entry format:
 - **No changeset:** nothing a user can see changes yet.
 - **Not done yet:** a postal address in the footer. Some laws (for example CAN-SPAM in the United States) ask for the sender's postal address in a marketing mail. We have no setting for it. Tell me if you want one before the first send.
 
+## D-079: Issues and the rules to queue a send (second piece of sending an issue)
+
+**Status:** Proposed
+**Decision:**
+- A new `issues` table (`iss_` IDs, migration 0019, additive). One row is one email of one post. `post_id` is unique, so a post is emailed at most once. A new `issues.idempotency_key` makes a retry give back the same row.
+- `sendIssue` in `packages/core` asks the one approval gate (`issues.send`, already a gated action). An Owner or Editor: the issue is queued at once. A key with `send:request`: only an approval request is saved. An Author: refused. Approving the request queues the issue for the key that asked. The activity log names the person who approved.
+- **It sends nothing.** Queueing only records the decision (`status: queued`). The `SendIssue` Workflow, the `SendLock` object and the Resend calls come in the next piece.
+- **What must be true before an ask is even saved:** the post is live, is not a page and is not deleted; at least one reader is confirmed; the Resend key, the segment and the sender address are all saved; the post was not emailed before. The same facts are checked again when a person approves, so they are never asked to approve a send that could not happen. A refused approval stays open and the person can reject it.
+- **Edit or delete closes the request.** Editing or deleting a post closes its waiting `issues.send` request, as it does for `posts.publish`, so nobody approves words they did not see.
+- **A past time on approval.** If the time a request asked for has passed when a person approves, the issue is queued for "now" (the person agreed to send it).
+- **The time is kept, not run.** `scheduledFor` is saved. The Workflow that sleeps until it comes in the next piece.
+- **Reading the list.** `GET /issues` works for Owner, Editor and a key with `posts:read`. Authors are refused. I reused `posts.read` so that no new action is needed; a separate action would also need a new row in `tests/access/matrix.ts`, which I may only change when you name it.
+- **Not checked yet:** whether the sender domain is verified in Resend. The send will fail clearly if it is not. A check before queueing can come with the screens.
+- Existing test files changed: only the lists of tables to drop, so the new table is cleared between tests (`migrate.ts`, `db.test.ts`, `auth.test.ts`, `core.test.ts`), plus `issues` in the expected table list in `db.test.ts`. No assertion was weakened.
+

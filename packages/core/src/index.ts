@@ -53,6 +53,7 @@ export {
 } from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
+export { type IssueItem, listIssues, type SendIssueResult, sendIssue } from "./issues";
 export {
   deleteCategory,
   deleteTag,

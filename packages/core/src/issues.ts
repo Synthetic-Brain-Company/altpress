@@ -1,0 +1,144 @@
+import type { KeyRing } from "@altpress/crypto";
+import { and, type Db, desc, eq, type IssueStatus, issues, posts, sql } from "@altpress/db";
+import { type ApprovalRecord, gate } from "./approvals";
+import { decodeCursor, encodeCursor } from "./cursor";
+import { loadContactConfig, loadSendingConfig } from "./email-settings";
+import { CoreError } from "./errors";
+import { assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
+import { type Actor, assertAllowed, decide } from "./permissions";
+import { postPreview } from "./posts";
+import { checkedScheduleTime } from "./publish";
+
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+const MAX_KEY_LENGTH = 200;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+/** An issue as the dashboard and the API may show it. */
+export interface IssueItem {
+  id: string;
+  postId: string;
+  postTitle: string;
+  status: IssueStatus;
+  /** Empty means "as soon as the send starts". */
+  scheduledFor: Date | null;
+  createdAt: Date;
+}
+
+function item(row: IssueRecord, postTitle: string): IssueItem {
+  return {
+    id: row.id,
+    postId: row.postId,
+    postTitle,
+    status: row.status,
+    scheduledFor: row.scheduledFor,
+    createdAt: row.createdAt,
+  };
+}
+
+export type SendIssueResult =
+  { outcome: "queued"; issue: IssueItem } | { outcome: "waiting"; approval: ApprovalRecord };
+
+/**
+ * Asks to email a live post to the confirmed readers. The approval gate decides, as for publishing:
+ * - an Owner or Editor: the send is queued at once. The dashboard's own confirm step is their yes.
+ * - a key with `send:request`: nothing is queued. A request waits for a person.
+ * - anyone else: refused.
+ * This only records the decision. The send itself starts from the queued issue. A post is emailed
+ * at most once. Asking again with the same Idempotency-Key gives back the same issue.
+ */
+export async function sendIssue(
+  db: Db,
+  ring: KeyRing,
+  actor: Actor,
+  postId: string,
+  options: { scheduledAt?: unknown; idempotencyKey?: string } = {},
+): Promise<SendIssueResult> {
+  // Someone who could never send, even in the best case, learns nothing about the post.
+  if (decide(actor, "issues.send") === "deny" || actor.type === "system") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const key = options.idempotencyKey;
+  if (
+    key !== undefined &&
+    (key.length === 0 || key.length > MAX_KEY_LENGTH || CONTROL_CHARACTERS.test(key))
+  ) {
+    throw new CoreError("invalid_input", "The Idempotency-Key is not valid.", "idempotencyKey");
+  }
+  if (key !== undefined) {
+    const [again] = await db
+      .select({ row: issues, title: posts.title })
+      .from(issues)
+      .innerJoin(posts, eq(posts.id, issues.postId))
+      .where(and(eq(issues.requestedById, actor.id), eq(issues.idempotencyKey, key)))
+      .limit(1);
+    if (again) return { outcome: "queued", issue: item(again.row, again.title) };
+  }
+
+  const at = options.scheduledAt === undefined ? null : checkedScheduleTime(options.scheduledAt);
+  // The key, the segment and the sender address must be saved before anything is asked or queued.
+  const [sending, contact] = await Promise.all([
+    loadSendingConfig(db, ring),
+    loadContactConfig(db, ring),
+  ]);
+  if (!sending || !contact) {
+    throw new CoreError(
+      "conflict",
+      "Connect Resend, choose a segment and set a sender address in Settings, Email sending, first.",
+    );
+  }
+  const post = await assertQueueable(db, postId);
+
+  const outcome = await gate(db, actor, "issues.send", {
+    targetType: "post",
+    targetId: postId,
+    title: post.title,
+    willHappen: `Email "${post.title}" to ${post.readers} confirmed ${post.readers === 1 ? "reader" : "readers"}${at ? ` on ${at.toUTCString()}` : ""}.`,
+    preview: postPreview(post),
+    scheduledFor: at ?? undefined,
+  });
+  if (outcome.outcome === "waiting") return { outcome: "waiting", approval: outcome.approval };
+
+  const row = await queueIssue(db, actor, {
+    postId,
+    scheduledFor: at,
+    requestedBy: { type: "user", id: actor.id },
+    idempotencyKey: key,
+  });
+  return { outcome: "queued", issue: item(row, post.title) };
+}
+
+/** The issues, newest first, a page at a time. Anyone who may read posts may read this list. */
+export async function listIssues(
+  db: Db,
+  actor: Actor,
+  options: { cursor?: string; limit?: number } = {},
+): Promise<{ items: IssueItem[]; nextCursor: string | null }> {
+  assertAllowed(actor, "posts.read");
+  if (actor.type === "user" && actor.role === "author") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const limit = Math.min(
+    Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
+    MAX_PAGE_SIZE,
+  );
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const rows = await db
+    .select({ row: issues, title: posts.title })
+    .from(issues)
+    .innerJoin(posts, eq(posts.id, issues.postId))
+    .where(
+      after
+        ? sql`(${issues.createdAt} < ${after.at} or (${issues.createdAt} = ${after.at} and ${issues.id} < ${after.id}))`
+        : undefined,
+    )
+    .orderBy(desc(issues.createdAt), desc(issues.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    items: page.map((entry) => item(entry.row, entry.title)),
+    nextCursor: rows.length > limit && last ? encodeCursor(last.row.createdAt, last.row.id) : null,
+  };
+}

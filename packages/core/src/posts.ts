@@ -483,6 +483,14 @@ function plainText(node: unknown, parts: string[] = []): string {
   return parts.join(" ");
 }
 
+/** What a person reads before they approve: the subtitle and the first words. Plain text, never HTML. */
+export function postPreview(row: { subtitle: string; content: string }): string {
+  return [row.subtitle, plainText(parseContent(row.content))]
+    .filter((part) => part !== "")
+    .join("\n\n")
+    .slice(0, PREVIEW_LENGTH);
+}
+
 export type PublishResult =
   | { outcome: "published"; post: PostSummary }
   | { outcome: "scheduled"; post: PostSummary }
@@ -521,10 +529,7 @@ export async function publishPost(
       willHappen: at
         ? `Publish "${row.title}" on your site on ${at.toUTCString()}.`
         : `Publish "${row.title}" on your site.`,
-      preview: [row.subtitle, plainText(parseContent(row.content))]
-        .filter((part) => part !== "")
-        .join("\n\n")
-        .slice(0, PREVIEW_LENGTH),
+      preview: postPreview(row),
       scheduledFor: at ?? undefined,
     },
     { resource: own ? "own" : "other", authorsMayPublish: options.authorsMayPublish === true },
@@ -681,7 +686,9 @@ export async function updatePost(
   }
   if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
 
-  const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
+  const cancelled =
+    (await cancelWaiting(db, "posts.publish", "post", id)) +
+    (await cancelWaiting(db, "issues.send", "post", id));
   try {
     await db.batch([
       db
@@ -717,7 +724,9 @@ export async function deletePost(db: Db, actor: Actor, id: string): Promise<void
     throw new CoreError("not_allowed", "You do not have permission to do this.");
   }
   const row = await visiblePost(db, actor, id);
-  const cancelled = await cancelWaiting(db, "posts.publish", "post", id);
+  const cancelled =
+    (await cancelWaiting(db, "posts.publish", "post", id)) +
+    (await cancelWaiting(db, "issues.send", "post", id));
   const now = new Date();
   await db.batch([
     db
