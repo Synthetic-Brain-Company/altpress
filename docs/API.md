@@ -192,9 +192,12 @@ Each route lists the role or scope it needs. "Staff" means Owner, Editor or Auth
 
 | Method and path | Does |
 |---|---|
-| `POST /subscribe` | Subscribe form. Turnstile, rate limits, then a confirm email |
-| `GET /confirm/{token}` | Double opt-in confirm. Only now does the person become a Resend contact |
+| `POST /subscribe` | Subscribe form. Saves the person as `pending` and sends a confirm email. Turnstile and a per-reader limit come later |
+| `GET /confirm/{token}` | Shows a button. It confirms nothing, so a mail scanner that opens the link signs nobody up |
+| `POST /confirm/{token}` | Double opt-in confirm. The person becomes `confirmed`. Only now will they become a Resend contact (not built yet) |
 | `POST /reader/consent` | Give or withdraw level-2 tracking consent |
+
+`POST /subscribe` (at the site root, not under `/api/v1`) takes a form post (`email`) or JSON (`{ "email" }`, with `Accept: application/json` for a JSON answer). It answers `200` with `{ "ok": true }` or a "Check your email" page, and the answer is the same for a new address, one that waits, a confirmed one and one that left, so it does not show who is on the list. A bad address is `400 invalid_input` with `field: "email"`. A hidden `website` field that a person leaves empty gets the same `200` and saves nothing (a trap for simple bots). One confirm email goes to a waiting address at most every 10 minutes. The link works for 48 hours and once. A person who unsubscribed, bounced or complained is never added back. If the email cannot be sent it answers `503 unavailable` and the person may try again at once. The confirm link is built from `SITE_URL`, never from the `Host` header. `/confirm/{token}` answers `404` for an unknown or used link and `410` for an expired one.
 
 ### Reader site pages (no key, not part of `/api/v1`)
 

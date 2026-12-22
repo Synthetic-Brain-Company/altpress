@@ -49,6 +49,8 @@ Done when: the owner writes a post with images, schedules it, and it appears on 
 
 ## Phase 3: Newsletter
 
+Built so far: the `subscribers` table, the sign-up form, the confirm email and the confirm page (double opt-in, D-071). Not built: Turnstile, Resend contacts, topics, the subscriber list, unsubscribe, sending.
+
 Subscribe form with Turnstile and double opt-in, subscriber list, topics, connect Resend (domain, topics, webhook), encrypted Resend keys and IDs, send a post as a broadcast through the `SendIssue` Workflow, unsubscribe and bounce sync.
 
 Done when: a reader subscribes, confirms, and gets an issue, and an unsubscribe in Resend shows in AltPress at once.

@@ -25,6 +25,7 @@ const OUR_TABLES = [
   "media",
   "approval_requests",
   "activity_entries",
+  "subscribers",
   "user",
 ];
 

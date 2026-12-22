@@ -837,3 +837,17 @@ Entry format:
 - **Not changed:** API, migrations, other packages. No new package.
 **Why:** Without it no owner can be made on Windows, so nobody can sign in.
 
+## D-071: Subscribe and confirm, first piece of the newsletter
+
+**Status:** Proposed
+**Decision:**
+- **Table.** `subscribers` (`sub_` IDs, migration 0017, additive): email (lower case, unique), status (`pending`, `confirmed`, `unsubscribed`, `bounced`, `complained`), source, a SHA-256 hash of the confirm token with its end time, the time of the last confirm request, and the time of confirm. No IP column. A subscriber is not a `user`: readers who only subscribe get no sign-in account.
+- **Double opt-in.** `POST /subscribe` saves the person as `pending` and sends the confirm email through `EmailProvider`. The link is `/confirm/{token}`. A `GET` only shows a button, and the button `POST`s. Mail scanners open links on their own, and that must not sign a person up.
+- **No leaks.** The answer is the same for every address, so nobody can use the form to find out who is on the list.
+- **Never re-add.** A person who is `unsubscribed`, `bounced` or `complained` gets no email and stays as they are (CLAUDE.md, rule 4).
+- **Limits for now.** One confirm email per address every 10 minutes, a hidden form field for simple bots, and the link lasts 48 hours and works once. **Not yet:** Turnstile and a limit for each reader, which need a key and a new binding. Until they are built, someone can still ask for one confirm email to each of many addresses. This is the first thing to add next.
+- **Not in this piece:** creating the Resend contact after confirm, topics, the subscriber list screen, unsubscribe, sending an issue.
+- The pages (`Check your email`, `Confirm`) are plain HTML from the Worker, not in the site theme yet.
+- The activity log gets `subscriber.requested` and `subscriber.confirmed` (system actor, subscriber ID only, never the address).
+**Why:** The newsletter is the biggest part of the MVP that is still missing. Everything else (sending, list, unsubscribe) needs people on the list first.
+

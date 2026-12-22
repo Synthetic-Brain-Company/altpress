@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 54: Subscribe and confirm (branch `feat/subscribe-confirm`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu asked me to start on what is left of the MVP while they test the deployed site. Phase 3 (newsletter) is the biggest gap, so this is its first piece.
+**Done:** `subscribers` table (migration 0017, additive). Core `requestSubscription`, `confirmSubscription`, `releaseSubscriptionRequest`. Routes `POST /subscribe`, `GET` and `POST /confirm/{token}`. The sign-up form on the home page and post pages (when "Show the sign-up form" is on). Docs: API.md, D-071. Changeset.
+**Decisions:** D-071.
+**Checked:** biome, lint, typecheck, `test:workers` (546 tests, 16 new), build with a dry-run deploy. 12 mutation checks; one passed (a token shape check that did nothing), so I removed that check. Not tested in a browser or with real Resend.
+**Test files changed:** the table lists in `auth.test.ts`, `core.test.ts`, `db.test.ts` and `migrate.ts` now include `subscribers`, and the expected table names in `db.test.ts` too.
+**Next:** Turnstile and a per-reader limit, then connect Resend (create the contact after confirm), unsubscribe, subscriber list screen, send an issue.
+
 ## Session 53: Owner account on Windows (branch `fix/owner-query`)
 
 **Date:** 2026-12-22
