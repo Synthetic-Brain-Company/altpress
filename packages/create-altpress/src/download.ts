@@ -23,7 +23,7 @@ export async function latestVersion(fetchFn: Fetch): Promise<string> {
   });
   if (!answer.ok) {
     throw new Error(
-      "Could not find the newest AltPress release. Check your internet and try again.",
+      `Could not find the newest AltPress release (error ${answer.status}). Check your internet and try again.`,
     );
   }
   const body = await answer.json();
@@ -51,17 +51,16 @@ export async function downloadRelease(
     );
   }
   await mkdir(targetDir, { recursive: true });
-  const archive = join(targetDir, ".altpress-download.tar.gz");
-  await writeFile(archive, new Uint8Array(await answer.arrayBuffer()));
-  const unpacked = await runner.run([
-    "tar",
-    "-xzf",
-    archive,
-    "-C",
-    targetDir,
-    "--strip-components=1",
-  ]);
+  const archiveName = ".altpress-download.tar.gz";
+  await writeFile(join(targetDir, archiveName), new Uint8Array(await answer.arrayBuffer()));
+  // Run inside the folder with short paths. On Windows, GNU tar reads "C:\..." as a remote computer.
+  const unpacked = await runner.run(["tar", "-xzf", archiveName, "--strip-components=1"], {
+    cwd: targetDir,
+  });
   if (unpacked.code !== 0) {
-    throw new Error("Could not unpack the download. Make sure the `tar` program is installed.");
+    const reason = unpacked.stderr.trim().split("\n")[0] ?? "";
+    throw new Error(
+      `Could not unpack the download. Make sure the \`tar\` program is installed.${reason ? ` (${reason})` : ""}`,
+    );
   }
 }

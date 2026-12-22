@@ -754,3 +754,16 @@ Entry format:
 - **Not built:** publishing to npm (all packages stay private), release notes written by hand, a release for the demo site, and the smoke tests. A pre-release flow (`0.1.0-rc.1`) is not set up: the tag step would make an ordinary release.
 - **Not run:** the workflow has not run in GitHub yet. I ran the tag step's shell with a fake `gh` (no release at 0.0.0, a release at 0.1.0, skipped when it exists). I ran the version script on the real repo state: it bumped the version, wrote the change log and removed the change note.
 **Why:** Mridu asked for a release to check. Without a `v0.1.0` tag and release, the setup command cannot install anything.
+
+---
+
+## D-064: Setup must work on Windows and show the real network error
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** Mridu's first real run (Windows, Git Bash) failed twice. First, the repository was private, so the "newest release" request got 404 and the message blamed the internet. After it was made public, a network error showed only "fetch failed". Then unpacking failed: GNU tar reads a path like `C:\Users\...` as a remote computer named `C`.
+- **Unpack.** `downloadRelease` now runs `tar` inside the target folder with short paths (`tar -xzf .altpress-download.tar.gz --strip-components=1`). No drive letter is passed. If tar fails, its first error line is added to the message.
+- **Errors.** The "newest release" message now carries the HTTP status. The final error handler in `cli.ts` adds the `cause` of an error (Node puts the real network reason there).
+- **Public repository.** The setup and update commands read GitHub without signing in, so the repository must be public. Mridu made it public on 22 Dec 2026. A private repository is not supported.
+- **Not changed:** no new package, no API change, no migration.
+**Why:** The setup command is the first thing a new owner runs. It must work on Windows and say what is wrong.

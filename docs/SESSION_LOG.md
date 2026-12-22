@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 47: Setup on Windows (branch `fix/windows-unpack`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu ran the setup on Windows for the first time. It failed three times in a row. Fix what is wrong.
+**Done:** No migration, no API change, no new package. `download.ts`: tar runs inside the target folder with short paths, and shows its own first error line. The "newest release" error carries the HTTP status. `cli.ts`: the final error handler adds the error cause. Changeset: `create-altpress` patch.
+**Decisions:** D-064 (Proposed).
+**Checked:** biome, lint, typecheck, unit tests (316), db:check, licence check. 2 code breaks (cwd removed, tar message removed), both failed a test. Not run on real Windows by me.
+**Not done:** the rest of the first real run (Cloudflare sign-in, creating the resources, publishing). Expect more small fixes.
+**Status:** Complete
+
+---
+
 ## Session 46: Release workflow and first release guide (branch `ci/release-tags`)
 
 **Date:** 2026-12-21
