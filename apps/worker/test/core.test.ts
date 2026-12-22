@@ -55,6 +55,7 @@ beforeEach(async () => {
     "approval_requests",
     "activity_entries",
     "subscribers",
+    "issue_mail_events",
     "issues",
     "user",
   ])

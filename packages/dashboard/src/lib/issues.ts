@@ -13,7 +13,15 @@ export interface IssueItem {
   sentAt: string | null;
   recipientCount: number | null;
   failure: string;
+  /** What Resend reported. Only the list has it (D-086). */
+  delivery?: DeliveryCounts;
   createdAt: string;
+}
+
+export interface DeliveryCounts {
+  delivered: number;
+  bounced: number;
+  complained: number;
 }
 
 /** Is the sender address on a domain that Resend has verified? Advice only: it blocks nothing. */
@@ -124,6 +132,21 @@ export function issueWhen(
 /** "1 reader", "4,210 readers". */
 export function readersLabel(count: number): string {
   return `${count.toLocaleString("en-US")} ${count === 1 ? "reader" : "readers"}`;
+}
+
+/**
+ * One plain line about what Resend reported for a sent email, or null when there is nothing to
+ * say (not sent yet, or the list did not carry the numbers). Opens and clicks are not counted here:
+ * Resend cannot tell a person from a machine (docs/ANALYTICS.md).
+ */
+export function deliveryNote(item: Pick<IssueItem, "status" | "delivery">): string | null {
+  if (item.status !== "sent" || !item.delivery) return null;
+  const { delivered, bounced, complained } = item.delivery;
+  if (delivered === 0 && bounced === 0 && complained === 0) return "No report from Resend yet";
+  const parts = [`${delivered.toLocaleString("en-US")} delivered`];
+  if (bounced > 0) parts.push(`${bounced.toLocaleString("en-US")} bounced`);
+  if (complained > 0) parts.push(`${complained.toLocaleString("en-US")} marked as spam`);
+  return parts.join(", ");
 }
 
 /** The one button of the email panel. It says what will happen and to how many. */

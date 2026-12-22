@@ -13,6 +13,7 @@ import { useState } from "react";
 import {
   anyOpen,
   canCancel,
+  deliveryNote,
   ISSUES_PAGE_SIZE,
   type IssueItem,
   type IssueStatusView,
@@ -180,6 +181,9 @@ function Row({ item, readers }: { item: IssueItem; readers: number | null }) {
       <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{issueWhen(item)}</td>
       <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
         {item.recipientCount === null ? "–" : readersLabel(item.recipientCount)}
+        {deliveryNote(item) ? (
+          <p className="mt-1 whitespace-normal text-xs">{deliveryNote(item)}</p>
+        ) : null}
       </td>
       <td className="py-2.5">
         <RowActions item={item} readers={readers} />
@@ -251,7 +255,7 @@ export function Newsletter() {
                 <th scope="col" className="w-56 py-2 pr-3 font-medium">
                   When
                 </th>
-                <th scope="col" className="w-36 py-2 pr-3 font-medium">
+                <th scope="col" className="w-48 py-2 pr-3 font-medium">
                   Readers
                 </th>
                 <th scope="col" className="w-64 py-2 font-medium">

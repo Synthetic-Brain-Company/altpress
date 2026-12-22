@@ -172,7 +172,7 @@ Opens count people, not Apple Mail's automatic opens, and a note under the table
 
 Ideas from: Kit's broadcasts list.
 
-Built so far (D-081, D-084): the table with post, status, when and readers, a failed issue's sentence, Cancel send on a send that waits for its time, Try again or Send again on a failed or cancelled one, and the empty state. Not built: tabs, the right side, opens and clicks, and the usual send day.
+Built so far (D-081, D-084): the table with post, status, when and readers, a failed issue's sentence, a line of delivery numbers (delivered, bounced, marked as spam) under the readers of a sent issue (D-086), Cancel send on a send that waits for its time, Try again or Send again on a failed or cancelled one, and the empty state. Not built: tabs, the right side, opens and clicks, and the usual send day.
 
 *Picture in the Claude Doc: Newsletter, light theme*
 

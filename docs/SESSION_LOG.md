@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 69: Delivery numbers (branch `feat/delivery-numbers`)
+
+**Date:** 2026-12-22
+**Scope:** Show delivered, bounced and spam-complaint counts for each sent issue (D-086).
+**Done:** `issues.broadcast_fingerprint` and the `issue_mail_events` table (migration 0022, additive), `recordMailEvent` in `packages/core`, the Resend webhook counts three events, `delivery` in `GET /issues`, one line on the Newsletter page. The send run saves the fingerprint with the broadcast ID.
+**Checked:** lint, typecheck, unit and Workers tests, mutation checks.
+**Open:** Not tried against real Resend (field names from its docs). An issue sent before this is not counted. Rows are not rolled up. Opens and clicks wait for our own pixel. A limit on test emails.
+
 ## Session 68: Sender domain check (branch `feat/domain-check`)
 
 **Date:** 2026-12-22

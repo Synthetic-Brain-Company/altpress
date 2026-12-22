@@ -1,4 +1,4 @@
-import { loadResendWebhookSecret, markSubscriberLeft } from "@altpress/core";
+import { loadResendWebhookSecret, markSubscriberLeft, recordMailEvent } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
@@ -65,19 +65,33 @@ function addresses(value: unknown): string[] {
   return list.filter((item): item is string => typeof item === "string");
 }
 
+/** Counts a delivery fact for its issue (D-086). Without the fingerprint key nothing is counted. */
+async function countMail(
+  env: Env,
+  db: ReturnType<typeof createDb>,
+  event: Parameters<typeof recordMailEvent>[2],
+): Promise<void> {
+  if (!env.FINGERPRINT_KEY) return;
+  await recordMailEvent(db, env.FINGERPRINT_KEY, event);
+}
+
 /**
  * What a signed event means for the list. A hard bounce, a spam complaint and an unsubscribe in
  * Resend each remove the reader. A soft bounce, a delay, an open or a click change nothing.
  * Someone who joins again in Resend is not added back here.
  */
-async function applyEvent(env: Env, event: unknown): Promise<void> {
+async function applyEvent(env: Env, event: unknown, eventId: string): Promise<void> {
   const { type, data: raw } = asRecord(event);
   const data = asRecord(raw);
   const db = createDb(env.DB);
-  if (type === "email.bounced") {
+  if (type === "email.delivered") {
+    await countMail(env, db, { eventId, kind: "delivered", broadcastId: data.broadcast_id });
+  } else if (type === "email.bounced") {
     if (asRecord(data.bounce).type !== "Permanent") return;
+    await countMail(env, db, { eventId, kind: "bounced", broadcastId: data.broadcast_id });
     for (const email of addresses(data.to)) await markSubscriberLeft(db, email, "bounced");
   } else if (type === "email.complained") {
+    await countMail(env, db, { eventId, kind: "complained", broadcastId: data.broadcast_id });
     for (const email of addresses(data.to)) await markSubscriberLeft(db, email, "complained");
   } else if (type === "contact.updated" && data.unsubscribed === true) {
     for (const email of addresses(data.email)) await markSubscriberLeft(db, email, "unsubscribed");
@@ -124,7 +138,7 @@ export function webhookRoutes() {
       return c.json(problem("invalid_input", "The body is not JSON."), 400);
     }
     // A failure here is a 500, so Resend sends the call again. Running it twice does no harm.
-    await applyEvent(c.env, event);
+    await applyEvent(c.env, event, headers.id);
     return c.json({ ok: true });
   });
 

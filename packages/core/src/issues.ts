@@ -4,6 +4,7 @@ import { type ApprovalRecord, gate } from "./approvals";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { loadContactConfig, loadSendingConfig } from "./email-settings";
 import { CoreError } from "./errors";
+import { type DeliveryCounts, loadDeliveryCounts, NO_DELIVERY } from "./issue-mail";
 import { assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { postPreview } from "./posts";
@@ -30,10 +31,15 @@ export interface IssueItem {
   recipientCount: number | null;
   /** One plain sentence about why the send failed. Empty unless it failed. */
   failure: string;
+  /**
+   * What Resend reported about the emails of this issue (D-086). Only the list has it (all 0 until
+   * Resend reports). The answers that make or change one issue do not.
+   */
+  delivery?: DeliveryCounts;
   createdAt: Date;
 }
 
-export function item(row: IssueRecord, postTitle: string): IssueItem {
+export function item(row: IssueRecord, postTitle: string, delivery?: DeliveryCounts): IssueItem {
   return {
     id: row.id,
     postId: row.postId,
@@ -43,6 +49,7 @@ export function item(row: IssueRecord, postTitle: string): IssueItem {
     sentAt: row.sentAt,
     recipientCount: row.recipientCount,
     failure: row.failure,
+    ...(delivery ? { delivery } : {}),
     createdAt: row.createdAt,
   };
 }
@@ -153,8 +160,14 @@ export async function listIssues(
     .limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
+  const delivery = await loadDeliveryCounts(
+    db,
+    page.map((entry) => entry.row.id),
+  );
   return {
-    items: page.map((entry) => item(entry.row, entry.title)),
+    items: page.map((entry) =>
+      item(entry.row, entry.title, delivery.get(entry.row.id) ?? NO_DELIVERY),
+    ),
     nextCursor: rows.length > limit && last ? encodeCursor(last.row.createdAt, last.row.id) : null,
   };
 }
