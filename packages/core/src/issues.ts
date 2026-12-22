@@ -23,6 +23,12 @@ export interface IssueItem {
   status: IssueStatus;
   /** Empty means "as soon as the send starts". */
   scheduledFor: Date | null;
+  /** When the email was handed to Resend. Empty until then. */
+  sentAt: Date | null;
+  /** How many confirmed readers there were at that moment. Empty until then. */
+  recipientCount: number | null;
+  /** One plain sentence about why the send failed. Empty unless it failed. */
+  failure: string;
   createdAt: Date;
 }
 
@@ -33,6 +39,9 @@ function item(row: IssueRecord, postTitle: string): IssueItem {
     postTitle,
     status: row.status,
     scheduledFor: row.scheduledFor,
+    sentAt: row.sentAt,
+    recipientCount: row.recipientCount,
+    failure: row.failure,
     createdAt: row.createdAt,
   };
 }

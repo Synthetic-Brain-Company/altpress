@@ -490,6 +490,15 @@ export const issues = sqliteTable(
     approvalId: text("approval_id"),
     /** The Idempotency-Key the ask was made with, so a retry gets the same issue. */
     idempotencyKey: text("idempotency_key"),
+    /** The Resend broadcast ID, encrypted (table + column + row ID as additional data). Empty until it is made. */
+    broadcastKeyVersion: integer("broadcast_key_version"),
+    broadcastIv: text("broadcast_iv"),
+    broadcastCiphertext: text("broadcast_ciphertext"),
+    /** When the send was handed to Resend, and to how many confirmed readers at that time. */
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    recipientCount: integer("recipient_count"),
+    /** A short plain sentence for the writer when the send failed. Never holds a key or an address. */
+    failure: text("failure").notNull().default(""),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -950,3 +950,17 @@ Entry format:
 - **Not checked yet:** whether the sender domain is verified in Resend. The send will fail clearly if it is not. A check before queueing can come with the screens.
 - Existing test files changed: only the lists of tables to drop, so the new table is cleared between tests (`migrate.ts`, `db.test.ts`, `auth.test.ts`, `core.test.ts`), plus `issues` in the expected table list in `db.test.ts`. No assertion was weakened.
 
+## D-080: Sending the issue (third piece of sending an issue)
+
+**Status:** Proposed
+**Decision:**
+- **One run for each issue.** The `SendIssue` Workflow has the issue's ID as its run ID, so Cloudflare refuses a second run for the same issue. The routes start it right after the issue is queued (a person's ask, or an approval). If the start fails, the 5-minute clock starts a run for any issue that has been `queued` for more than 10 minutes (20 at most each time).
+- **Steps.** Check the issue and the post (stop and mark `failed` if the post is no longer live or nobody has confirmed) → wait for the send time if there is one → add new readers to Resend → make the broadcast (a draft in the chosen segment, from the sender address, the post title as the subject) and keep its ID → send it → mark the issue `sent` with the time and the reader count.
+- **Why twice is safe.** `SendLock`, one Durable Object for each issue, holds only a word: `new`, `created`, `sending`, `sent`. It says `go` to the first run that asks to send. A run that finds `sending` knows an earlier try began and does not know how it ended, so it asks Resend for the broadcast's status and sends only if it is still `draft`. Resend's pages do not say what happens if a broadcast is sent twice, and show no idempotency key for broadcasts, so this lock is the only guard.
+- **Broadcast ID.** Kept encrypted in D1 (AES-256-GCM, table, column and row ID as additional data, key version stored). The lock holds no ID and no text.
+- **Failures.** A short failure (Resend busy or down, 429, 5xx) is tried again up to 4 times with growing waits. A refusal (key, 4xx) stops at once. The issue becomes `failed` with one plain sentence for the writer, never a key or an address. If the failure came after the send began, the sentence says we cannot tell whether the email went out and tells the writer to check Resend, because it may have.
+- **Only the clock-less, one-way path.** A `failed` issue is not tried again, because a post is emailed once. Giving a failed issue another try (and cancelling a scheduled send) are not built yet.
+- **Not tested for real:** the Durable Object's one-call-at-a-time rule (the tests run the lock's logic with plain storage), the real Workflow engine, the real ResendGate and Resend itself. The first real send should use a small test segment with only your own address.
+- **Config.** `SendLock` and `SendIssue` are added to both configs (the real one and the one the setup command writes). A site gets them with the next update. Migration 0020 (additive) adds the broadcast ID, the time, the reader count and the failure sentence to `issues`.
+- **A lost "sent" mark.** If the email went out but the final write to D1 fails, a retry sees the lock say `sent` and writes the mark again. That write is safe to repeat.
+

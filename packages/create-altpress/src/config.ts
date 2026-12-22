@@ -30,7 +30,9 @@ export default defineConfig({
     observability: { enabled: true },
     exports: {
       ResendGate: exports.durableObject({ storage: "sqlite" }),
+      SendLock: exports.durableObject({ storage: "sqlite" }),
       PublishWorkflow: exports.workflow({ name: ${quote("site name", `${site.name}-publish`)} }),
+      SendIssue: exports.workflow({ name: ${quote("site name", `${site.name}-send`)} }),
     },
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     env: {

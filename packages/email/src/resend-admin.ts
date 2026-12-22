@@ -48,10 +48,10 @@ function asText(value: unknown): string {
 }
 
 /**
- * Calls to Resend for the settings screen and for new contacts. Pass the gate's fetch from the Worker,
- * because Resend allows 10 requests a second per account. Errors never hold the key.
+ * One call to Resend. Pass the gate's fetch from the Worker, because Resend allows 10 requests a
+ * second per account. Errors never hold the key.
  */
-export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetch }): ResendAdmin {
+function createCall(options: { apiKey: string; fetch?: typeof fetch }) {
   const fetchFn = options.fetch ?? fetch;
 
   async function call(method: "GET" | "POST", path: string, payload?: unknown): Promise<unknown> {
@@ -104,6 +104,12 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
     );
   }
 
+  return call;
+}
+
+/** Calls to Resend for the settings screen and for new contacts. */
+export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetch }): ResendAdmin {
+  const call = createCall(options);
   const get = (path: string) => call("GET", path);
 
   function items(body: unknown): Record<string, unknown>[] {
@@ -152,6 +158,65 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
     async listSegments() {
       const body = await get(`/segments?limit=${PAGE_LIMIT}`);
       return items(body).map((item) => ({ id: asText(item.id), name: asText(item.name) }));
+    },
+  };
+}
+
+export interface BroadcastInput {
+  segmentId: string;
+  /** `Name <address>` or just the address. */
+  from: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Only for our own reference in the Resend dashboard. */
+  name: string;
+}
+
+/** The three calls that send a newsletter. They are kept apart from `ResendAdmin` on purpose. */
+export interface ResendBroadcasts {
+  /** Makes a draft broadcast. It sends nothing. Returns its ID. */
+  createBroadcast(input: BroadcastInput): Promise<string>;
+  /** Sends a draft broadcast now. Calling it twice is the caller's mistake: use `getBroadcastStatus` first when unsure. */
+  sendBroadcast(id: string): Promise<void>;
+  /** `draft` means nothing has gone out. Any other word means Resend has taken it. */
+  getBroadcastStatus(id: string): Promise<string>;
+}
+
+export function createResendBroadcasts(options: {
+  apiKey: string;
+  fetch?: typeof fetch;
+}): ResendBroadcasts {
+  const call = createCall(options);
+  function checkedId(id: string): string {
+    if (!ID_PATTERN.test(id)) throw new EmailError("invalid_input", "That ID is not valid.");
+    return id;
+  }
+  return {
+    async createBroadcast(input) {
+      checkedId(input.segmentId);
+      const body = asRecord(
+        await call("POST", "/broadcasts", {
+          segment_id: input.segmentId,
+          from: input.from,
+          subject: input.subject,
+          html: input.html,
+          text: input.text,
+          name: input.name,
+        }),
+      );
+      const id = asText(body.id);
+      if (!ID_PATTERN.test(id)) {
+        throw new EmailError("provider_error", "Resend sent an answer we could not read.", true);
+      }
+      return id;
+    },
+    async sendBroadcast(id) {
+      await call("POST", `/broadcasts/${checkedId(id)}/send`, {});
+    },
+    async getBroadcastStatus(id) {
+      const body = asRecord(await call("GET", `/broadcasts/${checkedId(id)}`));
+      return asText(body.status);
     },
   };
 }

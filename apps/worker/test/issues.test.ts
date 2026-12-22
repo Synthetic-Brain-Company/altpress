@@ -149,7 +149,17 @@ describe("POST /api/v1/issues by a person", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = (await res.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(
-      ["createdAt", "id", "postId", "postTitle", "scheduledFor", "status"].sort(),
+      [
+        "createdAt",
+        "failure",
+        "id",
+        "postId",
+        "postTitle",
+        "recipientCount",
+        "scheduledFor",
+        "sentAt",
+        "status",
+      ].sort(),
     );
     expect(body).toMatchObject({
       postId,

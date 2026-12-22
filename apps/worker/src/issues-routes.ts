@@ -4,6 +4,7 @@ import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, staffGuard } from "./owner-guard";
+import { startSendWorkflow } from "./send-start";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -36,6 +37,9 @@ function present(item: IssueItem) {
     postTitle: item.postTitle,
     status: item.status,
     scheduledFor: item.scheduledFor ? item.scheduledFor.toISOString() : null,
+    sentAt: item.sentAt ? item.sentAt.toISOString() : null,
+    recipientCount: item.recipientCount,
+    failure: item.failure,
     createdAt: item.createdAt.toISOString(),
   };
 }
@@ -61,7 +65,7 @@ export function issuesRoutes() {
 
   /**
    * Asks to email a live post to the confirmed readers. A person with the right role: 201 with the
-   * queued issue. A key with `send:request`: 202 with the approval request, and nothing is queued
+   * queued issue and its send run starts. A key with `send:request`: 202 with the approval request, and nothing is queued
    * until a person approves. `Idempotency-Key` makes a retry safe: the same issue comes back.
    */
   app.post("/", async (c) => {
@@ -87,6 +91,8 @@ export function issuesRoutes() {
         202,
       );
     }
+    // The run waits for the send time itself. A start that fails is caught by the 5-minute clock.
+    await startSendWorkflow(() => c.executionCtx, result.issue.id);
     return c.json(present(result.issue), 201);
   });
 

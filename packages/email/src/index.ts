@@ -125,9 +125,12 @@ export function createResendProvider(options: ResendOptions): EmailProvider {
 }
 
 export {
+  type BroadcastInput,
   createResendAdmin,
+  createResendBroadcasts,
   type DomainRecord,
   type ResendAdmin,
+  type ResendBroadcasts,
   type ResendDomain,
   type ResendSegment,
 } from "./resend-admin";

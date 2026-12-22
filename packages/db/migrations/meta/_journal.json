@@ -141,6 +141,13 @@
       "when": 1797939671775,
       "tag": "0019_tan_mauler",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797941120848,
+      "tag": "0020_volatile_callisto",
+      "breakpoints": true
     }
   ]
 }

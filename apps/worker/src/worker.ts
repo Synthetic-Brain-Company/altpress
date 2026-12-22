@@ -6,10 +6,13 @@ import { withEdgeCache } from "./edge-cache";
 import { withOAuth } from "./oauth";
 import { gateFetch } from "./resend-gate";
 import { limitSearch } from "./search-limit";
+import { startStaleSends } from "./send-start";
 import { syncSubscribers } from "./subscriber-sync";
 
 export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
+export { SendLock } from "./send-lock";
+export { SendIssue } from "./send-workflow";
 
 const app = createApp();
 
@@ -51,6 +54,8 @@ export default {
   /** The 5-minute clock: publishes scheduled posts that are due, then removes posts that were 30 days in the trash. */
   async scheduled(_controller, env, ctx) {
     await runClock(createDb(env.DB));
+    // An issue that was queued but never got a send run (the start failed). One run for each issue.
+    await startStaleSends(createDb(env.DB), () => ctx);
     // Makes a Resend contact for readers who confirmed while Resend was not ready (D-074).
     await syncSubscribers(env, { fetchFn: gateFetch(ctx.exports.ResendGate.getByName("resend")) });
   },
