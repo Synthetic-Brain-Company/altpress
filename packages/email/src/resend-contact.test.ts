@@ -29,9 +29,8 @@ describe("addContact", () => {
       email: "reader@example.test",
       segments: [{ id: "seg_1" }],
     });
-    expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe(
-      "Bearer re_secretkey",
-    );
+    const headers = (calls[0]?.init.headers ?? {}) as Record<string, string>;
+    expect(headers.authorization).toBe("Bearer re_secretkey");
   });
 
   it("only adds the segment when the contact is already there (409)", async () => {
