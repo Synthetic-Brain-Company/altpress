@@ -30,6 +30,7 @@ interface Call {
 function fakeRunner(replies: Record<string, Partial<RunResult>> = {}) {
   const calls: Call[] = [];
   const defaults: Record<string, string> = {
+    "whoami --json": JSON.stringify({ authenticated: true, tokenValid: true }),
     "d1 create": JSON.stringify({ result: { uuid: DB_ID } }),
     "kv namespaces create": JSON.stringify({ result: { id: KV_ID } }),
     "workers secrets list": "MASTER_KEY FINGERPRINT_KEY BETTER_AUTH_SECRET",
@@ -91,13 +92,14 @@ describe("runSetup", () => {
 
   it("signs in only when Cloudflare says nobody is signed in", async () => {
     const signedOut = fakeRunner({ "whoami --json": { code: 1 } });
-    await runSetup(answers, options(signedOut.runner));
-    const login = signedOut.calls.find((call) => call.args[3] === "login");
+    await expect(runSetup(answers, options(signedOut.runner))).rejects.toThrow(/did not work/);
+    const login = signedOut.calls.find((call) => call.args[3] === "auth");
+    expect(login?.args.slice(3)).toEqual(["auth", "login"]);
     expect(login?.options.inherit).toBe(true);
 
     const signedIn = fakeRunner();
     await runSetup(answers, options(signedIn.runner));
-    expect(signedIn.calls.some((call) => call.args[3] === "login")).toBe(false);
+    expect(signedIn.calls.some((call) => call.args[3] === "auth")).toBe(false);
   });
 
   it("keeps secrets out of every command line and out of the config file", async () => {
