@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 53: Owner account on Windows (branch `fix/owner-query`)
+
+**Date:** 2026-12-22
+**Scope:** Setup run 7 deployed the site, then failed with `Invalid JSON in --batch` when it made the owner.
+**Done:** The owner is made with two `d1 query --sql` calls with safe SQL strings (D-070). `sqlLiteral` and `inlineParams`. The SQL has no double quotes. Changeset (patch).
+**Decisions:** D-070.
+**Checked:** biome, lint, typecheck, unit tests, `db:check`, licence check, test-integrity. 5 mutation checks, all fail a test. The two statements ran in SQLite on the real migrated schema with a tricky name.
+**Open:** The site `site7` is deployed but has no owner. It must be deleted in the Cloudflare dashboard, or the owner made by hand. Not run on a real Windows machine yet.
+
+
 ## Session 52: Setup checks names and cleans up (branch `fix/setup-robust`)
 
 **Date:** 2026-12-22

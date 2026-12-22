@@ -108,6 +108,7 @@ describe("runSetup", () => {
       "deploy --secrets-file FILE",
       "workers secrets list",
       `d1 query ${DB_ID}`,
+      `d1 query ${DB_ID}`,
     ]);
     expect(calls[0]?.args.slice(0, 2)).toEqual(["pnpm", "install"]);
   });
@@ -193,17 +194,19 @@ describe("runSetup", () => {
     );
   });
 
-  it("creates the owner with the address in a batch, not in the SQL text", async () => {
+  it("creates the owner with two queries that have no double quotes", async () => {
     const { runner, calls } = fakeRunner();
     await runSetup(answers, options(runner));
-    const query = calls.find((call) => call.args[3] === "d1" && call.args[4] === "query");
-    const batch = JSON.parse(query?.args[query.args.indexOf("--batch") + 1] ?? "[]") as {
-      sql: string;
-      params: string[];
-    }[];
-    expect(batch).toHaveLength(2);
-    expect(batch[0]?.params).toContain("kavya@example.test");
-    expect(batch[0]?.sql).not.toContain("kavya@example.test");
+    const queries = calls.filter((call) => call.args[3] === "d1" && call.args[4] === "query");
+    expect(queries).toHaveLength(2);
+    for (const query of queries) {
+      const sql = query.args[query.args.indexOf("--sql") + 1] ?? "";
+      expect(sql).not.toContain('"');
+      expect(sql).not.toContain("?");
+      expect(query.args).not.toContain("--batch");
+    }
+    expect(queries[0]?.args.join(" ")).toContain("'kavya@example.test'");
+    expect(queries[1]?.args.join(" ")).toContain("char(34)");
   });
 
   it("prints the first sign-in link once, at the end", async () => {

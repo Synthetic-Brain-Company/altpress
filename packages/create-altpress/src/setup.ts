@@ -67,6 +67,24 @@ export function describePlan(answers: SetupAnswers): string[] {
   ];
 }
 
+/**
+ * A piece of text as a SQL string. A single quote is doubled. A double quote and a percent sign
+ * are written with `char()`, because the Windows command line loses the first and expands the second.
+ */
+export function sqlLiteral(text: string): string {
+  const safe = text
+    .replace(/'/g, "''")
+    .replace(/"/g, "'||char(34)||'")
+    .replace(/%/g, "'||char(37)||'");
+  return `'${safe}'`;
+}
+
+/** Puts each `?` of the SQL in order with its text as a SQL string. */
+export function inlineParams(sql: string, params: string[]): string {
+  let index = 0;
+  return sql.replace(/\?/g, () => sqlLiteral(params[index++] ?? ""));
+}
+
 /** True when `text` holds `name` as a whole name, not as a part of a longer one. */
 export function hasName(text: string, name: string): boolean {
   return new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
@@ -279,11 +297,16 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     siteUrl,
     now: options.now(),
   });
-  await must(
-    "Creating the owner account",
-    cf(["d1", "query", databaseId, "--batch", JSON.stringify(owner.statements)]),
-    "The site is deployed, but nobody can sign in yet. Ask for help.",
-  );
+  // One query for each statement, with the text put into the SQL as safe literals. A JSON argument
+  // does not survive the Windows command line (its double quotes are lost), and a SQL text with no
+  // double quotes does.
+  for (const statement of owner.statements) {
+    await must(
+      "Creating the owner account",
+      cf(["d1", "query", databaseId, "--sql", inlineParams(statement.sql, statement.params)]),
+      "The site is deployed, but nobody can sign in yet. Ask for help.",
+    );
+  }
 
   log("");
   log("Your site is ready.");

@@ -56,7 +56,7 @@ export async function planOwner(input: OwnerInput): Promise<OwnerPlan> {
   return {
     statements: [
       {
-        sql: `INSERT INTO "user" (id, name, email, email_verified, role, created_at, updated_at) VALUES (?, ?, ?, 1, 'owner', ${now}, ${now})`,
+        sql: `INSERT INTO user (id, name, email, email_verified, role, created_at, updated_at) VALUES (?, ?, ?, 1, 'owner', ${now}, ${now})`,
         params: [generateId("usr"), input.name.trim(), email],
       },
       {
