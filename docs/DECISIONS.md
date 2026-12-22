@@ -826,3 +826,14 @@ Entry format:
 - **Not changed:** the update command, the API, migrations. No new package.
 **Why:** Mridu hit this on the fifth run. Fixing one failure at a time was not enough: any failure after a create step blocked the next try.
 
+## D-070: The owner account is made with plain SQL, not a JSON argument
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** On Mridu's seventh run everything worked up to the last step. The owner query failed with `Invalid JSON in --batch`. The Windows command line loses the double quotes inside the JSON argument.
+- **Fix.** The setup sends one `d1 query --sql` call for each of the two statements. The text values are put into the SQL as safe strings: a single quote is doubled, and a double quote or a percent sign is written with `char()` (the Windows command line loses the first and expands the second). The SQL itself has no double quotes: the table name is `user`, not `"user"`.
+- **Why it is safe.** The values come from the owner's own answers (name, email) and from our own random token. The quoting is covered by tests, and the statements were run on the real migrated schema in SQLite with a name that has `"`, `'` and `%`.
+- **Replaces** the old test "creates the owner with the address in a batch, not in the SQL text": that test required the old design.
+- **Not changed:** API, migrations, other packages. No new package.
+**Why:** Without it no owner can be made on Windows, so nobody can sign in.
+
