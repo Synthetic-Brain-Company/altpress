@@ -1,7 +1,7 @@
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Runner, RunOptions, RunResult } from "./cf.ts";
+import { failureReason, type Runner, type RunOptions, type RunResult } from "./cf.ts";
 import { renderConfig, type SiteConfig } from "./config.ts";
 import type { Fetch } from "./download.ts";
 
@@ -122,7 +122,10 @@ export async function runUpdate(options: UpdateOptions): Promise<void> {
 
   async function must(step: string, result: Promise<RunResult>, hint: string): Promise<string> {
     const done = await result;
-    if (done.code !== 0) throw new UpdateError(`${step} did not work. ${hint}`);
+    if (done.code !== 0) {
+      const reason = failureReason(done);
+      throw new UpdateError(`${step} did not work.${reason ? ` It said: ${reason}` : ""} ${hint}`);
+    }
     return `${done.stdout}\n${done.stderr}`;
   }
 

@@ -23,7 +23,8 @@ const SAFE_ARGUMENT = /^[\w@%+=:,./\\-]+$/;
 
 /**
  * How to start one command. On Windows, `pnpm` is a script file (`pnpm.cmd`), and Node can start
- * it only through the shell. Arguments with spaces or special characters are put in quotes.
+ * it only through the shell. The shell gets one line of text, with any argument that has a space
+ * or a special character in double quotes.
  */
 export function spawnPlan(
   command: string,
@@ -33,7 +34,18 @@ export function spawnPlan(
   if (platform !== "win32") return { command, args, shell: false };
   const quote = (value: string) =>
     SAFE_ARGUMENT.test(value) ? value : `"${value.replace(/"/g, '""')}"`;
-  return { command: quote(command), args: args.map(quote), shell: true };
+  return { command: [command, ...args].map(quote).join(" "), args: [], shell: true };
+}
+
+/** The first lines of what a failed command said, so the owner sees the real reason. */
+export function failureReason(result: { stdout: string; stderr: string }): string {
+  const text = (result.stderr.trim() || result.stdout.trim()).split(/\r?\n/);
+  const lines = text
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(" ");
+  return lines.length > 300 ? `${lines.slice(0, 300)}...` : lines;
 }
 
 export const nodeRunner: Runner = {
