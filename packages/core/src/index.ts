@@ -65,6 +65,7 @@ export {
   STALE_AFTER_MS,
   saveBroadcastId,
 } from "./issue-send";
+export { sendTestEmail, type TestEmailJob } from "./issue-test";
 export { type IssueItem, listIssues, type SendIssueResult, sendIssue } from "./issues";
 export {
   deleteCategory,

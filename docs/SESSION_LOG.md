@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 66: The test email (branch `feat/test-email`)
+
+**Date:** 2026-12-22
+**Scope:** "Send a test to me" (D-083).
+**Done:** `sendTestEmail` in `packages/core`, `POST /api/v1/issues/test`, a "Send a test to me" button in the Email to readers panel. Only an Owner or Editor, only to their own address, no approval, logged.
+**Checked:** lint, typecheck, unit and Workers tests, 10 mutation checks (all caught).
+**Open:** Not tried against real Resend or in a browser. No limit for each person. Delivery numbers, cancel and retry, sender domain check.
+
 ## Session 65: The request_send tool (branch `feat/send-tool`)
 
 **Date:** 2026-12-22

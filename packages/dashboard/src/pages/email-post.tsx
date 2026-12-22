@@ -9,6 +9,7 @@ import {
   issuesApi,
   readersLabel,
   sendButtonLabel,
+  TEST_SENT_NOTE,
 } from "../lib/issues";
 import { ApiProblem } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
@@ -33,6 +34,7 @@ export function EmailPost({ postId }: { postId: string }) {
   const [later, setLater] = useState(false);
   const [when, setWhen] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [testNote, setTestNote] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
 
   const issue = useQuery({
@@ -52,6 +54,16 @@ export function EmailPost({ postId }: { postId: string }) {
       void queryClient.invalidateQueries({ queryKey: ["issues"] });
       setOpen(false);
     },
+    onError: (error) => setProblem(problemText(error)),
+  });
+
+  const sendTest = useMutation({
+    mutationFn: () => issuesApi.test(postId),
+    onMutate: () => {
+      setProblem(null);
+      setTestNote(null);
+    },
+    onSuccess: () => setTestNote(TEST_SENT_NOTE),
     onError: (error) => setProblem(problemText(error)),
   });
 
@@ -172,6 +184,19 @@ export function EmailPost({ postId }: { postId: string }) {
               {problem}
             </p>
           ) : null}
+          {testNote ? (
+            <p role="status" className="mt-2 text-xs text-muted">
+              {testNote}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={sendTest.isPending}
+            onClick={() => sendTest.mutate()}
+            className={`${BUTTON} mt-3`}
+          >
+            {sendTest.isPending ? "Sending the test…" : "Send a test to me"}
+          </button>
           <div className="mt-3 flex gap-2">
             <button
               type="button"

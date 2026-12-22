@@ -34,6 +34,13 @@ export const issuesApi = {
     const page = await call<IssuesPage>(`?${query}`, {}, "/api/v1/issues");
     return page.data[0] ?? null;
   },
+  /** Sends the post as an email to the signed-in person only. The address is never sent. */
+  test: (postId: string) =>
+    call<{ sent: true }>(
+      "/test",
+      { method: "POST", body: JSON.stringify({ postId }) },
+      "/api/v1/issues",
+    ),
   /** Queues the email. Without `scheduledAt` it goes out as soon as the send starts. */
   send: (postId: string, scheduledAt?: string) =>
     call<IssueItem>(
@@ -112,6 +119,10 @@ export function emailedNote(item: Pick<IssueItem, "status" | "recipientCount">):
       return "Email failed";
   }
 }
+
+/** What the panel says after a test email went out. */
+export const TEST_SENT_NOTE =
+  "Test sent to your own address. It can take a minute to arrive. Check your spam folder too.";
 
 export const NEWSLETTER_EMPTY = {
   title: "No issues yet",
