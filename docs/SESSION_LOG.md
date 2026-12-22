@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 48: Setup on Windows, part 2 (branch `fix/windows-spawn`)
+
+**Date:** 2026-12-22
+**Scope:** Mridu's second real run on Windows got past the download and failed at `spawn pnpm ENOENT`.
+**Done:** No migration, no API change, no new package. `cf.ts`: new `spawnPlan` (shell on Windows, quoted arguments); `nodeRunner` uses it. New test file `spawn-plan.test.ts` (3 tests). Changeset: `create-altpress` patch.
+**Decisions:** D-065 (Proposed).
+**Checked:** biome, typecheck, unit tests (62 in the package). 3 code breaks, all failed a test. Not run on real Windows by me.
+**Not done:** the rest of the first real run (Cloudflare sign-in, creating the resources, publishing). The Deploy to Cloudflare button idea (see chat) is not built. Note for Mridu: the failed run left files in `my-site3`; use a new folder name.
+**Status:** Complete
+
+---
+
 ## Session 47: Setup on Windows (branch `fix/windows-unpack`)
 
 **Date:** 2026-12-22
