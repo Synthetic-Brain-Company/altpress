@@ -1,20 +1,26 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CircleCheck,
   Clock,
+  Download,
   type LucideIcon,
   MailX,
   OctagonAlert,
+  Trash2,
   UserMinus,
   Users,
 } from "lucide-react";
 import { useState } from "react";
+import { authClient } from "../lib/auth-client";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import {
   ageLabel,
+  canEraseSubscribers,
   emptyText,
+  eraseWarning,
   SUBSCRIBER_TABS,
+  SUBSCRIBERS_EXPORT_URL,
   SUBSCRIBERS_PAGE_SIZE,
   type SubscriberItem,
   type SubscriberStatus,
@@ -54,23 +60,76 @@ function StatusChip({ status }: { status: SubscriberStatus }) {
   );
 }
 
-function Row({ item }: { item: SubscriberItem }) {
+function Row({ item, mayErase }: { item: SubscriberItem; mayErase: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const queryClient = useQueryClient();
+  const erase = useMutation({
+    mutationFn: () => subscribersApi.erase(item.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["subscribers"] }),
+  });
   return (
-    <tr className="border-b border-subtle hover:bg-hover">
-      <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
-        {item.email}
-        {item.readingInsights ? (
-          <span className="block text-xs font-normal text-muted">Agreed to reading insights</span>
-        ) : null}
-      </td>
-      <td className="py-2.5 pr-3">
-        <StatusChip status={item.status} />
-      </td>
-      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{sourceLabel(item.source)}</td>
-      <td className="py-2.5 whitespace-nowrap text-muted">
-        {item.confirmedAt ? ageLabel(item.confirmedAt) : `Asked ${ageLabel(item.joinedAt)}`}
-      </td>
-    </tr>
+    <>
+      <tr className="border-b border-subtle hover:bg-hover">
+        <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
+          {item.email}
+          {item.readingInsights ? (
+            <span className="block text-xs font-normal text-muted">Agreed to reading insights</span>
+          ) : null}
+        </td>
+        <td className="py-2.5 pr-3">
+          <StatusChip status={item.status} />
+        </td>
+        <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{sourceLabel(item.source)}</td>
+        <td className="py-2.5 whitespace-nowrap text-muted">
+          {item.confirmedAt ? ageLabel(item.confirmedAt) : `Asked ${ageLabel(item.joinedAt)}`}
+          {mayErase && !asking ? (
+            <button
+              type="button"
+              onClick={() => {
+                erase.reset();
+                setAsking(true);
+              }}
+              className="ml-3 inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
+            >
+              <Trash2 size={12} aria-hidden />
+              Erase
+              <span className="sr-only"> {item.email}</span>
+            </button>
+          ) : null}
+        </td>
+      </tr>
+      {asking ? (
+        <tr className="border-b border-subtle">
+          <td colSpan={4} className="py-2">
+            <div className="rounded-md border border-subtle bg-sunken p-2">
+              <p className="text-xs whitespace-normal">{eraseWarning(item.email)}</p>
+              <div className="mt-2 flex gap-1">
+                <button
+                  type="button"
+                  disabled={erase.isPending}
+                  onClick={() => erase.mutate()}
+                  className="flex h-7 items-center rounded-md border border-danger-border bg-danger-tint px-2 text-xs font-medium text-danger-ink disabled:opacity-70"
+                >
+                  {erase.isPending ? "Erasing…" : "Erase this reader"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAsking(false)}
+                  className="flex h-7 items-center rounded-md border border-control bg-raised px-2 text-xs"
+                >
+                  Cancel
+                </button>
+              </div>
+              {erase.isError ? (
+                <p role="alert" className="mt-2 text-xs text-danger-ink">
+                  {problemText(erase.error)}
+                </p>
+              ) : null}
+            </div>
+          </td>
+        </tr>
+      ) : null}
+    </>
   );
 }
 
@@ -80,6 +139,14 @@ export function Subscribers() {
   // Cursors of the pages already seen. The last one is the page on screen.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const cursor = cursors[cursors.length - 1] ?? null;
+
+  const session = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => (await authClient().getSession()).data,
+  });
+  const mayErase = canEraseSubscribers(
+    (session.data?.user as { role?: unknown } | undefined)?.role,
+  );
 
   const counts = useQuery({ queryKey: ["subscribers", "count"], queryFn: subscribersApi.count });
   const list = useQuery({
@@ -98,7 +165,15 @@ export function Subscribers() {
 
   return (
     <div className="px-8 py-6">
-      <h1 className={HEADING}>Subscribers</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className={HEADING}>Subscribers</h1>
+        {mayErase ? (
+          <a href={SUBSCRIBERS_EXPORT_URL} download className={PAGE_BUTTON}>
+            <Download size={14} aria-hidden className="mr-1.5" />
+            Download list (CSV)
+          </a>
+        ) : null}
+      </div>
       <p className="mt-1 text-[13px] text-muted">
         {counts.data
           ? `${counts.data.byStatus.confirmed} confirmed readers. Only readers who clicked the confirm link get your newsletter.`
@@ -175,7 +250,7 @@ export function Subscribers() {
             </thead>
             <tbody>
               {list.data.data.map((item) => (
-                <Row key={item.id} item={item} />
+                <Row key={item.id} item={item} mayErase={mayErase} />
               ))}
             </tbody>
           </table>

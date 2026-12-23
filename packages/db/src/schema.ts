@@ -496,6 +496,18 @@ export const consents = sqliteTable(
   ],
 );
 
+/**
+ * An address that the owner erased (D-094). It is a one-way fingerprint (HMAC with the fingerprint
+ * key), never the address. A later import or any other way to add people without their own click
+ * must skip these. A person can still sign up again with the form: that is their own choice.
+ */
+export const erasedEmails = sqliteTable("erased_emails", {
+  fingerprint: text("fingerprint").primaryKey(),
+  erasedAt: integer("erased_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const TOPIC_DEFAULTS = ["opt_in", "opt_out"] as const;
 export type TopicDefault = (typeof TOPIC_DEFAULTS)[number];
 

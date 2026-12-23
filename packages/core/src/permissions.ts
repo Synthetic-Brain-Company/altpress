@@ -29,6 +29,7 @@ export type Action =
   | "issues.send"
   | "subscribers.read"
   | "subscribers.export"
+  | "subscribers.erase"
   | "settings.manage"
   | "keys.manage"
   | "approvals.read"

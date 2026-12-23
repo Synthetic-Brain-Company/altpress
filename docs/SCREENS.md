@@ -196,7 +196,7 @@ The full list of readers in a table: name, status, topics, joined date, where th
 
 We kept the columns to the ones that help a writer decide something. "Reads to the end" is there because it says more about a reader than opens do.
 
-Built so far (D-092): a small line under the address, "Agreed to reading insights", for readers who ticked the box on the confirm page. Not built: topics, how often they read to the end, ticking rows.
+Built so far (D-092): a small line under the address, "Agreed to reading insights", for readers who ticked the box on the confirm page. Built (D-094): for the owner only, a "Download list (CSV)" button and an Erase action on each row that asks first. Not built: topics, how often they read to the end, ticking rows, erasing many at once.
 
 Ideas from: Buttondown's subscriber list, which shows source and engagement next to each person.
 

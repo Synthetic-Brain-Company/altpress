@@ -1124,3 +1124,15 @@ Entry format:
 - **The record only grows.** A change is a new `consents` row with the page as its source. Saving the same answer again adds no row.
 - **Not built:** erasing consent rows when a subscriber is erased, an export of a reader's own record, topics on this page, and any use of the answer. Personal tracking still must not start until Mridu has settled the consent questions in `CLAUDE.md` > Open decisions.
 - **No migration.**
+
+## D-094: Erase a reader, and download the list
+
+**Status:** Proposed
+**Decision:**
+- **Download.** The owner can download the subscriber list as a CSV file from the Subscribers page. It has every status, so a writer can leave with the whole list (`CLAUDE.md` > Ownership is the product). Only the owner may, because the file holds every address. An editor and an agent key cannot. The full zip of posts and images is a later piece.
+- **Erase.** The owner clicks Erase on a reader and reads what goes and what stays. Then we remove the contact in Resend, and after that the reader and all their consent answers here. Resend goes first: if it fails, nothing changed here and the owner tries again. We never lose track of an address that is still at Resend.
+- **Only a person.** Agent keys cannot erase, and the route refuses them. Deleting data is a thing a person decides (`CLAUDE.md` > Hard rules 2). The click on "Erase this reader" is that decision, so there is no second approval card.
+- **A one-way stamp stays.** We keep a fingerprint of the address (HMAC with the fingerprint key, label `erased:`), not the address. A later import or any code that adds people without their own click must check `wasErased` first. A person can still sign up again with the form: that is their own choice and a new double opt-in.
+- **The log stays, without the address.** `subscriber.erased` keeps the reader's ID and old status. `subscribers.exported` keeps only a row count.
+- **Migration 0026 is additive:** the `erased_emails` table.
+- **Not built:** nothing calls `wasErased` yet, because there is no import. Erasing in bulk. Erasing from the reader's side. The full export zip.
