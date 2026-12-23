@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 79: The nightly backup to R2 (branch `feat/nightly-backup`)
+
+**Date:** 2026-12-23
+**Scope:** The "daily copy of the database to your own storage" from the PRD.
+**Done:** `runBackup`, started by the 5-minute clock from 21:00 UTC: one zip a night in R2 (`backups/YYYY-MM-DD.zip`) with the schema, a file for each table, and a manifest. The newest 14 are kept. Left out: sessions, magic links, sign-in provider tokens, the password hash and confirm-link hashes. `GET /api/v1/backups` and `GET /api/v1/backups/{date}` (owner only). A "Nightly backup" card on the Import and export page. Log entries `backup.created`, `backup.failed`, `backup.downloaded`. No migration. Changeset.
+**Decisions:** D-096 (Proposed). Mridu chose the clock start and the dashboard card.
+**Checked:** see the PR.
+**Not done:** a restore command, a "Back up now" button, pictures in the backup, an alert when a backup fails. Not tried on a big database or on real R2 (the tests use the local one, which also holds parts to 5 MiB).
+**Status:** Complete
+
+---
+
 ## Session 78: Download the whole site as a zip (branch `feat/export-zip`)
 
 **Date:** 2026-12-23

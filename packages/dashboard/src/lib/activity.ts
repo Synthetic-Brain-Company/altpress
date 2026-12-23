@@ -93,6 +93,12 @@ export function describe(entry: Pick<ActivityEntry, "action" | "targetId" | "det
       return `Revoked the agent key "${text(entry.details.name)}"`;
     case "settings.updated":
       return entry.targetId ? `Changed the setting ${entry.targetId}` : "Changed a setting";
+    case "backup.created":
+      return "Made the nightly backup";
+    case "backup.failed":
+      return "The nightly backup failed. It tries again in an hour";
+    case "backup.downloaded":
+      return "Downloaded a backup";
     case "secret.saved":
       return entry.targetId ? `Saved the secret ${entry.targetId}` : "Saved a secret";
     default:

@@ -56,7 +56,7 @@ export default {
 
   /** The 5-minute clock: publishes scheduled posts that are due, then removes posts that were 30 days in the trash. */
   async scheduled(_controller, env, ctx) {
-    await runClock(createDb(env.DB));
+    await runClock(createDb(env.DB), new Date(), env.BUCKET);
     // An issue that was queued but never got a send run (the start failed). One run for each issue.
     await startStaleSends(createDb(env.DB), () => ctx);
     // Makes a Resend contact for readers who confirmed while Resend was not ready (D-074).

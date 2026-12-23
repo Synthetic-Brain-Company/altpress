@@ -6,6 +6,7 @@ import { activityRoutes } from "./activity-routes";
 import { approvalsRoutes } from "./approvals-routes";
 import { authorizeRoute } from "./authorize";
 import { authorsRoutes } from "./authors-routes";
+import { backupsRoutes } from "./backups-routes";
 import { categoriesRoutes } from "./categories-routes";
 import { clickRoutes } from "./click-routes";
 import { emailFor } from "./email";
@@ -48,6 +49,7 @@ export function createApp(
   );
   app.route("/api/v1/keys", keysRoutes());
   app.route("/api/v1/exports", exportsRoutes());
+  app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
   app.route("/api/v1/posts", postsRoutes());
