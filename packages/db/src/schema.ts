@@ -469,6 +469,33 @@ export const subscribers = sqliteTable(
   ],
 );
 
+/**
+ * One answer to the "reading insights" question (docs/ANALYTICS.md > Privacy and consent, level 2),
+ * kept with the time and the wording version so the writer can show later what the reader agreed
+ * to (D-092). The newest row of a reader is the answer that counts. Rows are only added: a
+ * withdrawal is a new row with `given` false. There is no address, no IP and no browser here.
+ */
+export const consents = sqliteTable(
+  "consents",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("cns")),
+    subscriberId: text("subscriber_id").notNull(),
+    level: integer("level").notNull(),
+    given: integer("given", { mode: "boolean" }).notNull(),
+    /** Which text the reader saw, like `reading-insights-1`. The text itself lives in `packages/core`. */
+    wording: text("wording").notNull(),
+    /** Where it was answered: `confirm_page` for now. */
+    source: text("source").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("consents_level_check", sql`${table.level} = 2`),
+    index("consents_subscriber_idx").on(table.subscriberId, table.createdAt),
+  ],
+);
+
 export const TOPIC_DEFAULTS = ["opt_in", "opt_out"] as const;
 export type TopicDefault = (typeof TOPIC_DEFAULTS)[number];
 

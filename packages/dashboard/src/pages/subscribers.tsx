@@ -59,6 +59,9 @@ function Row({ item }: { item: SubscriberItem }) {
     <tr className="border-b border-subtle hover:bg-hover">
       <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
         {item.email}
+        {item.readingInsights ? (
+          <span className="block text-xs font-normal text-muted">Agreed to reading insights</span>
+        ) : null}
       </td>
       <td className="py-2.5 pr-3">
         <StatusChip status={item.status} />

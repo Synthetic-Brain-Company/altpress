@@ -2,6 +2,7 @@ import {
   CoreError,
   confirmSubscription,
   loadBotCheck,
+  READING_INSIGHTS_WORDING,
   releaseSubscriptionRequest,
   requestSubscription,
 } from "@altpress/core";
@@ -202,16 +203,25 @@ export function subscribeRoutes(
     return done();
   });
 
-  app.get("/confirm/:token", (c) => {
+  app.get("/confirm/:token", async (c) => {
     const token = c.req.param("token");
+    const { siteName } = await siteInfo(c.env);
+    // The box is never ticked for the reader. It is a separate question, and the answer is free (D-092).
     return page(
       "Confirm your subscription",
-      `<form method="post" action="/confirm/${encodeURIComponent(token)}"><button type="submit" style="font: inherit; padding: 0.5rem 1rem">Confirm my subscription</button></form>`,
+      `<form method="post" action="/confirm/${encodeURIComponent(token)}">
+<p><label><input type="checkbox" name="readingInsights" value="yes"> ${escapeHtml(READING_INSIGHTS_WORDING.text(siteName))}</label></p>
+<p><button type="submit" style="font: inherit; padding: 0.5rem 1rem">Confirm my subscription</button></p>
+</form>`,
     );
   });
 
   app.post("/confirm/:token", async (c) => {
-    const result = await confirmSubscription(createDb(c.env.DB), c.req.param("token"));
+    // Only a box that the reader ticked says yes. A call with no form, like a script, says no.
+    const form = await c.req.formData().catch(() => null);
+    const result = await confirmSubscription(createDb(c.env.DB), c.req.param("token"), new Date(), {
+      readingInsights: form?.get("readingInsights") === "yes",
+    });
     if (result === "confirmed") {
       if (c.env.ENV === "test") {
         // A test has no execution context, so it waits here and can look at the result.

@@ -76,8 +76,9 @@ describe("GET /api/v1/subscribers", () => {
       "confirmed0@example.test",
     ]);
     expect(Object.keys(body.data[0] ?? {}).sort()).toEqual(
-      ["confirmedAt", "email", "id", "joinedAt", "source", "status"].sort(),
+      ["confirmedAt", "email", "id", "joinedAt", "readingInsights", "source", "status"].sort(),
     );
+    expect(body.data[0]).toMatchObject({ readingInsights: false });
     expect(body.data[0]?.status).toBe("confirmed");
     expect(body.nextCursor).toBeNull();
   });

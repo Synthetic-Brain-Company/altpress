@@ -176,6 +176,13 @@
       "when": 1798027332326,
       "tag": "0024_bright_rhodey",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798028865079,
+      "tag": "0025_tranquil_sharon_carter",
+      "breakpoints": true
     }
   ]
 }

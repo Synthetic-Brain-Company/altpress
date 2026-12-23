@@ -1098,3 +1098,15 @@ Entry format:
 - **Resend's own click tracking.** If it stays on, Resend wraps our address, and every click is a double redirect. The Email sending screen tells the owner to turn it off for the domain. AltPress does not change the owner's Resend domain settings itself.
 - **Not built, on purpose:** opens, a count for each link, clicks for each reader, the site script, a limit on how often one address can be called. Anyone who knows an issue ID can raise its count, so treat the number as a hint.
 - **Migration 0024 is additive:** the `email_links` table.
+
+## D-092: The reading-insights box, on the confirm page
+
+**Status:** Proposed
+**Decision:**
+- **What.** The confirm page (`/confirm/{token}`) has an unticked box with a plain sentence, next to the confirm button: "Let {site} see which emails I open and what I read, so it can send me better writing. If I do not tick this box, I still get every email." A tick is saved as a row in `consents` (`cns_` ID): the reader, level 2, `given`, the wording version (`reading-insights-1`), where it was given, and the time. The newest row of a reader is the answer that counts, so a later withdrawal is a new row with `given` false. The activity log records `subscriber.consent_given` with the level and the wording version, never the address.
+- **Why on the confirm page, not the first form** (`docs/ANALYTICS.md` says "at signup"). Anyone can type any address into the sign-up form. If the box were there, a person could tick it for someone else, and the real owner of the address would confirm without knowing. On the confirm page, only the person who has the inbox can answer. It is still part of signing up, and the box is its own question.
+- **Only a tick counts.** The box sends `readingInsights=yes`. Any other value, no form, or a script gives no consent. The sign-up form ignores any such field. A link that is unknown, expired or used saves nothing, and a reader who left cannot be given a yes. Every reader is asked, wherever they live (`docs/ANALYTICS.md` recommends it; this closes that open question only as a proposal for Mridu).
+- **The words never change in place.** A new sentence gets a new version. A test holds version 1 word for word.
+- **Nothing uses it yet.** No email carries a personal pixel or personal codes. `GET /subscribers` and the Subscribers page show `readingInsights`.
+- **Not built, and it must come before any personal tracking:** a way for the reader to take it back (a link in each email cannot be personal while one broadcast goes to everyone, so it needs a page where a reader asks for a sign-in link by email), the "turn it off" promise in the words (it is left out until it is true, and adding it is a new wording version), erasing consent rows when a subscriber is erased, an export of a reader's own record, and a re-ask for readers who confirmed before this existed.
+- **Migration 0025 is additive:** the `consents` table.
