@@ -2,7 +2,16 @@ import { env } from "cloudflare:test";
 import { NonRetryableError } from "cloudflare:workflows";
 import { readBroadcastId, saveBroadcastId, saveEmailSettings, saveResendKey } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
-import { activityEntries, createDb, eq, issues, posts, settings, subscribers } from "@altpress/db";
+import {
+  activityEntries,
+  createDb,
+  emailLinks,
+  eq,
+  issues,
+  posts,
+  settings,
+  subscribers,
+} from "@altpress/db";
 import { type BroadcastInput, EmailError, type ResendBroadcasts } from "@altpress/email";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSendLock, type LockPhase } from "../src/send-lock";
@@ -194,7 +203,11 @@ describe("one send run", () => {
     expect(made.subject).toBe("A <b>post</b> 1");
     expect(made.html).toContain("The words of it.");
     expect(made.html).toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
-    expect(made.html).toContain(`href="https://news.example.test/post-1"`);
+    // The link to the post goes through our own counting address (D-091), and that address leads to the post.
+    expect(made.html).toContain(`href="https://news.example.test/e/c/${issueId}/1"`);
+    expect(made.html).not.toContain(`href="https://news.example.test/post-1"`);
+    const [postLink] = await db().select().from(emailLinks).where(eq(emailLinks.issueId, issueId));
+    expect(postLink).toMatchObject({ position: 1, url: "https://news.example.test/post-1" });
     expect(made.html).not.toContain("<b>post</b>");
     expect(made.text).toContain("Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}");
     expect(phase()).toBe("sent");

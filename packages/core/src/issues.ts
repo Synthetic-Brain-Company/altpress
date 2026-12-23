@@ -2,6 +2,7 @@ import type { KeyRing } from "@altpress/crypto";
 import { and, type Db, desc, eq, type IssueStatus, issues, posts, sql } from "@altpress/db";
 import { type ApprovalRecord, gate } from "./approvals";
 import { decodeCursor, encodeCursor } from "./cursor";
+import { type ClickCounts, loadClickCounts, NO_CLICKS } from "./email-links";
 import { loadContactConfig, loadPostalAddress, loadSendingConfig } from "./email-settings";
 import { CoreError } from "./errors";
 import { type DeliveryCounts, loadDeliveryCounts, NO_DELIVERY } from "./issue-mail";
@@ -37,10 +38,17 @@ export interface IssueItem {
    * Resend reports). The answers that make or change one issue do not.
    */
   delivery?: DeliveryCounts;
+  /** Clicks on the links of this email, counted by our own redirect (D-091). Only the list has it. */
+  clicks?: ClickCounts;
   createdAt: Date;
 }
 
-export function item(row: IssueRecord, postTitle: string, delivery?: DeliveryCounts): IssueItem {
+export function item(
+  row: IssueRecord,
+  postTitle: string,
+  delivery?: DeliveryCounts,
+  clicks?: ClickCounts,
+): IssueItem {
   return {
     id: row.id,
     postId: row.postId,
@@ -51,6 +59,7 @@ export function item(row: IssueRecord, postTitle: string, delivery?: DeliveryCou
     recipientCount: row.recipientCount,
     failure: row.failure,
     ...(delivery ? { delivery } : {}),
+    ...(clicks ? { clicks } : {}),
     createdAt: row.createdAt,
   };
 }
@@ -176,9 +185,18 @@ export async function listIssues(
     db,
     page.map((entry) => entry.row.id),
   );
+  const clicks = await loadClickCounts(
+    db,
+    page.map((entry) => entry.row.id),
+  );
   return {
     items: page.map((entry) =>
-      item(entry.row, entry.title, delivery.get(entry.row.id) ?? NO_DELIVERY),
+      item(
+        entry.row,
+        entry.title,
+        delivery.get(entry.row.id) ?? NO_DELIVERY,
+        clicks.get(entry.row.id) ?? NO_CLICKS,
+      ),
     ),
     nextCursor: rows.length > limit && last ? encodeCursor(last.row.createdAt, last.row.id) : null,
   };

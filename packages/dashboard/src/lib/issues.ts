@@ -15,7 +15,14 @@ export interface IssueItem {
   failure: string;
   /** What Resend reported. Only the list has it (D-086). */
   delivery?: DeliveryCounts;
+  /** Clicks on the links of the email, counted by our own redirect (D-091). Only the list has it. */
+  clicks?: ClickCounts;
   createdAt: string;
+}
+
+export interface ClickCounts {
+  counted: number;
+  filtered: number;
 }
 
 export interface DeliveryCounts {
@@ -151,6 +158,21 @@ export function deliveryNote(item: Pick<IssueItem, "status" | "delivery">): stri
   if (bounced > 0) parts.push(`${bounced.toLocaleString("en-US")} bounced`);
   if (complained > 0) parts.push(`${complained.toLocaleString("en-US")} marked as spam`);
   return parts.join(", ");
+}
+
+/**
+ * One plain line about the clicks on a sent email, or null when there is nothing to say (not sent
+ * yet, or the list did not carry the numbers). Clicks that look like a mail scanner are left out
+ * of the main number and named, so the writer knows how sure the number is (docs/ANALYTICS.md).
+ * Opens are not counted: they need the reader's consent.
+ */
+export function clickNote(item: Pick<IssueItem, "status" | "clicks">): string | null {
+  if (item.status !== "sent" || !item.clicks) return null;
+  const { counted, filtered } = item.clicks;
+  if (counted === 0 && filtered === 0) return "No link clicks yet";
+  const clicks = `${counted.toLocaleString("en-US")} link ${counted === 1 ? "click" : "clicks"}`;
+  if (filtered === 0) return clicks;
+  return `${clicks}, and ${filtered.toLocaleString("en-US")} more that look like a mail scanner`;
 }
 
 /** The one button of the email panel. It says what will happen and to how many. */

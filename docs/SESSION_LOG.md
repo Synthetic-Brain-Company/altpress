@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 74: Link clicks for each issue (branch `feat/opens-clicks`)
+
+**Date:** 2026-12-23
+**Scope:** Mridu asked for opens and clicks, counts for each issue only, with our own tracking and Resend's turned off.
+**Done:** Migration 0024 (additive: `email_links`). `renderEmail` can send web links through `/e/c/{issue}/{n}` and returns the list. The send run saves the links before the broadcast. `GET /e/c/{issue}/{n}` counts the click and redirects. A scanner filter. `clicks` on each issue in `GET /issues`, a line on the Newsletter page, and a note on Email sending about Resend's click tracking. Tests: `email-tracking.test.ts`, `click-filter.test.ts`, `click-tracking.test.ts`, `issues-clicks.test.ts`. Table lists in four test files got the new table. Changeset: `create-altpress` patch.
+**Decisions:** D-091 (Proposed). **Opens were not built:** the hard rules allow a pixel only for readers who consented, and one broadcast cannot differ per reader.
+**Checked:** see the PR.
+**Not done:** opens, per-link counts, per-reader tracking, the consent box, the trap link, the landing-page check.
+**Status:** Complete
+
+---
+
 ## Session 73: Topics (branch `feat/topics`)
 
 **Date:** 2026-12-23

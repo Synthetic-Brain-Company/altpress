@@ -332,6 +332,10 @@ function DomainCard({ domain }: { domain: string }) {
           Resend has no sending domain for this key yet. Add one in Resend, then reload this page.
         </p>
       ) : null}
+      <p className="text-[13px] text-muted">
+        AltPress counts link clicks itself. In Resend, turn off click tracking for this domain, or
+        every link is wrapped twice.
+      </p>
       {records.length > 0 ? (
         <table className="w-full text-left text-[13px]">
           <thead>

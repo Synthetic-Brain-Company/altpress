@@ -13,6 +13,7 @@ import { useState } from "react";
 import {
   anyOpen,
   canCancel,
+  clickNote,
   deliveryNote,
   ISSUES_PAGE_SIZE,
   type IssueItem,
@@ -183,6 +184,9 @@ function Row({ item, readers }: { item: IssueItem; readers: number | null }) {
         {item.recipientCount === null ? "–" : readersLabel(item.recipientCount)}
         {deliveryNote(item) ? (
           <p className="mt-1 whitespace-normal text-xs">{deliveryNote(item)}</p>
+        ) : null}
+        {clickNote(item) ? (
+          <p className="mt-1 whitespace-normal text-xs">{clickNote(item)}</p>
         ) : null}
       </td>
       <td className="py-2.5">

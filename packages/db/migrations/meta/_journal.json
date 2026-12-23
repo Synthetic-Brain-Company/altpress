@@ -169,6 +169,13 @@
       "when": 1798025577695,
       "tag": "0023_slimy_loki",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798027332326,
+      "tag": "0024_bright_rhodey",
+      "breakpoints": true
     }
   ]
 }

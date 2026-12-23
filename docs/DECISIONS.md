@@ -1083,3 +1083,18 @@ Entry format:
 - **Migration 0023 is additive:** the `topics` table, and a nullable `topic_id` on `issues` and `approval_requests`.
 - **Not built, on purpose:** topics on the sign-up form, copying a reader's topic choices back from Resend (`contact.topics.updated`), the topic count in the subscriber list, edit and delete, and the topic name in the issue list.
 - **Not tried against real Resend.** The create-topic call is from Resend's docs. The broadcast field name `topic_id` was not shown in the page we read (its heading was missing), so it is the most likely name and not confirmed. The first real send to a small test segment will show it.
+
+## D-091: Link clicks for each issue, and no open pixel yet
+
+**Status:** Proposed
+**Decision:**
+- **What.** Every web link in a newsletter email goes through our own address, `/e/c/{issue}/{n}` on the writer's own domain. The address counts the click and redirects. The numbers show on the Newsletter page and in `GET /issues` as `clicks: { counted, filtered }`.
+- **Why no opens.** Mridu chose "counts for each issue" and "use only our tracking". But `CLAUDE.md` (Hard rules 4), `docs/SECURITY.md` and `docs/ANALYTICS.md` say only readers who gave level-2 consent get a pixel. One Resend broadcast has the same HTML for everyone, so a pixel would reach readers who did not consent. Opens wait for the consent piece (a consent box on the sign-up form, and a way to send a different email to consenting readers). Links that carry only the issue and the link number are allowed for everyone, as `docs/ANALYTICS.md` says.
+- **Anonymous.** The address holds the issue ID and a number, never a reader. The table `email_links` has the issue, the number, the address and two totals. No IP address, no time of each click, no cookie, no browser name is stored or logged. The browser name and the network number are read for one request to decide "machine or not", then dropped.
+- **Machine clicks.** A click is kept apart (`filtered`) when the browser name has a scanner or tool word, the network is a data centre (Amazon, Azure, Google Cloud, DigitalOcean, OVH, Hetzner), the request is not a plain `GET`, the send has not finished, or it came in the first 5 seconds after. These are rules 2 and 3 of `docs/ANALYTICS.md`, and the word and network lists are a first guess to tune with real data. They are constants in `apps/worker/src/click-filter.ts`. Rule 1 (the hidden trap link) and rule 4 (the landing page check) are not built. This is not a "verified click": the number is clicks, not readers, and it can still hold scanners that look like people.
+- **No open redirect.** The place to go comes only from `email_links.url`, saved when the email was rendered from the post. Nothing in the request can change it.
+- **Stored before the email goes out.** The send run saves the links, then makes the broadcast. A run that starts again saves them again and keeps the counts.
+- **Plain text is not tracked.** Its links go straight to the post. Only the HTML part is counted.
+- **Resend's own click tracking.** If it stays on, Resend wraps our address, and every click is a double redirect. The Email sending screen tells the owner to turn it off for the domain. AltPress does not change the owner's Resend domain settings itself.
+- **Not built, on purpose:** opens, a count for each link, clicks for each reader, the site script, a limit on how often one address can be called. Anyone who knows an issue ID can raise its count, so treat the number as a hint.
+- **Migration 0024 is additive:** the `email_links` table.
