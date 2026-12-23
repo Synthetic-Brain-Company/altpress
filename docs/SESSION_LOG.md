@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 78: Download the whole site as a zip (branch `feat/export-zip`)
+
+**Date:** 2026-12-23
+**Scope:** The full export: posts, pages, pictures, subscribers and topics in one zip, in open formats.
+**Done:** `packages/exporter` zip writer (no dependency). `GET /api/v1/exports/site.zip` and `GET /api/v1/exports/summary` (owner only). The zip is built while it downloads. Import and export page in the dashboard. No migration. Changeset.
+**Decisions:** D-095 (Proposed). Mridu chose the live zip over the stored background job, and posts, pictures, subscribers and topics only.
+**Checked:** see the PR.
+**Not done:** the background version with past exports, a zip in parts for huge sites, settings, analytics and HTML in the zip, the nightly backup. Not tried on a big real site or in a real browser download.
+**Status:** Complete
+
+---
+
 ## Session 77: Erase a reader and download the list (branch `feat/erase-export`)
 
 **Date:** 2026-12-23

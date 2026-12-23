@@ -1136,3 +1136,17 @@ Entry format:
 - **The log stays, without the address.** `subscriber.erased` keeps the reader's ID and old status. `subscribers.exported` keeps only a row count.
 - **Migration 0026 is additive:** the `erased_emails` table.
 - **Not built:** nothing calls `wasErased` yet, because there is no import. Erasing in bulk. Erasing from the reader's side. The full export zip.
+
+## D-095: The export zip is built while it downloads
+
+**Status:** Proposed
+**Decision:**
+- **What.** The owner clicks "Download everything (zip)" on the Import and export page. The Worker makes the zip while the browser downloads it. It reads posts 50 at a time and pictures one at a time from R2, so the Worker never holds the site in memory (128 MB). Nothing is saved.
+- **Why not the planned background job** (`docs/ARCHITECTURE.md`: a Workflow that saves the zip in R2, with a list of past exports). That version needs a Workflow, a place to keep the zips, download links and a clean-up job, and each saved zip would hold every subscriber's email address in the owner's storage for as long as it stays. Mridu chose the simple one first (this session). The background version can come later for sites that outgrow this.
+- **No outside code.** A small zip writer in `packages/exporter` (about 250 lines, no dependency). Files are stored, not squeezed: pictures do not shrink, and text is small. Pictures are written as a stream with their sizes after the bytes, which every zip reader handles. Real `unzip` and Python read the output without errors (checked by hand, and the tests read it back the way `unzip` does, from the list at the end).
+- **Limits.** Plain zip, not zip64: at most 65,535 files and about 4 GB. A site over that gets `409 export_too_large` before any byte is sent, and the page says so. A zip that goes over a limit while it is written stops with an error, so the download fails instead of ending as a file that looks whole. Time: the Worker needs to keep going for the whole download. The Free plan (10 ms of CPU) will not manage a site with many pictures. Workers Paid is already needed for exports (`docs/DEPLOYMENT.md`). Not tried on a big site.
+- **What is in it.** README, posts and pages as Markdown (with a small header) and JSON (every field, and the text as we store it), pictures named by ID with `media.json` for the old names, `subscribers.csv`, `topics.json`. Picture links in the Markdown point at the files in the zip. Drafts and posts in the trash are included and marked.
+- **What is left out on purpose.** No key, secret or Resend ID. No raw analytics. Settings and HTML are not in this version.
+- **Only the owner,** never a key or an editor: the zip holds every subscriber's address. Each download is logged with counts only.
+- **No migration.**
+- **Not built:** the background job and the list of past exports, a zip in parts for huge sites, settings, analytics and HTML in the zip, the nightly backup to R2.

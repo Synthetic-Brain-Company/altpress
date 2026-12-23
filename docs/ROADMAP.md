@@ -57,7 +57,7 @@ Done when: a reader subscribes, confirms, and gets an issue, and an unsubscribe 
 
 ## Phase 4: Move in and move out
 
-Substack and WordPress importers, old-link redirects, subscriber import with approval, export zip, nightly backup to R2.
+Substack and WordPress importers, old-link redirects, subscriber import with approval, export zip, nightly backup to R2. Built so far: the export zip, built while it downloads, with posts, pages, pictures, subscribers and topics (D-095). Not built: the importers, old-link redirects, the nightly backup.
 
 Done when: the import tests pass on the real fixtures and an export has every post and subscriber.
 

@@ -21,6 +21,7 @@ import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
+import { DataPage } from "./pages/data";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
 import { Labels } from "./pages/labels";
@@ -261,7 +262,7 @@ const routeTree = rootRoute.addChildren([
     )),
     page("/agents/activity", ActivityLog),
     page("/approvals", Approvals),
-    soon("/data"),
+    page("/data", DataPage),
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsDesignRoute,

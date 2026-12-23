@@ -74,6 +74,9 @@ importers:
       '@altpress/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@altpress/exporter':
+        specifier: workspace:*
+        version: link:../../packages/exporter
       '@altpress/ids':
         specifier: workspace:*
         version: link:../../packages/ids
