@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 81: Old-link redirects (branch `feat/old-link-redirects`)
+
+**Date:** 2026-12-23
+**Scope:** Old Substack links keep working after the move.
+**Done:** Migration 0027: table `post_redirects`. The Substack import keeps `/p/{slug}` for each post (and adds it on a second run for posts imported before). `withOldLinks` in front of the reader pages: after a 404 on a GET or HEAD, a permanent redirect to the live post. Draft, scheduled and trashed posts stay 404. The import answer has a new `redirect` field. A note on the import card. Changeset.
+**Decisions:** D-098 (Proposed).
+**Checked:** see the PR.
+**Not done:** a screen to see or edit redirects, a KV copy, redirects in the export zip, redirects for the WordPress import (that importer is not built).
+**Status:** Complete
+
+---
+
 ## Session 80: Import Substack posts (branch `feat/substack-import`)
 
 **Date:** 2026-12-23

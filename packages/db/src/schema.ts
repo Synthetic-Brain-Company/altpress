@@ -375,6 +375,24 @@ export const postTags = sqliteTable(
   ],
 );
 
+/**
+ * An old address that now goes to a post, so links and search results from a site the writer moved
+ * from keep working (a Substack `/p/my-post`). `oldPath` is the path only, no domain, query or
+ * trailing slash. It is used only when nothing on this site answers at that path, and only while
+ * the post is live. It follows the post, so a changed slug never makes a chain.
+ */
+export const postRedirects = sqliteTable(
+  "post_redirects",
+  {
+    oldPath: text("old_path").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("post_redirects_post_idx").on(table.postId)],
+);
+
 export const APPROVAL_STATUSES = ["waiting", "approved", "rejected"] as const;
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 

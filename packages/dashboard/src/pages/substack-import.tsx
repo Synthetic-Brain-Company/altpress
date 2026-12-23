@@ -67,7 +67,9 @@ export function SubstackImport() {
       </h2>
       <p className="mt-1 text-[13px] text-muted">
         Every post comes in as a draft. Nothing is published or sent. Pictures are copied into your
-        own storage. Your Substack stays as it is. Subscribers are not imported yet.
+        own storage. Your Substack stays as it is. When you publish an imported post, its old
+        Substack address (like /p/my-post) goes to it, so old links keep working. Subscribers are
+        not imported yet.
       </p>
 
       {stage.name === "empty" || stage.name === "error" ? (

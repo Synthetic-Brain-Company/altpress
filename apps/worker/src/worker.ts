@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { runClock } from "./clock";
 import { withEdgeCache } from "./edge-cache";
 import { withOAuth } from "./oauth";
+import { withOldLinks } from "./old-links";
 import { gateFetch } from "./resend-gate";
 import { limitSearch } from "./search-limit";
 import { startStaleSends } from "./send-start";
@@ -17,7 +18,7 @@ export { SendIssue } from "./send-workflow";
 const app = createApp();
 
 /** Reader pages (Astro) come from the edge cache when they can. The dashboard page is never cached. */
-const cachedPages = withEdgeCache((request, env, ctx) => handle(request, env, ctx));
+const cachedPages = withOldLinks(withEdgeCache((request, env, ctx) => handle(request, env, ctx)));
 
 /** Everything the OAuth provider does not answer itself: /api, /auth, /authorize, /media and /mcp go to Hono, the rest to Astro. */
 const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {

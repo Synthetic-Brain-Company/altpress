@@ -4,6 +4,7 @@ import {
   importDraft,
   type MediaStore,
   maxUploadBytes,
+  saveImportedRedirect,
   uploadMedia,
 } from "@altpress/core";
 import type { Db } from "@altpress/db";
@@ -23,9 +24,25 @@ export interface SubstackPostInput {
 
 export interface SubstackPostResult {
   postId: string;
+  /** The old Substack address that now goes to this post once it is published, or null. */
+  redirect: string | null;
   /** False when an earlier import already made this draft. Nothing was fetched or changed. */
   created: boolean;
   pictures: { copied: number; failed: number; skipped: number };
+}
+
+/** A Substack address is `/p/{slug}`. Only a plain slug is kept, so nothing odd becomes a redirect. */
+const OLD_SLUG = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,199}$/;
+
+async function keepOldAddress(
+  db: Db,
+  actor: Actor,
+  postId: string,
+  slug: string,
+): Promise<string | null> {
+  if (!OLD_SLUG.test(slug)) return null;
+  const path = `/p/${slug}`;
+  return (await saveImportedRedirect(db, actor, postId, path)) ? path : null;
 }
 
 /**
@@ -43,7 +60,14 @@ export async function importSubstackPost(
   const sourceKey = `substack:${input.sourceId}`;
   const earlier = await findImportedDraft(db, actor, sourceKey);
   if (earlier) {
-    return { postId: earlier, created: false, pictures: { copied: 0, failed: 0, skipped: 0 } };
+    // Posts imported before redirects existed get theirs the next time the zip is imported.
+    const redirect = await keepOldAddress(db, actor, earlier, input.slug);
+    return {
+      postId: earlier,
+      redirect,
+      created: false,
+      pictures: { copied: 0, failed: 0, skipped: 0 },
+    };
   }
 
   const doc = htmlToDoc(input.html);
@@ -74,6 +98,7 @@ export async function importSubstackPost(
   });
   return {
     postId: post.id,
+    redirect: await keepOldAddress(db, actor, post.id, input.slug),
     created,
     pictures: {
       copied: copies.size,

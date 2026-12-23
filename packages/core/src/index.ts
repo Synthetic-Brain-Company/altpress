@@ -187,6 +187,12 @@ export {
 } from "./public-posts";
 export { MAX_SCHEDULE_AHEAD_MS, publishDue } from "./publish";
 export {
+  findOldLinkSlug,
+  MAX_OLD_PATH_LENGTH,
+  normalizeOldPath,
+  saveImportedRedirect,
+} from "./redirects";
+export {
   healSearch,
   MAX_SEARCH_QUERY_LENGTH,
   searchMatch,

@@ -1183,3 +1183,19 @@ Entry format:
 - **The log.** Each draft writes the usual `post.draft_created` by the owner. There is no extra entry.
 - **No migration.**
 - **Not tried** with a real Substack export. The fixture in `tests/fixtures` is made up, from what Substack's export looks like (`posts.csv` and `posts/{post_id}.html`). Mridu should try one real export and tell me what looks wrong.
+
+## D-098: Old-link redirects
+
+**Status:** Proposed
+**Decision:**
+- **What.** A new table `post_redirects` keeps an old path (like `/p/my-post`) and the post it goes to. The Substack import fills it. A later WordPress import can use it too, with paths such as `/2020/05/my-post/`.
+- **Only after a "not found".** The Worker asks for a redirect only when the site itself answered 404 to a GET or HEAD. A page of the site always wins, a normal page costs no extra query, and a redirect can never hide a post or a route. A failed lookup leaves the 404 as it was.
+- **Permanent (`301`),** because the point is to keep Google traffic. It says `Cache-Control: public, max-age=300`, so a post that is taken down stops being reached by its old address soon. (A renamed tag uses `302`, because a rename can be undone. A move from Substack cannot.)
+- **Only while the post is live.** A draft, a scheduled post and a post in the trash give 404, so nobody learns that a post exists before it is published. The redirect is kept in the table all that time, and starts to work when the post is published.
+- **It follows the post,** by post ID. A changed slug never makes a chain, and a post that is purged takes its redirects with it (`ON DELETE CASCADE`).
+- **The first one wins.** A second import never moves a link that is kept.
+- **Only a plain path is kept:** from the root, no domain, query, fragment, trailing slash, `..`, `//`, space, control character or backslash, at most 300 characters. The Substack import keeps `/p/{slug}` only when the slug is a plain slug.
+- **Posts that were imported before this release** get their redirect the next time the same zip is imported (the second run finds the post and adds the redirect).
+- **The log.** Nothing extra. The import already logs each draft.
+- **Not built:** a screen or an API to list, add or remove redirects by hand, a copy in KV (the check runs only on a 404, so D1 is fine for now), redirects for tags and categories from imports, and the redirects in the export zip (they are in the nightly backup).
+- **Migration 0027** adds one table. It is additive.

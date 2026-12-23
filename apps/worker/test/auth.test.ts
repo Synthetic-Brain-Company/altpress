@@ -38,6 +38,7 @@ beforeEach(async () => {
     "agent_keys",
     "post_search",
     "post_tags",
+    "post_redirects",
     "categories",
     "term_redirects",
     "tags",

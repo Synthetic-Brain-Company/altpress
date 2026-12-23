@@ -11,6 +11,8 @@ export interface PostToSend {
 
 export interface PostResult {
   postId: string;
+  /** The old Substack address that goes to the post once it is published, or null. */
+  redirect?: string | null;
   created: boolean;
   pictures: { copied: number; failed: number; skipped: number };
 }
