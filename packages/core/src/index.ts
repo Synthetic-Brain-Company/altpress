@@ -38,6 +38,13 @@ export {
 } from "./categories";
 export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {
+  type ClickCounts,
+  loadClickCounts,
+  NO_CLICKS,
+  recordClick,
+  saveEmailLinks,
+} from "./email-links";
+export {
   type EmailSettings,
   type EmailSettingsChange,
   getEmailSettings,

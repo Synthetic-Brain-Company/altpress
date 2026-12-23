@@ -22,6 +22,8 @@ The main choices:
 - **Storage:** events go through Cloudflare Queues into D1, which holds 90 days of raw events and daily totals. Older raw events move to R2. For a 5,000-subscriber site this costs nothing extra on top of the $5 Workers Paid plan (estimate below).
 - **Two levels of consent.** Anonymous stats are always on. Reader-level tracking (the personal timeline and score) is only for subscribers who tick a box saying yes.
 
+> **Built so far (D-091):** link clicks, counted for each issue (not for each reader) through `/e/c/{issue}/{n}`, with bot rules 2 and 3 below. **Not built:** the open pixel (it needs level-2 consent, so it waits for the consent piece), personal tokens, the hidden trap link, the landing-page check (rule 4), the site script, queues and the daily job.
+
 ## What Resend gives, and what is missing
 
 Resend tells us what happened to each email on its way to the inbox. It says almost nothing about the person reading it. Its webhook events ([event types](https://resend.com/docs/dashboard/webhooks/event-types.md)) are:

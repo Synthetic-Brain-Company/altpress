@@ -591,3 +591,21 @@ export const issueMailEvents = sqliteTable(
     index("issue_mail_events_issue_idx").on(table.issueId, table.kind),
   ],
 );
+
+/**
+ * One link of one sent email (D-091). The email holds our own address for it, `/e/c/{issue}/{n}`,
+ * and a click is counted here before the reader goes on to `url`. Only the totals are kept: no
+ * reader, no address, no time of each click. `url` is always a web address from the post, so the
+ * redirect can never send a reader anywhere the writer did not link.
+ */
+export const emailLinks = sqliteTable(
+  "email_links",
+  {
+    issueId: text("issue_id").notNull(),
+    position: integer("position").notNull(),
+    url: text("url").notNull(),
+    clicks: integer("clicks").notNull().default(0),
+    filteredClicks: integer("filtered_clicks").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.issueId, table.position] })],
+);

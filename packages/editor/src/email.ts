@@ -21,11 +21,43 @@ export interface EmailInput {
    * email to readers. It is plain text from the owner, never read as HTML or as a Resend field.
    */
   postalAddress?: string;
+  /**
+   * The ID of the issue. When it is set, every web link in the email goes through our own
+   * `/e/c/{issue}/{n}` address, so a click can be counted (D-091). The link holds only the issue
+   * and the number of the link: never a reader, never an address. There is no open pixel, because
+   * a pixel needs the reader's consent and one broadcast has the same HTML for everyone.
+   */
+  trackIssueId?: string;
 }
 
 export interface RenderedEmail {
   html: string;
   text: string;
+  /** The web addresses that were replaced, by position (the first is number 1). Empty without `trackIssueId`. */
+  links: string[];
+}
+
+const UNESCAPES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+};
+
+/**
+ * Replaces each web link with our own counting address. The same address twice is one link. The
+ * unsubscribe link and anything that is not http or https stay as they are.
+ */
+function trackLinks(html: string, origin: string, issueId: string) {
+  const links: string[] = [];
+  const tracked = html.replace(/<a href="(https?:\/\/[^"]*)"/g, (_whole, escaped: string) => {
+    const url = escaped.replace(/&(?:amp|lt|gt|quot|#39);/g, (code) => UNESCAPES[code] ?? code);
+    let position = links.indexOf(url) + 1;
+    if (position === 0) position = links.push(url);
+    return `<a href="${origin}/e/c/${issueId}/${position}"`;
+  });
+  return { html: tracked, links };
 }
 
 function cleanOrigin(value: string): string {
@@ -40,6 +72,13 @@ function cleanOrigin(value: string): string {
 function cleanPostUrl(value: string, origin: string): string {
   if (!value.startsWith(`${origin}/`) || safeUrl(value) === null) {
     throw new TypeError("The post address must be a full address on the site.");
+  }
+  return value;
+}
+
+function cleanIssueId(value: string): string {
+  if (!/^[0-9A-Za-z_]{1,64}$/.test(value)) {
+    throw new TypeError("The issue ID is not valid.");
   }
   return value;
 }
@@ -85,7 +124,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-  const html = [
+  const page = [
     "<!doctype html>",
     '<html lang="en">',
     "<head>",
@@ -112,6 +151,11 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     "</body>",
     "</html>",
   ].join("\n");
+  const tracking =
+    input.trackIssueId === undefined
+      ? { html: page, links: [] as string[] }
+      : trackLinks(page, origin, cleanIssueId(input.trackIssueId));
+  const html = tracking.html;
 
   const text = [
     holdBracesInText(input.title),
@@ -125,5 +169,5 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     `Unsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`,
   ].join("\n");
 
-  return { html, text };
+  return { html, text, links: tracking.links };
 }

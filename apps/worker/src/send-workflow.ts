@@ -13,6 +13,7 @@ import {
   readTopicResendId,
   resolveTopicId,
   saveBroadcastId,
+  saveEmailLinks,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
@@ -144,7 +145,7 @@ export async function runSendIssue(
       } catch {
         throw new NonRetryableError("The post text could not be read.");
       }
-      let email: { html: string; text: string };
+      let email: { html: string; text: string; links: string[] };
       try {
         email = renderEmail({
           title: job.title,
@@ -153,10 +154,13 @@ export async function runSendIssue(
           origin,
           postUrl: `${origin}/${job.slug}`,
           postalAddress,
+          trackIssueId: issueId,
         });
       } catch {
         throw new NonRetryableError("The site address in the settings is not a web address.");
       }
+      // The links must be saved before the email can go out, or a click would find nothing.
+      await saveEmailLinks(db, issueId, email.links);
       try {
         const id = await deps.broadcasts(sendingConfig.apiKey).createBroadcast({
           segmentId: contact.segmentId,
