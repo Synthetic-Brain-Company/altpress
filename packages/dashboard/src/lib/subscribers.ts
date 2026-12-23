@@ -9,6 +9,8 @@ export interface SubscriberItem {
   source: string;
   joinedAt: string;
   confirmedAt: string | null;
+  /** Said yes to reading insights and did not take it back (D-092). */
+  readingInsights: boolean;
 }
 
 export interface SubscribersPage {

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 75: The reading-insights box (branch `feat/consent-box`)
+
+**Date:** 2026-12-23
+**Scope:** Mridu asked for the consent box. It is the first step toward counting opens.
+**Done:** Migration 0025 (additive: `consents`). `packages/core/src/consent.ts`. The confirm page has an unticked box with versioned wording, and a tick is saved with the confirm in one batch. `readingInsights` on each reader in `GET /subscribers` and a line on the Subscribers page. Tests: `consent.test.ts` (13). The exact key list in `subscribers-list.test.ts` got the new field. The table lists in four test files got the new table. Changeset: `create-altpress` patch.
+**Decisions:** D-092 (Proposed). The box is on the confirm page, not the first form, so nobody can tick it for another address.
+**Checked:** see the PR.
+**Not done:** withdrawal, erase, export, re-ask for old readers, and any use of the answer. Withdrawal must come before any personal tracking.
+**Status:** Complete
+
+---
+
 ## Session 74: Link clicks for each issue (branch `feat/opens-clicks`)
 
 **Date:** 2026-12-23

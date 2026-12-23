@@ -13,6 +13,7 @@ import {
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
+import { consentGivenStatements, loadReadingInsights } from "./consent";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed } from "./permissions";
@@ -119,6 +120,7 @@ export async function confirmSubscription(
   db: Db,
   token: string,
   now: Date = new Date(),
+  options: { readingInsights?: boolean } = {},
 ): Promise<ConfirmResult> {
   const tokenHash = await hashToken(token);
   const [row] = await db
@@ -137,6 +139,8 @@ export async function confirmSubscription(
       { type: "system" },
       { action: "subscriber.confirmed", targetType: "subscriber", targetId: row.id },
     ),
+    // A "yes" to reading insights is saved with the confirm, in the same batch, and only then.
+    ...(options.readingInsights === true ? consentGivenStatements(db, row.id, "confirm_page") : []),
   ]);
   return "confirmed";
 }
@@ -235,6 +239,8 @@ export interface SubscriberItem {
   joinedAt: Date;
   /** When they clicked the confirm link. Empty until then. */
   confirmedAt: Date | null;
+  /** Did they say yes to reading insights, and not take it back (D-092)? */
+  readingInsights: boolean;
 }
 
 /**
@@ -271,6 +277,10 @@ export async function listSubscribers(
     .limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
+  const insights = await loadReadingInsights(
+    db,
+    page.map((row) => row.id),
+  );
   return {
     items: page.map((row) => ({
       id: row.id,
@@ -279,6 +289,7 @@ export async function listSubscribers(
       source: row.source,
       joinedAt: row.requestedAt,
       confirmedAt: row.confirmedAt,
+      readingInsights: insights.has(row.id),
     })),
     nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null,
   };

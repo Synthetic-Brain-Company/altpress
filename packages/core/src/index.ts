@@ -36,6 +36,12 @@ export {
   listCategories,
   MAX_CATEGORY_LENGTH,
 } from "./categories";
+export {
+  consentGivenStatements,
+  loadReadingInsights,
+  READING_INSIGHTS_LEVEL,
+  READING_INSIGHTS_WORDING,
+} from "./consent";
 export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {
   type ClickCounts,

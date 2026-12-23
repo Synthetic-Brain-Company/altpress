@@ -23,6 +23,7 @@ function present(item: SubscriberItem) {
     source: item.source,
     joinedAt: item.joinedAt.toISOString(),
     confirmedAt: item.confirmedAt ? item.confirmedAt.toISOString() : null,
+    readingInsights: item.readingInsights,
   };
 }
 
