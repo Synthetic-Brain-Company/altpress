@@ -96,6 +96,7 @@ export {
   recordSiteExport,
 } from "./export-site";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
+export { assertCanImport, findImportedDraft, importDraft } from "./import-posts";
 export { cancelIssue, type IssueLock, retryIssue } from "./issue-control";
 export {
   broadcastFingerprint,

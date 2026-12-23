@@ -189,7 +189,7 @@ Anything slower than a page load leaves the request and runs in the background. 
 | Tool | Use it for | AltPress jobs |
 |---|---|---|
 | Queues | Many small jobs that can retry on their own | Sync subscribers to Resend; take in Resend webhooks; count page views; send login and confirm emails |
-| Workflows | One long job with many steps that must survive restarts and can wait | Send a newsletter issue; publish at a set time; import from WordPress or Substack; build an export zip; a research agent run |
+| Workflows | One long job with many steps that must survive restarts and can wait | Send a newsletter issue; publish at a set time; import from WordPress; build an export zip (the Substack posts import is driven by the browser instead, D-097); a research agent run |
 | Cron Triggers | Jobs on a clock | Every 5 minutes: catch any scheduled post that was missed. Every hour: refresh KV copies if they drifted. Every night: back up D1 to R2, check D1 and Resend agree, delete old logs |
 
 ### Queues

@@ -84,6 +84,8 @@ export interface NewDraft {
   coverMediaId?: string | null;
   /** A retry with the same value gives back the first draft. */
   idempotencyKey?: string;
+  /** The address the post should have, if it is free. An import keeps the old one. Defaults to the title. */
+  slug?: string;
 }
 
 export type PostCounts = Record<"all" | PostStatus, number>;
@@ -285,6 +287,11 @@ async function findByKey(db: Db, actor: Actor, key: string) {
   return rows[0] ?? null;
 }
 
+/** The ID of the draft this actor made with an `Idempotency-Key`, or null. */
+export async function findDraftIdByKey(db: Db, actor: Actor, key: string): Promise<string | null> {
+  return (await findByKey(db, actor, key))?.id ?? null;
+}
+
 /**
  * Makes a draft. Nothing here can publish or send: a new post is always a draft with delivery "none".
  * `created` is false when an `Idempotency-Key` gave back a draft that was made before.
@@ -314,7 +321,7 @@ export async function createDraft(
   }
 
   const id = generateId("pst");
-  const slug = await freeSlug(db, title);
+  const slug = await freeSlug(db, input.slug === undefined ? title : input.slug || title);
   const insert = db.insert(posts).values({
     id,
     title,

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 80: Import Substack posts (branch `feat/substack-import`)
+
+**Date:** 2026-12-23
+**Scope:** The Substack importer for posts, from the Phase 4 list. Posts only.
+**Done:** `packages/importers`: a zip reader (no outside package), a CSV reader, an HTML to post-document cleaner, and the Substack export reader. `POST /api/v1/imports/substack/posts` (owner only): cleans the HTML, copies the pictures into storage from Substack's own hosts only, saves a draft with the old address as its slug. A second run adds nothing. A "Import from Substack" card on the Import and export page: pick the zip, see what is in it, import with a progress bar and a stop button. Action `imports.create` (owner only). A made-up export in `tests/fixtures` and tests in `tests/import`. No migration. Changeset.
+**Decisions:** D-097 (Proposed). Mridu chose: copy pictures into our storage, and read the zip in the browser.
+**Checked:** see the PR.
+**Not done:** old-link redirects (next), Substack subscribers, WordPress, the original date, tags, cover picture, the Import helper agent. Not tried with a real Substack export.
+**Status:** Complete
+
+---
+
 ## Session 79: The nightly backup to R2 (branch `feat/nightly-backup`)
 
 **Date:** 2026-12-23
