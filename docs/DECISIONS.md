@@ -1035,3 +1035,14 @@ Entry format:
 - **Cost.** About one row per reader per issue (5,000 readers, 5,000 rows). Rows are not removed yet. Old rows can be rolled into totals later.
 - **Not tried against real Resend.** The `broadcast_id` field and the event shapes come from Resend's docs only.
 
+## D-087: A limit on test emails
+
+**Status:** Proposed
+**Decision:**
+- A person may send **10 test emails in any hour** (a sliding hour). The 11th gets `429 rate_limited` with `Retry-After` and a plain sentence ("You have sent 10 test emails in the last hour. Try again in 12 minutes."). The wait is until the oldest of the 10 leaves the hour.
+- **Why a limit at all.** A test goes to the person's own inbox, so it cannot reach a reader. But each test is one Resend email and one Worker run, and a stuck loop (a script, or a button held down) could use the owner's Resend quota and hurt the sender's name with the mail provider.
+- **Counted from the activity log**, not a new table or a new binding: the `issue.test_sent` entries of that person (`activity_entries_actor_idx` makes it one small query). No migration. Only a sent test is logged, so a refused or failed test adds nothing and the count cannot grow while refused.
+- **The count is not exact.** Two calls at the same moment can both pass. This guards against a loop or a slip. It is not a billing limit.
+- **The limit is a constant** (`TEST_EMAIL_LIMIT`, `TEST_EMAIL_WINDOW_MS` in `packages/core`), not a setting. CLAUDE.md says no hard-coded limit, and Mridu may want a setting instead. A setting is a small later change.
+- The check runs after the permission check and before the post is read, so an Author, a key or a visitor still get `403` or `401`, and a person at the limit learns nothing about a post.
+

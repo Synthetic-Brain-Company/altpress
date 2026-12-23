@@ -7,6 +7,8 @@ import {
   retryIssue,
   sendIssue,
   sendTestEmail,
+  TEST_EMAIL_LIMIT,
+  TestEmailLimitError,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
@@ -175,6 +177,17 @@ export function issuesRoutes(
     } catch (caught) {
       if (caught instanceof EmailError) {
         return c.json(error("email_failed", caught.message), 502);
+      }
+      if (caught instanceof TestEmailLimitError) {
+        const minutes = Math.ceil(caught.retryAfterSeconds / 60);
+        return c.json(
+          error(
+            "rate_limited",
+            `You have sent ${TEST_EMAIL_LIMIT} test emails in the last hour. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+          ),
+          429,
+          { "retry-after": String(caught.retryAfterSeconds) },
+        );
       }
       throw caught;
     }
