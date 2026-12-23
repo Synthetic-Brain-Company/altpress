@@ -70,12 +70,16 @@ export const issuesApi = {
   retry: (id: string) =>
     call<IssueItem>(`/${id}/retry`, { method: "POST", body: "{}" }, "/api/v1/issues"),
   /** Queues the email. Without `scheduledAt` it goes out as soon as the send starts. */
-  send: (postId: string, scheduledAt?: string) =>
+  send: (postId: string, scheduledAt?: string, topicId?: string) =>
     call<IssueItem>(
       "",
       {
         method: "POST",
-        body: JSON.stringify(scheduledAt ? { postId, scheduledAt } : { postId }),
+        body: JSON.stringify({
+          postId,
+          ...(scheduledAt ? { scheduledAt } : {}),
+          ...(topicId ? { topicId } : {}),
+        }),
       },
       "/api/v1/issues",
     ),

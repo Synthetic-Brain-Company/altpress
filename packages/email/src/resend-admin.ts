@@ -37,6 +37,20 @@ export interface ResendAdmin {
    * unsubscribed in Resend.
    */
   addContact(email: string, segmentId: string): Promise<void>;
+  /**
+   * Makes a topic in Resend and returns its ID. Resend cannot change `defaultSubscription` later,
+   * and a second call makes a second topic, so the caller must not retry it.
+   */
+  createTopic(input: TopicInput): Promise<string>;
+}
+
+export interface TopicInput {
+  /** Resend allows 50 characters. */
+  name: string;
+  /** Resend allows 200 characters. */
+  description: string;
+  /** `opt_in`: every reader gets it. `opt_out`: only readers who ask. */
+  defaultSubscription: "opt_in" | "opt_out";
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -155,6 +169,23 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
         await call("POST", `/contacts/${encodeURIComponent(email)}/segments/${segmentId}`);
       }
     },
+    async createTopic(input) {
+      const body = asRecord(
+        await call("POST", "/topics", {
+          name: input.name,
+          description: input.description,
+          default_subscription: input.defaultSubscription,
+          // Private topics show on the preference page only to readers who already have them.
+          // Public means every reader can see it and choose it.
+          visibility: "public",
+        }),
+      );
+      const id = asText(body.id);
+      if (!ID_PATTERN.test(id)) {
+        throw new EmailError("provider_error", "Resend sent an answer we could not read.", true);
+      }
+      return id;
+    },
     async listSegments() {
       const body = await get(`/segments?limit=${PAGE_LIMIT}`);
       return items(body).map((item) => ({ id: asText(item.id), name: asText(item.name) }));
@@ -164,6 +195,8 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
 
 export interface BroadcastInput {
   segmentId: string;
+  /** The Resend topic. Resend checks each reader's choice for it. Left out, Resend ignores topics. */
+  topicId?: string;
   /** `Name <address>` or just the address. */
   from: string;
   subject: string;
@@ -195,9 +228,11 @@ export function createResendBroadcasts(options: {
   return {
     async createBroadcast(input) {
       checkedId(input.segmentId);
+      if (input.topicId !== undefined) checkedId(input.topicId);
       const body = asRecord(
         await call("POST", "/broadcasts", {
           segment_id: input.segmentId,
+          ...(input.topicId === undefined ? {} : { topic_id: input.topicId }),
           from: input.from,
           subject: input.subject,
           html: input.html,

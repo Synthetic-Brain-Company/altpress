@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createSendLock, type LockPhase } from "../src/send-lock";
 import { type LockClient, runSendIssue, type SendDeps } from "../src/send-workflow";
 import { resetDatabase } from "./migrate";
+import { addTopic } from "./topic";
 
 const MASTER_KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 const RING = createKeyRing([{ version: 1, key: MASTER_KEY }]);
@@ -157,6 +158,7 @@ async function connect() {
     segmentId: SEGMENT,
     postalAddress: "1 Example Road\nTown, 12345",
   });
+  await addTopic(db(), RING);
 }
 
 async function ready(extra: Partial<typeof issues.$inferInsert> = {}) {

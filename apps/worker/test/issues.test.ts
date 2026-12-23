@@ -23,6 +23,7 @@ import { createTestOutbox } from "@altpress/email";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { resetDatabase } from "./migrate";
+import { addTopic } from "./topic";
 
 const BASE_URL = "http://localhost:8787";
 const AUTH_SECRET = "made-up-test-secret-that-is-long-enough-123456";
@@ -84,6 +85,7 @@ async function connectResend() {
     segmentId: "seg_made_up_1",
     postalAddress: "1 Example Road\nTown, 12345",
   });
+  await addTopic(db(), RING);
 }
 
 let counter = 0;
@@ -300,6 +302,7 @@ describe("POST /api/v1/issues by a person", () => {
     await addReaders(1);
     const postId = await addPost();
     const cookie = await signIn("owner@example.test", "owner");
+    await addTopic(db(), RING);
     await saveResendKey(db(), RING, owner, "re_madeUpKeyForTests123");
     await saveEmailSettings(db(), RING, owner, { fromAddress: "hello@news.example.test" });
     expect((await call("", { cookie }, "POST", { postId })).status).toBe(409);

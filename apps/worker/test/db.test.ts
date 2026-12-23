@@ -70,6 +70,7 @@ const OUR_TABLES = [
   "subscribers",
   "issue_mail_events",
   "issues",
+  "topics",
   "user",
 ];
 
@@ -108,6 +109,7 @@ describe("tables", () => {
       "subscribers",
       "tags",
       "term_redirects",
+      "topics",
       "user",
       "verification",
     ]);

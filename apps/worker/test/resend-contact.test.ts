@@ -42,6 +42,9 @@ const fakeAdmin = (apiKey: string): ResendAdmin => ({
     if (failWith) throw failWith;
     added.push({ apiKey, email, segmentId });
   },
+  async createTopic() {
+    throw new Error("Topics are not used in this test.");
+  },
 });
 const app = createApp({ resendAdmin: fakeAdmin });
 

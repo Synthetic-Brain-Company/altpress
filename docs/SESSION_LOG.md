@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 73: Topics (branch `feat/topics`)
+
+**Date:** 2026-12-23
+**Scope:** Mridu asked for topics: the smallest slice, and a topic is required to send.
+**Done:** Migration 0023 (additive: `topics` table, `topic_id` on `issues` and `approval_requests`). `packages/email`: `createTopic`, `topicId` on broadcasts. `packages/core/src/topics.ts`. `GET` and `POST /api/v1/topics`. `topicId` on `POST /issues` and on the `request_send` tool (both optional, so older callers work). The send workflow passes the Resend topic to the broadcast. Dashboard: a Topics card in Email sending, and a topic line or list in the email panel. Seven existing send test files got one setup line each (`addTopic`), plus `resend-contact.test.ts` got a stub method, and table lists in four test files. New tests: `topics.test.ts`, `send-topic.test.ts`, `resend-topics.test.ts`, `lib/topics.test.ts`, and one test in `mcp-send.test.ts`. Changeset: `create-altpress` patch.
+**Decisions:** D-090 (Proposed).
+**Checked:** see the PR.
+**Not done:** topics on the sign-up form, copying readers' topic choices back, edit and delete, a count in the subscriber list. Nothing was tried against real Resend.
+**Status:** Complete
+
+---
+
 ## Session 72: Deploy button research (branch `feat/deploy-button`)
 
 **Date:** 2026-12-23

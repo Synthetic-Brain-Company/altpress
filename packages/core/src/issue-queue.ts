@@ -55,6 +55,8 @@ export interface QueueInput {
   requestedBy: { type: "user" | "agent_key"; id: string };
   approvalId?: string;
   idempotencyKey?: string;
+  /** The topic the issue goes to (`topics.id`). */
+  topicId?: string;
 }
 
 /**
@@ -71,6 +73,7 @@ export async function queueIssue(db: Db, actor: Actor, input: QueueInput): Promi
       .insert(issues)
       .values({
         postId: input.postId,
+        topicId: input.topicId ?? null,
         scheduledFor: input.scheduledFor,
         requestedByType: input.requestedBy.type,
         requestedById: input.requestedBy.id,
@@ -94,6 +97,7 @@ export async function queueIssue(db: Db, actor: Actor, input: QueueInput): Promi
     details: {
       postId: input.postId,
       scheduledFor: input.scheduledFor?.toISOString() ?? null,
+      ...(input.topicId ? { topicId: input.topicId } : {}),
       ...(input.approvalId ? { approvalId: input.approvalId } : {}),
     },
   });

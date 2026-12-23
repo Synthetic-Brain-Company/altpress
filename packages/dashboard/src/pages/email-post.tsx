@@ -13,6 +13,7 @@ import {
 } from "../lib/issues";
 import { ApiProblem } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
+import { chosenTopicId, defaultNote, topicState, topicsApi } from "../lib/topics";
 
 const BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
@@ -35,6 +36,7 @@ export function EmailPost({ postId }: { postId: string }) {
   const [when, setWhen] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [testNote, setTestNote] = useState<string | null>(null);
+  const [pickedTopic, setPickedTopic] = useState("");
   const first = useRef<HTMLInputElement>(null);
 
   const issue = useQuery({
@@ -48,7 +50,8 @@ export function EmailPost({ postId }: { postId: string }) {
   });
   const counts = useQuery({ queryKey: ["subscribers", "count"], queryFn: subscribersApi.count });
   const send = useMutation({
-    mutationFn: (scheduledAt?: string) => issuesApi.send(postId, scheduledAt),
+    mutationFn: (input: { scheduledAt?: string; topicId: string }) =>
+      issuesApi.send(postId, input.scheduledAt, input.topicId),
     onSuccess: (item) => {
       queryClient.setQueryData(["issues", "post", postId], item);
       void queryClient.invalidateQueries({ queryKey: ["issues"] });
@@ -64,6 +67,13 @@ export function EmailPost({ postId }: { postId: string }) {
     enabled: open,
     staleTime: 60_000,
     retry: false,
+  });
+  // Every email goes to one topic. Asked only when the panel opens.
+  const topics = useQuery({
+    queryKey: ["topics"],
+    queryFn: topicsApi.list,
+    enabled: open,
+    staleTime: 60_000,
   });
   const sendTest = useMutation({
     mutationFn: () => issuesApi.test(postId),
@@ -103,17 +113,24 @@ export function EmailPost({ postId }: { postId: string }) {
   const readers = counts.data.byStatus.confirmed;
   const choice = later ? readScheduleValue(when) : null;
 
+  const topic = topics.isSuccess ? topicState(topics.data, pickedTopic) : null;
+  const topicId = topic ? chosenTopicId(topic) : null;
+
   function submit() {
     setProblem(null);
+    if (topicId === null) {
+      setProblem("Choose a topic first.");
+      return;
+    }
     if (later) {
       const picked = readScheduleValue(when);
       if (!picked.ok) {
         setProblem(picked.message);
         return;
       }
-      send.mutate(picked.iso);
+      send.mutate({ scheduledAt: picked.iso, topicId });
     } else {
-      send.mutate(undefined);
+      send.mutate({ topicId });
     }
   }
 
@@ -177,6 +194,51 @@ export function EmailPost({ postId }: { postId: string }) {
               </span>
             </p>
           ) : null}
+          <div className="mt-3">
+            {topics.isPending ? <p className="text-xs text-muted">Loading topics…</p> : null}
+            {topics.isError ? (
+              <p role="alert" className="text-xs text-danger-ink">
+                {problemText(topics.error)}
+              </p>
+            ) : null}
+            {topic?.kind === "none" ? (
+              <p className="flex items-start gap-1.5 text-xs text-danger-ink">
+                <TriangleAlert size={13} className="mt-px shrink-0" aria-hidden />
+                <span>
+                  There is no topic yet. Every email goes to one topic.{" "}
+                  <Link to="/settings/email" className="underline">
+                    Add a topic
+                  </Link>
+                </span>
+              </p>
+            ) : null}
+            {topic?.kind === "one" ? (
+              <p className="text-xs text-muted">
+                Topic: <span className="font-medium text-ink">{topic.topic.name}</span>.{" "}
+                {defaultNote(topic.topic)}
+              </p>
+            ) : null}
+            {topic?.kind === "choose" ? (
+              <>
+                <label htmlFor="email-topic" className="mb-1 block text-xs font-medium">
+                  Topic
+                </label>
+                <select
+                  id="email-topic"
+                  value={topic.picked}
+                  onChange={(event) => setPickedTopic(event.target.value)}
+                  className="h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+                >
+                  <option value="">Choose a topic</option>
+                  {topic.topics.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+          </div>
           <fieldset className="mt-3">
             <legend className="sr-only">When</legend>
             <label className="flex items-center gap-2 py-1">
@@ -232,7 +294,12 @@ export function EmailPost({ postId }: { postId: string }) {
           <div className="mt-3 flex gap-2">
             <button
               type="button"
-              disabled={send.isPending || readers === 0 || (choice !== null && !choice.ok)}
+              disabled={
+                send.isPending ||
+                readers === 0 ||
+                topicId === null ||
+                (choice !== null && !choice.ok)
+              }
               onClick={submit}
               className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
             >

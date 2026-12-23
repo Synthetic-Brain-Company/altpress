@@ -1,6 +1,7 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import {
+  CoreError,
   failIssue,
   finishIssue,
   loadContactConfig,
@@ -9,6 +10,8 @@ import {
   loadSendJob,
   markIssueSending,
   readBroadcastId,
+  readTopicResendId,
+  resolveTopicId,
   saveBroadcastId,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
@@ -115,6 +118,19 @@ export async function runSendIssue(
           "Resend is not set up: the key, the segment or the sender address is missing.",
         );
       }
+      // Every email goes to one topic. An issue queued before topics existed picks the only topic.
+      let resendTopicId: string | null;
+      try {
+        const topicId = job.topicId ?? (await resolveTopicId(db));
+        resendTopicId = await readTopicResendId(db, ring, topicId);
+      } catch (error) {
+        throw new NonRetryableError(error instanceof CoreError ? error.message : words(error));
+      }
+      if (!resendTopicId) {
+        throw new NonRetryableError(
+          "The topic for this email is gone. Add a topic in Settings, Email sending, then try again.",
+        );
+      }
       const postalAddress = await loadPostalAddress(db);
       if (postalAddress === "") {
         throw new NonRetryableError(
@@ -144,6 +160,7 @@ export async function runSendIssue(
       try {
         const id = await deps.broadcasts(sendingConfig.apiKey).createBroadcast({
           segmentId: contact.segmentId,
+          topicId: resendTopicId,
           from: sendingConfig.from,
           subject: job.title,
           html: email.html,

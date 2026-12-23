@@ -31,6 +31,8 @@ export interface SendJob {
   /** Confirmed readers right now. */
   readers: number;
   hasBroadcast: boolean;
+  /** The topic the issue goes to. Empty for an issue queued before topics existed. */
+  topicId: string | null;
 }
 
 function context(rowId: string) {
@@ -86,6 +88,7 @@ export async function loadSendJob(
     content: row.content,
     readers: Number(counted?.total ?? 0),
     hasBroadcast: row.issue.broadcastCiphertext !== null,
+    topicId: row.issue.topicId,
   };
 }
 
