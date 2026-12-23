@@ -5,6 +5,7 @@ import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from 
 import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
 import { ApiProblem } from "../lib/settings-api";
 import { SubstackImport } from "./substack-import";
+import { WordpressImport } from "./wordpress-import";
 
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 const MAIN_BUTTON =
@@ -16,7 +17,7 @@ function problemText(error: unknown): string {
     : "Something went wrong. Reload the page and try again.";
 }
 
-/** Import and export. Substack posts can be imported; WordPress and subscribers come later. */
+/** Import and export. Substack and WordPress posts can be imported; subscribers come later. */
 export function DataPage() {
   const session = useQuery({
     queryKey: ["session"],
@@ -157,7 +158,10 @@ export function DataPage() {
       ) : null}
 
       {mayExport ? (
-        <SubstackImport />
+        <>
+          <SubstackImport />
+          <WordpressImport />
+        </>
       ) : (
         <section aria-labelledby="import-title" className="mt-8 max-w-xl">
           <h2 id="import-title" className="text-base font-semibold">

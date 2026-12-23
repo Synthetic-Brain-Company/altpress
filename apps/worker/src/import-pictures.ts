@@ -41,6 +41,36 @@ export function pictureSource(value: string): URL | null {
   return url;
 }
 
+/**
+ * The rule for a WordPress export: pictures come only from the old site's own address, which the
+ * export file names. A relative address is read against that site. Plain http is upgraded to
+ * https, nothing with a port, a password or an IP address is fetched, and a redirect to another
+ * host is refused. Returns null when the site address cannot be used.
+ */
+export function sitePictureSource(siteUrl: string): ((value: string) => URL | null) | null {
+  let site: URL;
+  try {
+    site = new URL(siteUrl);
+  } catch {
+    return null;
+  }
+  const host = site.hostname.toLowerCase().replace(/^www\./, "");
+  if (!["http:", "https:"].includes(site.protocol) || !host.includes(".")) return null;
+  if (host.includes(":") || /^[\d.]+$/.test(host)) return null;
+  return (value) => {
+    let url: URL;
+    try {
+      url = new URL(value, site);
+    } catch {
+      return null;
+    }
+    if (url.protocol === "http:") url.protocol = "https:";
+    if (url.protocol !== "https:" || url.username !== "" || url.password !== "") return null;
+    if (url.port !== "" || url.hostname.toLowerCase().replace(/^www\./, "") !== host) return null;
+    return url;
+  };
+}
+
 /** Reads the body, and stops as soon as it is bigger than the limit. */
 async function readLimited(response: Response, limit: number): Promise<Uint8Array | null> {
   const length = Number(response.headers.get("content-length"));
@@ -76,9 +106,10 @@ export async function fetchPicture(
   value: string,
   limit: number,
   fetchFn: typeof fetch = fetch,
+  source: (value: string) => URL | null = pictureSource,
 ): Promise<{ bytes: Uint8Array; filename: string } | null> {
   try {
-    let url = pictureSource(value);
+    let url = source(value);
     for (let hop = 0; url && hop <= MAX_REDIRECTS; hop += 1) {
       const response = await fetchFn(url.toString(), {
         redirect: "manual",
@@ -87,7 +118,7 @@ export async function fetchPicture(
       });
       if (response.status >= 300 && response.status < 400) {
         const next = response.headers.get("location");
-        url = next ? pictureSource(new URL(next, url).toString()) : null;
+        url = next ? source(new URL(next, url).toString()) : null;
         continue;
       }
       if (!response.ok) return null;

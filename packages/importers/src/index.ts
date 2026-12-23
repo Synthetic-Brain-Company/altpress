@@ -14,6 +14,16 @@ export {
   type SubstackPost,
 } from "./substack";
 export {
+  listWordpress,
+  type WordpressList,
+  type WordpressListed,
+  type WordpressPost,
+  type WordpressSite,
+  wordpressPosts,
+} from "./wordpress";
+export { wordpressHtml } from "./wp-html";
+export { child, childText, parseXml, type XmlElement, XmlReadError, xmlElements } from "./xml";
+export {
   listZip,
   MAX_ENTRY_BYTES,
   MAX_ZIP_ENTRIES,

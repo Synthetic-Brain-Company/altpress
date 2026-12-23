@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 82: WordPress importer (branch `feat/wordpress-import`)
+
+**Date:** 2026-12-23
+**Scope:** Posts from a WordPress export file come in as drafts.
+**Done:** A small XML reader in `packages/importers` that reads one `<item>` at a time (no big file in memory, no entities, no outside files). `listWordpress` and `wordpressPosts` read the export (WXR). A converter for classic WordPress text and the block editor. A route `POST /api/v1/imports/wordpress/posts` and `importWordpressPost`: picture copy from the old site only, tags, category (made if new), old address kept as a redirect (D-098). A new card on the Import and export page. A made-up fixture. Changeset.
+**Decisions:** D-099 (Proposed). Mridu chose: pages are left out and listed; pictures only from the old site's own address.
+**Checked:** see the PR.
+**Not done:** WordPress pages, the original publish date (a published draft gets today's date), the REST API route, comments, a screen for redirects.
+**Status:** Complete
+
+---
+
 ## Session 81: Old-link redirects (branch `feat/old-link-redirects`)
 
 **Date:** 2026-12-23

@@ -1199,3 +1199,17 @@ Entry format:
 - **The log.** Nothing extra. The import already logs each draft.
 - **Not built:** a screen or an API to list, add or remove redirects by hand, a copy in KV (the check runs only on a 404, so D1 is fine for now), redirects for tags and categories from imports, and the redirects in the export zip (they are in the nightly backup).
 - **Migration 0027** adds one table. It is additive.
+
+## D-099: WordPress importer
+
+**Status:** Proposed
+**Decision:**
+- **Same shape as the Substack importer (D-097).** The writer picks the export file (`.xml`, WXR) in the dashboard. The browser reads it one `<item>` at a time and sends one post at a time to `POST /api/v1/imports/wordpress/posts`. No big file reaches the Worker. Every post comes in as a draft, whatever its status on WordPress. Owner only. The post's source key is `wordpress:{host}:{post_id}`, so a second run adds nothing and two sites with the same IDs never clash.
+- **Our own small XML reader.** It reads one element at a time, builds a plain tree for that element only, never loads another file, never defines an entity and caps depth and element count. No new package was added. It reads what an export holds. It is not a general XML parser.
+- **Pages are left out and listed** (Mridu's choice). AltPress has no page screen yet, so a page would only be clutter in the post list. They come with a later piece.
+- **Pictures come only from the old site's own host,** which the export names (Mridu's choice). `www` and plain http (upgraded to https) are the same host. Relative addresses are read against the site. No port, no password, no IP address, and a redirect to another host is refused. Pictures on other sites (a CDN, Flickr) are counted as failed and the writer is told. This is stricter than the Substack rule on purpose: the file's own address is data the writer chose to upload, not a fixed list.
+- **Text.** Classic posts keep their blank lines as paragraphs and single line breaks as `<br>`. `[caption]` keeps its content, `[gallery]` is dropped, block editor comments are removed, `<pre>` is kept as it is. Other shortcodes stay as plain text. The result goes through the same cleaner as Substack HTML.
+- **Tags and category.** At most 5 tags (a name that is not usable is left out). The first category that is not "Uncategorized" is made if new. A bad name never stops the post.
+- **Old addresses.** The path from the export is kept in `post_redirects` (D-098), unless it is empty, a plain `?p=ID` link, not a plain path, or the same as the new address.
+- **Original dates are not kept.** A draft has no publish date, and publishing sets it to now. The date is in the export, but keeping it needs a change to publishing and the approval step. Posts imported now will look new once published. Proposed for a later piece.
+- **Not built:** pages, comments, custom post types (listed as left out), authors, the REST API route (pull from a live site), WordPress.com exports that use other tags, the Import helper agent.
