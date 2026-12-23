@@ -1211,5 +1211,18 @@ Entry format:
 - **Text.** Classic posts keep their blank lines as paragraphs and single line breaks as `<br>`. `[caption]` keeps its content, `[gallery]` is dropped, block editor comments are removed, `<pre>` is kept as it is. Other shortcodes stay as plain text. The result goes through the same cleaner as Substack HTML.
 - **Tags and category.** At most 5 tags (a name that is not usable is left out). The first category that is not "Uncategorized" is made if new. A bad name never stops the post.
 - **Old addresses.** The path from the export is kept in `post_redirects` (D-098), unless it is empty, a plain `?p=ID` link, not a plain path, or the same as the new address.
-- **Original dates are not kept.** A draft has no publish date, and publishing sets it to now. The date is in the export, but keeping it needs a change to publishing and the approval step. Posts imported now will look new once published. Proposed for a later piece.
+- **Original dates:** kept from D-100 on. The first version of this importer did not keep them.
 - **Not built:** pages, comments, custom post types (listed as left out), authors, the REST API route (pull from a live site), WordPress.com exports that use other tags, the Import helper agent.
+
+## D-100: Imported posts keep their original publish date
+
+**Status:** Proposed
+**Decision:**
+- **Where the date lives.** A new nullable column `posts.original_published_at` (migration 0028, additive). It is empty for every post that is not imported. It is read only in the API (`originalPublishedAt`): only the two import routes set it, through `importDraft`. A create or change request that sends it is refused as an unknown field.
+- **When it is used.** `applyPublish` (the only code that makes a post live) sets `publishedAt` to the original date, or to now if there is none. The approval gate is not touched: a person still decides to publish, and a key still needs approval. The only change is which date is written.
+- **Never in the future.** The date is checked twice: at import (a date that is not valid, is before 1 January 1990 or is after now is dropped, so the post gets the day it is published), and again at publish (`min(original, now)`). WordPress posts that were scheduled have a future date, so they are published with the real day.
+- **It stays.** Unpublish clears `publishedAt` but not the original date, so a second publish gives the old date again. This is the point: the post's address in time does not move.
+- **Effects.** The reader list, the feed, the sitemap and the `Published` line show the old date. An old post is listed under newer ones. Publishing an imported post does not send any email, and nothing is "new" to a subscriber: sending an issue is a separate step.
+- **Older imports.** A second run of the same import saves the date for a draft that has none (never for a post that is live, and never over a date that is there). It is the same way redirects were added to older imports (D-098).
+- **The writer sees it.** The editor of a draft or scheduled imported post says: "Imported post. When it goes live, it keeps its old date: Fri, 1 Mar 2019."
+- **Not built:** a way to change the date by hand, dates for posts that are not imported, a screen that lists imported posts that have no date, the time zone of the writer (the date is shown in UTC).

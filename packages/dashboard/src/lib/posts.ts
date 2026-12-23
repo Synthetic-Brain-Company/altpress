@@ -23,6 +23,8 @@ export interface PostItem {
   author: { id: string; name: string } | null;
   scheduledAt: string | null;
   publishedAt: string | null;
+  /** The date an imported post had on its old site. It keeps this date when it goes live. */
+  originalPublishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -124,6 +126,19 @@ const DELIVERY_LABELS = {
 
 export function deliveryLabel(delivery: PostItem["delivery"]): string {
   return DELIVERY_LABELS[delivery];
+}
+
+/** The old date of an imported post, like `Fri, 1 Mar 2019`. Empty when the post has none. */
+export function originalDateLabel(value: string | null | undefined): string {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 function day(date: Date, now: Date, timeZone?: string): string {

@@ -24,7 +24,8 @@ export async function applyPublish(
       status: "published",
       // A post that was emailed or set for both keeps its delivery. A plain draft goes to the web.
       delivery: sql`case when ${posts.delivery} = 'none' then 'web' else ${posts.delivery} end`,
-      publishedAt: now,
+      // An imported post keeps the date it had on its old site, but never one in the future.
+      publishedAt: sql`min(coalesce(${posts.originalPublishedAt}, ${now.getTime()}), ${now.getTime()})`,
       scheduledAt: null,
       updatedAt: now,
     })

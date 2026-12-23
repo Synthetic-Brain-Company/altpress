@@ -21,6 +21,7 @@ const postBody = z
     subtitle: z.string().max(5000).default(""),
     slug: z.string().max(300).default(""),
     html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
+    publishedAt: z.string().max(40).nullable().default(null),
   })
   .strict();
 
@@ -34,6 +35,7 @@ const wordpressBody = z
     tags: z.array(z.string().max(200)).max(100).default([]),
     category: z.string().max(200).nullable().default(null),
     html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
+    publishedAt: z.string().max(40).nullable().default(null),
   })
   .strict();
 

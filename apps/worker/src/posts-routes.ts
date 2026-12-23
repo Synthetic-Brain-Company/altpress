@@ -87,6 +87,7 @@ function present(post: PostSummary) {
     author: post.author,
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
+    originalPublishedAt: post.originalPublishedAt?.toISOString() ?? null,
     createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),
   };

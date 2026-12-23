@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 83: Keep original publish dates (branch `feat/keep-original-dates`)
+
+**Date:** 2026-12-23
+**Scope:** An imported post keeps the date it had on its old site when it goes live.
+**Done:** Migration 0028: column `posts.original_published_at`. `importDraft` stores the date (only a real date from 1990 to now). `applyPublish` writes it as `publishedAt` (never in the future). `saveImportedDate` gives the date to drafts that an earlier import made. Both import routes and the dashboard send `publishedAt`. The posts API shows `originalPublishedAt`, read only. The editor shows a note on an imported draft. Changeset.
+**Decisions:** D-100 (Proposed). D-099 updated.
+**Checked:** see the PR.
+**Not done:** a way to edit the date, a list of imported posts with no date, the writer's time zone.
+**Status:** Complete
+
+---
+
 ## Session 82: WordPress importer (branch `feat/wordpress-import`)
 
 **Date:** 2026-12-23
@@ -28,7 +40,7 @@ One entry per working session, newest at the top. At the start of a session, rea
 **Done:** A small XML reader in `packages/importers` that reads one `<item>` at a time (no big file in memory, no entities, no outside files). `listWordpress` and `wordpressPosts` read the export (WXR). A converter for classic WordPress text and the block editor. A route `POST /api/v1/imports/wordpress/posts` and `importWordpressPost`: picture copy from the old site only, tags, category (made if new), old address kept as a redirect (D-098). A new card on the Import and export page. A made-up fixture. Changeset.
 **Decisions:** D-099 (Proposed). Mridu chose: pages are left out and listed; pictures only from the old site's own address.
 **Checked:** see the PR.
-**Not done:** WordPress pages, the original publish date (a published draft gets today's date), the REST API route, comments, a screen for redirects.
+**Not done:** WordPress pages, the REST API route, comments, a screen for redirects.
 **Status:** Complete
 
 ---

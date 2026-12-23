@@ -7,6 +7,8 @@ export interface PostToSend {
   subtitle: string;
   slug: string;
   html: string;
+  /** The date on Substack, when the post has one. Left out of the body for a draft. */
+  publishedAt?: string;
 }
 
 export interface PostResult {
@@ -39,6 +41,8 @@ export interface ListedPost {
   title: string;
   subtitle: string;
   slug: string;
+  /** The date on Substack as an ISO text, or null for a draft. */
+  date?: string | null;
 }
 
 /** After this many posts fail one after the other, the import stops. Something is wrong for all of them. */
@@ -70,6 +74,7 @@ export async function importPosts<P extends ListedPost>(
         subtitle: post.subtitle,
         slug: post.slug,
         html,
+        ...(post.date ? { publishedAt: post.date } : {}),
       };
       let result: PostResult;
       try {
