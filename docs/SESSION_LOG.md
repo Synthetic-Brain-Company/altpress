@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 72: Deploy button research (branch `feat/deploy-button`)
+
+**Date:** 2026-12-23
+**Scope:** Mridu asked for a "Deploy to Cloudflare" button.
+**Done:** Docs only. `docs/DEPLOYMENT.md` lists why the button cannot work yet. No code, no migration, no changeset.
+**Decisions:** D-089 (Proposed). Mridu chose to keep the terminal path and document the gaps.
+**Checked:** Cloudflare docs read for the button, `cf` projects and secrets. Nothing run on a real account.
+**Not done:** the button, a root config, a finish page.
+**Status:** Complete
+
+---
+
 ## Session 71: Postal address in the email footer (branch `feat/postal-address`)
 
 **Date:** 2026-12-23
