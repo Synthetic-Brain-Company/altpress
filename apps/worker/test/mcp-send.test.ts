@@ -91,6 +91,7 @@ async function connectResend() {
   await saveEmailSettings(db(), RING, owner, {
     fromAddress: "hello@news.example.test",
     segmentId: "seg_made_up_1",
+    postalAddress: "1 Example Road\nTown, 12345",
   });
 }
 

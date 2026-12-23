@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 71: Postal address in the email footer (branch `feat/postal-address`)
+
+**Date:** 2026-12-23
+**Scope:** Ask the owner for a postal address, print it in every email to readers, and require it before a send (D-088).
+**Done:** setting `email.sender.postaladdress` with checks (1 to 5 lines), `loadPostalAddress`, `renderEmail` prints it, `POST /issues` is 409 until it is set, the send run checks it again, the test email shows it, a box on the Email sending page. No migration.
+**Checked:** lint, typecheck, unit and Workers tests, mutation checks.
+**Open:** Mridu to confirm "required" (stricter) or "warn only". Not legal advice. The text is not checked to be a real address. Not tried in a browser or against real Resend. Six existing test files got one setup line each (the address), so their sends still go through.
+
 ## Session 70: Limit on test emails (branch `feat/test-email-limit`)
 
 **Date:** 2026-12-23

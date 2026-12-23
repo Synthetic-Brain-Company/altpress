@@ -2,7 +2,7 @@ import type { KeyRing } from "@altpress/crypto";
 import { and, type Db, desc, eq, type IssueStatus, issues, posts, sql } from "@altpress/db";
 import { type ApprovalRecord, gate } from "./approvals";
 import { decodeCursor, encodeCursor } from "./cursor";
-import { loadContactConfig, loadSendingConfig } from "./email-settings";
+import { loadContactConfig, loadPostalAddress, loadSendingConfig } from "./email-settings";
 import { CoreError } from "./errors";
 import { type DeliveryCounts, loadDeliveryCounts, NO_DELIVERY } from "./issue-mail";
 import { assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
@@ -103,6 +103,13 @@ export async function sendIssue(
     throw new CoreError(
       "conflict",
       "Connect Resend, choose a segment and set a sender address in Settings, Email sending, first.",
+    );
+  }
+  // Email law in many places asks for the sender's postal address in every email to readers.
+  if ((await loadPostalAddress(db)) === "") {
+    throw new CoreError(
+      "conflict",
+      "Add your postal address in Settings, Email sending, first. It is printed in every email to readers.",
     );
   }
   const post = await assertQueueable(db, postId);

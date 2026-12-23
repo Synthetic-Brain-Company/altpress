@@ -314,7 +314,7 @@ Ideas from: the full export in the MVP plan. Few tools give one complete zip, so
 
 ### 22. Email sending
 
-Settings for the Resend account: the API key (shown masked, with a note that it is stored encrypted), the audience, the from name and from address. A table lists the domain records with a status for each. Three switches set the rules for every email: double opt-in, one-click unsubscribe and stopping after a hard bounce.
+Settings for the Resend account: the API key (shown masked, with a note that it is stored encrypted), the audience, the from name and from address, and the postal address (a box of up to 5 lines, "Not set yet." in red until saved; it is printed in every email, and emailing readers waits for it, D-088). A table lists the domain records with a status for each. Three switches set the rules for every email: double opt-in, one-click unsubscribe and stopping after a hard bounce.
 
 Each record has a one-line reason, such as "DKIM: signs each email", so a writer who is not technical still knows why it matters.
 

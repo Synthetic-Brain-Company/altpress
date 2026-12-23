@@ -48,6 +48,7 @@ const emailChange = z
   .object({
     fromName: z.string().max(200).optional(),
     fromAddress: z.string().max(300).optional(),
+    postalAddress: z.string().max(700).optional(),
     segmentId: z.string().regex(ID_PATTERN, "Choose a segment from the list.").optional(),
   })
   .strict();

@@ -12,6 +12,8 @@ import { ApiProblem, type BotCheck, settingsApi } from "../lib/settings-api";
 
 const FIELD =
   "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
+const TEXTAREA =
+  "w-full rounded-md border border-control bg-raised px-2 py-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
 const SECONDARY_BUTTON =
   "flex h-8 items-center gap-1.5 rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-70";
 
@@ -122,26 +124,30 @@ function ResendCard({
   keyLastFour,
   fromName,
   fromAddress,
+  postalAddress,
   segmentId,
 }: {
   connected: boolean;
   keyLastFour: string;
   fromName: string;
   fromAddress: string;
+  postalAddress: string;
   segmentId: string;
 }) {
   const client = useQueryClient();
   const [replacing, setReplacing] = useState(false);
   const [name, setName] = useState(fromName);
   const [address, setAddress] = useState(fromAddress);
+  const [postal, setPostal] = useState(postalAddress);
   const [segment, setSegment] = useState(segmentId);
 
   // Start again from the saved values when they change (after a save).
   useEffect(() => {
     setName(fromName);
     setAddress(fromAddress);
+    setPostal(postalAddress);
     setSegment(segmentId);
-  }, [fromName, fromAddress, segmentId]);
+  }, [fromName, fromAddress, postalAddress, segmentId]);
 
   const segments = useQuery({
     queryKey: ["settings", "segments"],
@@ -154,13 +160,17 @@ function ResendCard({
       settingsApi.saveEmail({
         ...(name !== fromName ? { fromName: name } : {}),
         ...(address !== fromAddress ? { fromAddress: address } : {}),
+        ...(postal !== postalAddress ? { postalAddress: postal } : {}),
         ...(segment !== segmentId && segment !== "" ? { segmentId: segment } : {}),
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["settings"] }),
   });
 
   const dirty =
-    name !== fromName || address !== fromAddress || (segment !== segmentId && segment !== "");
+    name !== fromName ||
+    address !== fromAddress ||
+    postal !== postalAddress ||
+    (segment !== segmentId && segment !== "");
   const options = segments.data ?? [];
   const savedMissing = segment !== "" && !options.some((item) => item.id === segment);
 
@@ -256,6 +266,28 @@ function ResendCard({
             <p className="mt-1 text-xs text-muted">
               The address must be on a domain verified below.
             </p>
+          </div>
+          <div>
+            <label htmlFor="postal-address" className="mb-1 block text-xs font-medium">
+              Postal address
+            </label>
+            <textarea
+              id="postal-address"
+              value={postal}
+              onChange={(event) => setPostal(event.target.value)}
+              rows={3}
+              maxLength={700}
+              aria-describedby="postal-address-help"
+              className={TEXTAREA}
+            />
+            <p id="postal-address-help" className="mt-1 text-xs text-muted">
+              Printed at the bottom of every email to your readers, because email law in many places
+              asks for it. Use a street address or a P.O. box. You cannot email readers until it is
+              set. Up to 5 lines.
+            </p>
+            {postalAddress === "" ? (
+              <p className="mt-1 text-xs text-danger-ink">Not set yet.</p>
+            ) : null}
           </div>
           {save.isError ? <Problem>{problemText(save.error)}</Problem> : null}
           {save.isSuccess && !dirty ? (
@@ -685,6 +717,7 @@ export function EmailSending({ domain }: { domain: string }) {
             keyLastFour={settings.data.keyLastFour}
             fromName={settings.data.fromName}
             fromAddress={settings.data.fromAddress}
+            postalAddress={settings.data.postalAddress}
             segmentId={settings.data.segmentId}
           />
           {settings.data.connected ? <DomainCard domain={domain} /> : null}

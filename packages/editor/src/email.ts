@@ -16,6 +16,11 @@ export interface EmailInput {
   postUrl: string;
   /** The short line some inboxes show next to the subject. Falls back to the start of the post. */
   preview?: string;
+  /**
+   * The sender's postal address, one line per `\n`. Email law in many places asks for it in every
+   * email to readers. It is plain text from the owner, never read as HTML or as a Resend field.
+   */
+  postalAddress?: string;
 }
 
 export interface RenderedEmail {
@@ -75,6 +80,10 @@ export function renderEmail(input: EmailInput): RenderedEmail {
   const body = holdBraces(renderHtml(input.doc, { origin }));
   const title = holdBraces(escapeHtml(input.title));
   const site = holdBraces(escapeHtml(input.siteName));
+  const addressLines = (input.postalAddress ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 
   const html = [
     "<!doctype html>",
@@ -94,6 +103,9 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     body,
     '<div class="foot">',
     `<p>You get this email because you signed up for ${site}. <a href="${escapeHtml(postUrl)}">Read it on the web</a>.</p>`,
+    ...(addressLines.length > 0
+      ? [`<p>${addressLines.map((line) => holdBraces(escapeHtml(line))).join("<br>")}</p>`]
+      : []),
     `<p><a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
     "</div>",
     "</div>",
@@ -109,6 +121,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     "--",
     `You get this email because you signed up for ${holdBracesInText(input.siteName)}.`,
     `Read it on the web: ${postUrl}`,
+    ...addressLines.map((line) => holdBracesInText(line)),
     `Unsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`,
   ].join("\n");
 

@@ -155,6 +155,7 @@ async function connect() {
     fromName: "Small Print",
     fromAddress: "hello@news.example.test",
     segmentId: SEGMENT,
+    postalAddress: "1 Example Road\nTown, 12345",
   });
 }
 
