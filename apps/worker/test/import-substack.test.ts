@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { createAuth } from "@altpress/auth";
 import { assertCanImport, createAgentKey, findImportedDraft, importDraft } from "@altpress/core";
-import { activityEntries, createDb, eq, media, posts, user } from "@altpress/db";
+import { activityEntries, createDb, eq, media, postRedirects, posts, user } from "@altpress/db";
 import { createTestOutbox } from "@altpress/email";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
@@ -320,6 +320,49 @@ describe("POST /api/v1/imports/substack/posts", () => {
       .where(eq(activityEntries.action, "post.draft_created"));
     expect(log).toHaveLength(1);
     expect(log[0]?.actorType).toBe("user");
+  });
+
+  it("keeps the old Substack address as a redirect for the new post", async () => {
+    const app = createApp({ importFetch: asFetch(fakeFetch()) });
+    const cookie = await signIn("owner@example.test", "owner");
+    const res = await send(app, post(), { cookie });
+    const body = (await res.json()) as { data: { postId: string; redirect: string | null } };
+    expect(body.data.redirect).toBe("/p/first-post");
+    const rows = await db().select().from(postRedirects);
+    expect(rows.map((row) => [row.oldPath, row.postId])).toEqual([
+      ["/p/first-post", body.data.postId],
+    ]);
+  });
+
+  it("makes no redirect for a slug that is not a plain slug", async () => {
+    const app = createApp({ importFetch: asFetch(fakeFetch()) });
+    const cookie = await signIn("owner@example.test", "owner");
+    let n = 0;
+    for (const slug of ["", "a b", "../x", "x/y", "x?y=1", "-start", "a".repeat(201), "\u00e9"]) {
+      n += 1;
+      const res = await send(app, post({ sourceId: `${n}.x`, slug }), { cookie });
+      expect(res.status, slug).toBe(201);
+      expect(
+        ((await res.json()) as { data: { redirect: unknown } }).data.redirect,
+        slug,
+      ).toBeNull();
+    }
+    expect(await db().select().from(postRedirects)).toHaveLength(0);
+  });
+
+  it("gives a post that was imported without a redirect its redirect on a second run", async () => {
+    const fetchFn = fakeFetch();
+    const app = createApp({ importFetch: asFetch(fetchFn) });
+    const cookie = await signIn("owner@example.test", "owner");
+    await send(app, post(), { cookie });
+    await db().delete(postRedirects);
+    const res = await send(app, post(), { cookie });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: { redirect: string } }).data.redirect).toBe(
+      "/p/first-post",
+    );
+    expect(await db().select().from(postRedirects)).toHaveLength(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing the second time: no new post, no new picture, no fetch", async () => {

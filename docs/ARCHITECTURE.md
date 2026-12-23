@@ -171,7 +171,7 @@ The content version is a single D1 row. Each Worker keeps it in memory for 5 sec
 
 ### KV
 
-KV holds two things: a copy of the site settings, and the old-link redirect map from imports. Both are rewritten from D1 when they change. Astro's own KV sessions are switched off, because Better Auth handles sign-in in D1.
+KV holds two things: a copy of the site settings, and (planned) the old-link redirect map from imports. Today the redirect map is read from D1 only after the site has answered "not found" (D-098). Both are rewritten from D1 when they change. Astro's own KV sessions are switched off, because Better Auth handles sign-in in D1.
 
 ### Durable Objects
 

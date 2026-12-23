@@ -1,11 +1,12 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../apps/worker/src/app";
+import { withOldLinks } from "../../apps/worker/src/old-links";
 import { resetDatabase } from "../../apps/worker/test/migrate";
 import { createAuth } from "../../packages/auth/src/index";
 import { ApiProblem } from "../../packages/dashboard/src/lib/settings-api";
 import { importPosts, outcomeSummary } from "../../packages/dashboard/src/lib/substack-import";
-import { createDb, media, posts, subscribers, user } from "../../packages/db/src/index";
+import { createDb, eq, media, posts, subscribers, user } from "../../packages/db/src/index";
 import { createTestOutbox } from "../../packages/email/src/index";
 import { listSubstackPosts } from "../../packages/importers/src/index";
 import fixture from "../fixtures/substack-example.zip.b64?raw";
@@ -219,6 +220,32 @@ describe("a Substack export", () => {
     expect(JSON.stringify(rows)).not.toContain("example.com");
     expect(JSON.stringify(rows)).not.toContain("Subscribe to");
     expect(JSON.stringify(rows)).not.toContain("alert(");
+  });
+
+  it("sends the old /p/ address to the new post once it is published, and not before", async () => {
+    const app = createApp({
+      importFetch: (async () => new Response(PNG)) as unknown as typeof fetch,
+    });
+    const cookie = await signIn();
+    const found = await listSubstackPosts(zipFile());
+    await importPosts(found.posts, found.html, sender(app, cookie), () => {});
+    const site = withOldLinks(async () => new Response("not found", { status: 404 }));
+    const ask = (path: string) =>
+      site(new Request(`https://news.example.test${path}`), testEnv, {} as ExecutionContext);
+
+    // A draft is "not found", so nobody can learn that it exists.
+    expect((await ask("/p/the-first-letter")).status).toBe(404);
+
+    await db()
+      .update(posts)
+      .set({ status: "published", publishedAt: new Date() })
+      .where(eq(posts.slug, "the-first-letter"));
+    const moved = await ask("/p/the-first-letter");
+    expect(moved.status).toBe(301);
+    expect(moved.headers.get("location")).toBe("/the-first-letter");
+    expect((await ask("/p/the-first-letter/")).headers.get("location")).toBe("/the-first-letter");
+    // The other posts are still drafts.
+    expect((await ask("/p/members-only-notes")).status).toBe(404);
   });
 
   it("can be run again with no copies", async () => {
