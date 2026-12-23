@@ -9,6 +9,7 @@ import { assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { postPreview } from "./posts";
 import { checkedScheduleTime } from "./publish";
+import { resolveTopicId } from "./topics";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -70,7 +71,7 @@ export async function sendIssue(
   ring: KeyRing,
   actor: Actor,
   postId: string,
-  options: { scheduledAt?: unknown; idempotencyKey?: string } = {},
+  options: { scheduledAt?: unknown; idempotencyKey?: string; topicId?: unknown } = {},
 ): Promise<SendIssueResult> {
   // Someone who could never send, even in the best case, learns nothing about the post.
   if (decide(actor, "issues.send") === "deny" || actor.type === "system") {
@@ -113,6 +114,8 @@ export async function sendIssue(
     );
   }
   const post = await assertQueueable(db, postId);
+  // Every email goes to one topic, so Resend checks what each reader asked for.
+  const topicId = await resolveTopicId(db, options.topicId);
 
   const outcome = await gate(db, actor, "issues.send", {
     targetType: "post",
@@ -121,11 +124,13 @@ export async function sendIssue(
     willHappen: `Email "${post.title}" to ${post.readers} confirmed ${post.readers === 1 ? "reader" : "readers"}${at ? ` on ${at.toUTCString()}` : ""}.`,
     preview: postPreview(post),
     scheduledFor: at ?? undefined,
+    topicId,
   });
   if (outcome.outcome === "waiting") return { outcome: "waiting", approval: outcome.approval };
 
   const row = await queueIssue(db, actor, {
     postId,
+    topicId,
     scheduledFor: at,
     requestedBy: { type: "user", id: actor.id },
     idempotencyKey: key,

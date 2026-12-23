@@ -9,6 +9,7 @@ import {
   webhookUrl,
 } from "../lib/email-sending";
 import { ApiProblem, type BotCheck, settingsApi } from "../lib/settings-api";
+import { defaultNote, topicsApi } from "../lib/topics";
 
 const FIELD =
   "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
@@ -691,6 +692,131 @@ function BotCheckCard() {
 }
 
 /** Settings > Email sending. Connects Resend and shows what the owner must set up. */
+function TopicsCard() {
+  const queryClient = useQueryClient();
+  const topics = useQuery({ queryKey: ["topics"], queryFn: topicsApi.list });
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [mainNewsletter, setMainNewsletter] = useState(true);
+  const add = useMutation({
+    mutationFn: () =>
+      topicsApi.create({
+        name,
+        description,
+        defaultSubscription: mainNewsletter ? "opt_in" : "opt_out",
+      }),
+    onSuccess: () => {
+      setName("");
+      setDescription("");
+      void queryClient.invalidateQueries({ queryKey: ["topics"] });
+    },
+  });
+
+  return (
+    <Card
+      title="Topics"
+      note="A topic is a kind of email readers can choose to get. Every email goes to one topic, and readers can leave a topic on Resend's preference page."
+    >
+      {topics.isPending ? <p className="text-[13px] text-muted">Loading topics…</p> : null}
+      {topics.isError ? (
+        <Problem>
+          {problemText(topics.error)}{" "}
+          <button type="button" onClick={() => topics.refetch()} className="underline">
+            Try again
+          </button>
+        </Problem>
+      ) : null}
+      {topics.isSuccess && topics.data.length === 0 ? (
+        <p className="text-[13px] text-muted">
+          No topics yet. Add one, for example "Weekly newsletter", before you email readers.
+        </p>
+      ) : null}
+      {topics.isSuccess && topics.data.length > 0 ? (
+        <ul className="mb-4 divide-y divide-subtle text-[13px]">
+          {topics.data.map((topic) => (
+            <li key={topic.id} className="py-2">
+              <span className="font-medium">{topic.name}</span>
+              <span className="ml-2 text-xs text-muted">{defaultNote(topic)}</span>
+              {topic.description ? <p className="text-xs text-muted">{topic.description}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {topics.isSuccess ? (
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add.mutate();
+          }}
+        >
+          <div>
+            <label htmlFor="topic-name" className="mb-1 block text-xs font-medium">
+              Topic name
+            </label>
+            <input
+              id="topic-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={50}
+              className={FIELD}
+            />
+          </div>
+          <div>
+            <label htmlFor="topic-description" className="mb-1 block text-xs font-medium">
+              Short description (optional)
+            </label>
+            <input
+              id="topic-description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={200}
+              className={FIELD}
+            />
+          </div>
+          <fieldset>
+            <legend className="mb-1 text-xs font-medium">Who gets it</legend>
+            <label className="flex items-center gap-2 py-1 text-[13px]">
+              <input
+                type="radio"
+                name="topic-default"
+                checked={mainNewsletter}
+                onChange={() => setMainNewsletter(true)}
+              />
+              Every reader (your main newsletter)
+            </label>
+            <label className="flex items-center gap-2 py-1 text-[13px]">
+              <input
+                type="radio"
+                name="topic-default"
+                checked={!mainNewsletter}
+                onChange={() => setMainNewsletter(false)}
+              />
+              Only readers who ask for it
+            </label>
+            <p className="mt-1 text-xs text-muted">
+              You cannot change this after the topic is made, because Resend does not allow it.
+            </p>
+          </fieldset>
+          {add.isError ? <Problem>{problemText(add.error)}</Problem> : null}
+          {add.isSuccess ? (
+            <p role="status" className="text-xs text-success-ink">
+              Topic added.
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={add.isPending || name.trim() === ""}
+            className={SECONDARY_BUTTON}
+          >
+            {add.isPending ? "Adding the topic…" : "Add topic"}
+          </button>
+        </form>
+      ) : null}
+    </Card>
+  );
+}
+
 export function EmailSending({ domain }: { domain: string }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get });
 
@@ -720,6 +846,7 @@ export function EmailSending({ domain }: { domain: string }) {
             postalAddress={settings.data.postalAddress}
             segmentId={settings.data.segmentId}
           />
+          {settings.data.connected ? <TopicsCard /> : null}
           {settings.data.connected ? <DomainCard domain={domain} /> : null}
           <RulesCard />
           {settings.data.connected ? <WebhookCard /> : null}

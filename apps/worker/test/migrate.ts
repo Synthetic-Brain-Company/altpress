@@ -28,6 +28,7 @@ const OUR_TABLES = [
   "subscribers",
   "issue_mail_events",
   "issues",
+  "topics",
   "user",
 ];
 

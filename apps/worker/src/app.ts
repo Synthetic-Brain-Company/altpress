@@ -20,6 +20,7 @@ import { subscribeRoutes } from "./subscribe-routes";
 import { subscribersRoutes } from "./subscribers-routes";
 import { tagsRoutes } from "./tags-routes";
 import { teamRoutes } from "./team-routes";
+import { topicsRoutes } from "./topics-routes";
 
 /** The one error shape for every API route (docs/API.md > Errors). */
 function error(code: string, message: string, field: string | null = null) {
@@ -51,6 +52,7 @@ export function createApp(
   app.route("/api/v1/team", teamRoutes());
   app.route("/api/v1/subscribers", subscribersRoutes());
   app.route("/api/v1/issues", issuesRoutes({ resendFetch: options.settings?.resendFetch }));
+  app.route("/api/v1/topics", topicsRoutes({ resendFetch: options.settings?.resendFetch }));
   app.route("/api/v1/authors", authorsRoutes());
   app.route("/api/v1/media", mediaRoutes());
   app.route("/", mediaFileRoute());

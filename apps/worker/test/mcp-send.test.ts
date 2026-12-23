@@ -13,6 +13,7 @@ import { MCP_SCOPES, TOOL_NAMES } from "@altpress/mcp";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { resetDatabase } from "./migrate";
+import { addTopic } from "./topic";
 
 const BASE_URL = "http://localhost:8787";
 const MASTER_KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
@@ -93,6 +94,7 @@ async function connectResend() {
     segmentId: "seg_made_up_1",
     postalAddress: "1 Example Road\nTown, 12345",
   });
+  await addTopic(db(), RING);
 }
 
 async function addReader() {
@@ -127,6 +129,20 @@ describe("the request_send tool", () => {
 
   it("is never offered to a connected app", () => {
     expect(MCP_SCOPES as readonly string[]).not.toContain("send:request");
+  });
+
+  it("needs a topic when the site has several, and the approval keeps the one that was named", async () => {
+    const postId = await ready();
+    const second = await addTopic(db(), RING, "Second");
+    const { secret } = await makeKey(["send:request"]);
+    const none = await tool(secret, "request_send", { postId });
+    expect(none.isError).toBe(true);
+    expect(none.text).toContain("Choose a topic");
+    expect(await db().select().from(approvalRequests)).toHaveLength(0);
+    const named = await tool(secret, "request_send", { postId, topicId: second });
+    expect(named.isError).toBe(false);
+    const [request] = await db().select().from(approvalRequests);
+    expect(request?.topicId).toBe(second);
   });
 
   it("makes an approval request and queues nothing", async () => {

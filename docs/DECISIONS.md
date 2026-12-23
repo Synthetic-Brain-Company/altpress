@@ -1066,3 +1066,20 @@ Entry format:
 - Mridu asked for the button, then chose to keep the terminal path as the main way and document the gaps. No button is added, because the findings in `docs/DEPLOYMENT.md` say it would deploy a broken site: the root layout does not build, the three secret keys block the first deploy, and migrations do not run.
 - **To unblock it, a person must test on a real account:** a root config that builds the app, keys left out of the config and added in the dashboard, and a way to run migrations and make the first owner (a finish page or a finish command).
 - No code, no migration, no API change.
+
+## D-090: Topics, the smallest slice
+
+**Status:** Proposed
+**Decision:**
+- **What.** A topic is a kind of email readers can choose to get (PRD: "Weekly newsletter", "Breaking news"). The owner makes topics in Settings, Email sending, with a name (50 characters), a short description (200) and who gets it: every reader (`opt_in`, the main newsletter) or only readers who ask (`opt_out`). Mridu chose the smallest slice and "require a topic".
+- **Every email goes to one topic.** The send passes the topic to Resend. Without one, Resend ignores what each reader chose, as the PRD says. A send with no topic is refused with a plain sentence.
+- **The approval rule.** Making a topic in Resend goes through a person: only the owner, signed in, may do it, and a key never may (CLAUDE.md > Hard rules 2). The owner's click is the approval, as for publishing. Every check that does not need Resend runs first, so a refused topic is never made there.
+- **Resend IDs stay encrypted.** The Resend topic ID is stored with AES-256-GCM (table `topics`, column `resend`, row ID as additional data) and never leaves the server: not in the API, the log or the browser.
+- **The default cannot change.** Resend says `default_subscription` cannot be changed later, so there is no edit. There is also no delete or rename in this piece, because a topic may be in use by a sent issue and by readers' choices in Resend. They are a later piece.
+- **Existing scripts and agents keep working (the API is a contract).** `topicId` is optional on `POST /issues` and on `request_send`. If the site has exactly one topic, it is used. With several, the caller must name one (`400`). With none, `409`. A waiting approval from before topics has no topic: approving it uses the only topic, or is refused with "Choose a topic" and stays waiting when the choice is no longer clear. An issue queued before topics existed does the same when its run starts.
+- **Public topics.** The topic is made `public` in Resend, so every reader sees it on the preference page and can choose it. `private` (Resend's default) would hide an `opt_out` topic from the readers it is for.
+- **Limit of 20 topics, as a constant** (`TOPIC_LIMIT` in `packages/core`). CLAUDE.md says no hard-coded limit, so this may become a setting. It also keeps the list on one page, so `GET /topics` has no cursor.
+- **One Resend call, no retry.** A second call would make a second topic. If Resend made the topic and our save then failed, there is an unused topic in Resend that the owner can delete there.
+- **Migration 0023 is additive:** the `topics` table, and a nullable `topic_id` on `issues` and `approval_requests`.
+- **Not built, on purpose:** topics on the sign-up form, copying a reader's topic choices back from Resend (`contact.topics.updated`), the topic count in the subscriber list, edit and delete, and the topic name in the issue list.
+- **Not tried against real Resend.** The create-topic call is from Resend's docs. The broadcast field name `topic_id` was not shown in the page we read (its heading was missing), so it is the most likely name and not confirmed. The first real send to a small test segment will show it.

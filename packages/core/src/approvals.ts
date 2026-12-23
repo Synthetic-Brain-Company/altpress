@@ -14,6 +14,7 @@ import { CoreError } from "./errors";
 import { assertQueueable, queueIssue } from "./issue-queue";
 import { type Action, type Actor, assertAllowed, type DecideContext, decide } from "./permissions";
 import { applyPublish, applySchedule } from "./publish";
+import { resolveTopicId } from "./topics";
 
 /** The actions that wait for a person when a key asks (CLAUDE.md > Hard rules 2). More come with each feature. */
 export const GATED_ACTIONS = ["posts.publish", "issues.send"] as const satisfies readonly Action[];
@@ -66,6 +67,8 @@ export interface ApprovalInput {
   preview?: string;
   /** For a request to publish: when the post should go live. Left out means at once. */
   scheduledFor?: Date;
+  /** For a request to email a post: the topic it goes to (`topics.id`). */
+  topicId?: string;
 }
 
 export type GateResult = { outcome: "allowed" } | { outcome: "waiting"; approval: ApprovalRecord };
@@ -199,6 +202,7 @@ export async function gate(
       willHappen,
       preview,
       scheduledFor,
+      topicId: request.topicId ?? null,
       requestedByType: actor.type,
       requestedById: actor.id,
       expiresAt: new Date(now.getTime() + EXPIRES_AFTER_MS),
@@ -352,8 +356,11 @@ export async function decideApproval(
 
   // A send that could not happen now (the post came down, nobody is left to email) is refused
   // before anything is decided, so the request stays open and the person can reject it.
+  // A request made before topics existed has none. One topic on the site is then the answer.
+  let sendTopicId: string | undefined;
   if (decision === "approved" && row.kind === "issues.send" && row.targetType === "post") {
     await assertQueueable(db, row.targetId);
+    sendTopicId = await resolveTopicId(db, row.topicId ?? undefined);
   }
 
   // The `status = waiting` check in the update means two people deciding at once cannot both win.
@@ -387,6 +394,7 @@ export async function decideApproval(
       scheduledFor: row.scheduledFor && row.scheduledFor > now ? row.scheduledFor : null,
       requestedBy: { type: row.requestedByType, id: row.requestedById },
       approvalId: id,
+      topicId: sendTopicId,
     });
   }
   return oneRecord(db, id);

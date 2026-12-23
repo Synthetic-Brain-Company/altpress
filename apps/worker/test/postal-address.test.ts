@@ -17,6 +17,7 @@ import { outboxFor } from "../src/email";
 import { createSendLock } from "../src/send-lock";
 import { type LockClient, runSendIssue, type SendDeps } from "../src/send-workflow";
 import { resetDatabase } from "./migrate";
+import { addTopic } from "./topic";
 
 const BASE_URL = "http://localhost:8787";
 const AUTH_SECRET = "made-up-test-secret-that-is-long-enough-123456";
@@ -93,6 +94,7 @@ async function connect(postalAddress?: string) {
     segmentId: "seg_made_up_1",
     ...(postalAddress === undefined ? {} : { postalAddress }),
   });
+  await addTopic(db(), RING);
   await db().insert(subscribers).values({
     email: "reader@example.test",
     status: "confirmed",

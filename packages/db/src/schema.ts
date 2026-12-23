@@ -402,6 +402,8 @@ export const approvalRequests = sqliteTable(
     requestedById: text("requested_by_id").notNull(),
     /** For a request to publish: the time the post should go live. Empty means "now". */
     scheduledFor: integer("scheduled_for", { mode: "timestamp_ms" }),
+    /** For a request to email a post: the topic it goes to (`topics.id`). */
+    topicId: text("topic_id"),
     /** The person who approved or rejected. */
     decidedBy: text("decided_by"),
     decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
@@ -467,6 +469,42 @@ export const subscribers = sqliteTable(
   ],
 );
 
+export const TOPIC_DEFAULTS = ["opt_in", "opt_out"] as const;
+export type TopicDefault = (typeof TOPIC_DEFAULTS)[number];
+
+/**
+ * A kind of email readers can choose to get, for example "Weekly newsletter". It mirrors a topic in
+ * the owner's Resend account. The Resend topic ID is a Resend ID, so it is stored encrypted (table +
+ * column + row ID as additional data). `default_subscription` cannot change after the topic is made
+ * in Resend, so it cannot change here either.
+ */
+export const topics = sqliteTable(
+  "topics",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("top")),
+    name: text("name").notNull(),
+    /** The name in lower case, so two names that differ only by case cannot both be saved. */
+    nameKey: text("name_key").notNull().unique(),
+    description: text("description").notNull().default(""),
+    defaultSubscription: text("default_subscription", { enum: TOPIC_DEFAULTS }).notNull(),
+    resendKeyVersion: integer("resend_key_version").notNull(),
+    resendIv: text("resend_iv").notNull(),
+    resendCiphertext: text("resend_ciphertext").notNull(),
+    createdById: text("created_by_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "topics_default_subscription_check",
+      sql`${table.defaultSubscription} in ('opt_in', 'opt_out')`,
+    ),
+    // The list reads oldest first, a page at a time.
+    index("topics_created_at_idx").on(table.createdAt, table.id),
+  ],
+);
+
 export const ISSUE_STATUSES = ["queued", "sending", "sent", "failed"] as const;
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
 
@@ -482,6 +520,8 @@ export const issues = sqliteTable(
       .primaryKey()
       .$defaultFn(() => generateId("iss")),
     postId: text("post_id").notNull().unique(),
+    /** The topic this issue goes to (`topics.id`). Empty for an issue made before topics existed. */
+    topicId: text("topic_id"),
     status: text("status", { enum: ISSUE_STATUSES }).notNull().default("queued"),
     scheduledFor: integer("scheduled_for", { mode: "timestamp_ms" }),
     /** The person or key that asked. If a key asked, `approval_id` names the request a person approved. */

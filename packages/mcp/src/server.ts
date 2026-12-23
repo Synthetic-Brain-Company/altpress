@@ -334,10 +334,11 @@ export function createAltPressServer(
     {
       title: "Ask to email a post to the readers",
       description:
-        "Ask the owner to email a live post to the confirmed readers, now or at a time (scheduledAt, ISO 8601, in the future, within a year). Nothing is sent: a person must approve in the dashboard first. A post is emailed once. Needs the send:request scope, which a connected app can never be given.",
+        "Ask the owner to email a live post to the confirmed readers, now or at a time (scheduledAt, ISO 8601, in the future, within a year). Every email goes to one topic: name it with topicId, or leave it out when the site has only one topic. Nothing is sent: a person must approve in the dashboard first. A post is emailed once. Needs the send:request scope, which a connected app can never be given.",
       inputSchema: z.object({
         postId: z.string().min(1).max(64),
         scheduledAt: z.string().max(40).optional(),
+        topicId: z.string().min(1).max(64).optional(),
       }),
       outputSchema: z.object({
         status: z.literal("waiting_for_owner"),
@@ -345,9 +346,9 @@ export function createAltPressServer(
         scheduledFor: z.string().nullable(),
       }),
     },
-    ({ postId, scheduledAt }) =>
+    ({ postId, scheduledAt, topicId }) =>
       guarded(async () => {
-        const result = await sendIssue(db, getKeyRing(), actor, postId, { scheduledAt });
+        const result = await sendIssue(db, getKeyRing(), actor, postId, { scheduledAt, topicId });
         // A key can only ever get a request. Any other answer would mean the gate was skipped.
         if (result.outcome !== "waiting") {
           throw new CoreError("not_allowed", "You do not have permission to do this.");

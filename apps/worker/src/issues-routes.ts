@@ -39,7 +39,11 @@ function refuse(issue: z.core.$ZodIssue | undefined) {
 // The time is optional (ISO 8601). Without it the email goes out as soon as the send starts.
 // packages/core checks the time and the post.
 const sendBody = z
-  .object({ postId: z.string().min(1).max(64), scheduledAt: z.string().max(40).optional() })
+  .object({
+    postId: z.string().min(1).max(64),
+    scheduledAt: z.string().max(40).optional(),
+    topicId: z.string().min(1).max(64).optional(),
+  })
   .strict();
 
 const testBody = z.object({ postId: z.string().min(1).max(64) }).strict();
@@ -118,7 +122,7 @@ export function issuesRoutes(
       createKeyRing([{ version: 1, key: c.env.MASTER_KEY }]),
       c.get("actor"),
       parsed.data.postId,
-      { scheduledAt: parsed.data.scheduledAt, idempotencyKey: key },
+      { scheduledAt: parsed.data.scheduledAt, idempotencyKey: key, topicId: parsed.data.topicId },
     );
     if (result.outcome === "waiting") {
       return c.json(

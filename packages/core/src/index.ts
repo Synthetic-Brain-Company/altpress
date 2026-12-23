@@ -205,4 +205,17 @@ export {
   type TeamMember,
   type TeamRole,
 } from "./team";
+export {
+  assertCanAddTopic,
+  type CleanTopic,
+  listTopics,
+  readTopicResendId,
+  resolveTopicId,
+  saveTopic,
+  TOPIC_DESCRIPTION_MAX,
+  TOPIC_LIMIT,
+  TOPIC_NAME_MAX,
+  type TopicInput,
+  type TopicItem,
+} from "./topics";
 export { purgeTime, purgeTrash, TRASH_DAYS } from "./trash";
