@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 76: The reader's preferences page (branch `feat/reader-preferences`)
+
+**Date:** 2026-12-23
+**Scope:** The page where a reader takes back (or gives) reading insights. It had to come before any personal tracking.
+**Done:** `/preferences` and `/preferences/{code}` (a link mailed to a confirmed reader, signed with the fingerprint key, 60 minutes, at most 3 an hour). Wording version 2 with the promise. An "Email choices" link in every email footer, not counted as a click. `setReadingInsights` and the throttle in core. No migration. Tests: `preferences.test.ts` (19), `email-preferences.test.ts`, and the wording tests in `consent.test.ts` now lock both versions. Changeset: `create-altpress` patch.
+**Decisions:** D-093 (Proposed).
+**Checked:** see the PR.
+**Not done:** erase, export, a re-ask for readers who agreed under version 1, topics on this page, any use of the answer.
+**Status:** Complete
+
+---
+
 ## Session 75: The reading-insights box (branch `feat/consent-box`)
 
 **Date:** 2026-12-23

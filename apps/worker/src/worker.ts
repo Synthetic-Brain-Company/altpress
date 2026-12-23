@@ -34,6 +34,8 @@ const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {
     pathname.startsWith("/confirm/") ||
     pathname.startsWith("/webhooks/") ||
     pathname.startsWith("/e/c/") ||
+    pathname === "/preferences" ||
+    pathname.startsWith("/preferences/") ||
     pathname.startsWith("/media/") ||
     pathname === "/mcp"
   ) {

@@ -1110,3 +1110,17 @@ Entry format:
 - **Nothing uses it yet.** No email carries a personal pixel or personal codes. `GET /subscribers` and the Subscribers page show `readingInsights`.
 - **Not built, and it must come before any personal tracking:** a way for the reader to take it back (a link in each email cannot be personal while one broadcast goes to everyone, so it needs a page where a reader asks for a sign-in link by email), the "turn it off" promise in the words (it is left out until it is true, and adding it is a new wording version), erasing consent rows when a subscriber is erased, an export of a reader's own record, and a re-ask for readers who confirmed before this existed.
 - **Migration 0025 is additive:** the `consents` table.
+
+## D-093: The reader's preferences page
+
+**Status:** Proposed
+**Decision:**
+- **What.** `/preferences` asks for an address and mails a link. The link opens a page with the reading-insights box (ticked when the answer is yes) and a Save button. A reader can say yes or no at any time. Every email now carries an "Email choices" link to `/preferences` in the footer. It is the same address for everyone, because one Resend broadcast cannot hold a personal link, and it is not counted as a click.
+- **Why a link by email.** The reader proves they own the address the same way as at sign-up: by opening a link in their own inbox. There is no password and no cookie. Looking at a page saves nothing (the button is a POST), so a mail scanner changes nothing.
+- **Nothing is stored for the link.** The code is the reader's ID, a time (60 minutes) and a signature made with the fingerprint key, with the label `preferences:` inside what is signed, so it cannot stand in for any other proof. It can be used many times in the hour. The check of the signature does not leak timing.
+- **Nobody learns who is on the list.** The form always gives the same answer. Only a confirmed reader is mailed, so a reader who left is never mailed (CLAUDE.md > Hard rules 4). A failure to send is not shown to the person, for the same reason.
+- **Floods.** At most 3 links an hour to one reader, counted from the activity log. The sign-up form's limit for each network applies too. Both numbers are constants, not settings.
+- **Wording version 2.** The promise "I can change my mind at any time" is true now, so the sentence got a new version (`reading-insights-2`). Version 1 stays in `READING_INSIGHTS_WORDINGS` word for word, and rows saved under it keep that version. A reader who agreed under version 1 can still change their answer here. Re-asking them is not built.
+- **The record only grows.** A change is a new `consents` row with the page as its source. Saving the same answer again adds no row.
+- **Not built:** erasing consent rows when a subscriber is erased, an export of a reader's own record, topics on this page, and any use of the answer. Personal tracking still must not start until Mridu has settled the consent questions in `CLAUDE.md` > Open decisions.
+- **No migration.**

@@ -51,7 +51,9 @@ const UNESCAPES: Record<string, string> = {
  */
 function trackLinks(html: string, origin: string, issueId: string) {
   const links: string[] = [];
-  const tracked = html.replace(/<a href="(https?:\/\/[^"]*)"/g, (_whole, escaped: string) => {
+  const tracked = html.replace(/<a href="(https?:\/\/[^"]*)"/g, (whole, escaped: string) => {
+    // The reader's own choices page is not a story to count.
+    if (escaped === `${origin}/preferences`) return whole;
     const url = escaped.replace(/&(?:amp|lt|gt|quot|#39);/g, (code) => UNESCAPES[code] ?? code);
     let position = links.indexOf(url) + 1;
     if (position === 0) position = links.push(url);
@@ -145,7 +147,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     ...(addressLines.length > 0
       ? [`<p>${addressLines.map((line) => holdBraces(escapeHtml(line))).join("<br>")}</p>`]
       : []),
-    `<p><a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
+    `<p><a href="${origin}/preferences">Email choices</a> · <a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
     "</div>",
     "</div>",
     "</body>",
@@ -165,6 +167,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     "--",
     `You get this email because you signed up for ${holdBracesInText(input.siteName)}.`,
     `Read it on the web: ${postUrl}`,
+    `Your email choices: ${origin}/preferences`,
     ...addressLines.map((line) => holdBracesInText(line)),
     `Unsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`,
   ].join("\n");
