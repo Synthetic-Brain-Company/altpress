@@ -296,6 +296,8 @@ A four-step import from Substack or WordPress: upload the export, check posts, m
 
 On the right, a summary shows what is coming over. A note says the old Substack stays as it is until the writer switches their domain. Moving should never feel like a one-way door.
 
+Built so far (D-097): a "Import from Substack" card on the Import and export page. Pick the zip, see how many posts are in it and which are left out, and import them as drafts with a progress bar. The zip is opened on the writer's computer, and the posts go one at a time. Not built: the four steps, subscribers, the Import helper agent, WordPress.
+
 Ideas from: Substack's own export file, and the column matching found in most list imports.
 
 *Picture in the Claude Doc: Import, step 3, light theme*

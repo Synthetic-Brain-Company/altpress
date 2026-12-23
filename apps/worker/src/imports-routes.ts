@@ -1,0 +1,76 @@
+import { CoreError } from "@altpress/core";
+import { createDb } from "@altpress/db";
+import { Hono } from "hono";
+import { z } from "zod";
+import { importSubstackPost } from "./import-substack";
+import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
+
+function error(code: string, message: string, field: string | null = null) {
+  return { error: { code, message, field } };
+}
+
+/** The biggest post the route reads. A post is far smaller. Big ones are refused, not cut. */
+export const MAX_HTML_LENGTH = 2_000_000;
+
+const postBody = z
+  .object({
+    sourceId: z.string().min(1).max(150),
+    title: z.string().max(2000),
+    subtitle: z.string().max(5000).default(""),
+    slug: z.string().max(300).default(""),
+    html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
+  })
+  .strict();
+
+/**
+ * Import routes at /api/v1/imports. Owner only, never a key. The dashboard opens the Substack zip
+ * on the writer's computer and sends one post at a time, so no big file reaches the Worker.
+ * Every post comes in as a draft (D-097).
+ */
+export function importsRoutes(options: { fetchFn?: typeof fetch } = {}) {
+  const app = new Hono<OwnerEnvironment>();
+  app.use(
+    "*",
+    ownerGuard({
+      signIn: "Sign in to import posts.",
+      denied: "Only the owner can import posts.",
+    }),
+  );
+
+  app.post("/substack/posts", async (c) => {
+    const parsed = postBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return c.json(
+        error(
+          "invalid_input",
+          issue?.message ?? "Check the values and try again.",
+          issue?.path.join(".") || null,
+        ),
+        400,
+      );
+    }
+    const result = await importSubstackPost(
+      createDb(c.env.DB),
+      c.env.BUCKET,
+      c.get("actor"),
+      parsed.data,
+      options.fetchFn,
+    );
+    c.header("cache-control", "no-store");
+    return c.json({ data: result }, result.created ? 201 : 200);
+  });
+
+  app.onError((caught, c) => {
+    if (caught instanceof CoreError) {
+      const status = (
+        { invalid_input: 400, not_allowed: 403, not_found: 404, conflict: 409 } as const
+      )[caught.code];
+      return c.json(error(caught.code, caught.message, caught.field), status);
+    }
+    console.error("Unhandled error:", caught.name);
+    return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);
+  });
+
+  return app;
+}

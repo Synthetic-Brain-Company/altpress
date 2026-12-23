@@ -22,6 +22,7 @@
     "@altpress/email": "workspace:*",
     "@altpress/exporter": "workspace:*",
     "@altpress/ids": "workspace:*",
+    "@altpress/importers": "workspace:*",
     "@altpress/mcp": "workspace:*",
     "@astrojs/cloudflare": "15.0.0",
     "@astrojs/react": "7.1.10",

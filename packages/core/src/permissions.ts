@@ -36,7 +36,8 @@ export type Action =
   | "approvals.decide"
   | "activity.read"
   | "exports.create"
-  | "backups.read";
+  | "backups.read"
+  | "imports.create";
 
 /** "needs_approval" means a person must approve first. The approval gate comes in a later PR. */
 export type Decision = "allow" | "needs_approval" | "deny";

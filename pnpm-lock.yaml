@@ -80,6 +80,9 @@ importers:
       '@altpress/ids':
         specifier: workspace:*
         version: link:../../packages/ids
+      '@altpress/importers':
+        specifier: workspace:*
+        version: link:../../packages/importers
       '@altpress/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -174,6 +177,9 @@ importers:
 
   packages/dashboard:
     dependencies:
+      '@altpress/importers':
+        specifier: workspace:*
+        version: link:../importers
       '@better-auth/passkey':
         specifier: 1.7.30
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-auth@1.7.30(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.10.0)(kysely@0.29.10))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
@@ -245,7 +251,11 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
 
-  packages/importers: {}
+  packages/importers:
+    dependencies:
+      '@altpress/editor':
+        specifier: workspace:*
+        version: link:../editor
 
   packages/mcp:
     dependencies:

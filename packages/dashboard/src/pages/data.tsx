@@ -4,6 +4,7 @@ import { authClient } from "../lib/auth-client";
 import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from "../lib/backups";
 import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
 import { ApiProblem } from "../lib/settings-api";
+import { SubstackImport } from "./substack-import";
 
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 const MAIN_BUTTON =
@@ -15,7 +16,7 @@ function problemText(error: unknown): string {
     : "Something went wrong. Reload the page and try again.";
 }
 
-/** Import and export. Export is built. Import comes later. */
+/** Import and export. Substack posts can be imported; WordPress and subscribers come later. */
 export function DataPage() {
   const session = useQuery({
     queryKey: ["session"],
@@ -155,14 +156,16 @@ export function DataPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="import-title" className="mt-8 max-w-xl">
-        <h2 id="import-title" className="text-base font-semibold">
-          Import
-        </h2>
-        <p className="mt-1 text-[13px] text-muted">
-          Importing from Substack and WordPress is not built yet. It comes in a later release.
-        </p>
-      </section>
+      {mayExport ? (
+        <SubstackImport />
+      ) : (
+        <section aria-labelledby="import-title" className="mt-8 max-w-xl">
+          <h2 id="import-title" className="text-base font-semibold">
+            Import
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">Only the owner can import posts.</p>
+        </section>
+      )}
     </div>
   );
 }

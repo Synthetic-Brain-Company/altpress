@@ -11,6 +11,7 @@ import { categoriesRoutes } from "./categories-routes";
 import { clickRoutes } from "./click-routes";
 import { emailFor } from "./email";
 import { exportsRoutes } from "./exports-routes";
+import { importsRoutes } from "./imports-routes";
 import { issuesRoutes } from "./issues-routes";
 import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
@@ -37,6 +38,7 @@ export function createApp(
     settings?: SettingsRouteOptions;
     turnstileFetch?: typeof fetch;
     resendAdmin?: (apiKey: string) => ResendAdmin;
+    importFetch?: typeof fetch;
   } = {},
 ) {
   const app = new Hono<{ Bindings: Env }>();
@@ -50,6 +52,7 @@ export function createApp(
   app.route("/api/v1/keys", keysRoutes());
   app.route("/api/v1/exports", exportsRoutes());
   app.route("/api/v1/backups", backupsRoutes());
+  app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
   app.route("/api/v1/posts", postsRoutes());
