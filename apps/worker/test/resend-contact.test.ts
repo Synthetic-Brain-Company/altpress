@@ -45,6 +45,9 @@ const fakeAdmin = (apiKey: string): ResendAdmin => ({
   async createTopic() {
     throw new Error("Topics are not used in this test.");
   },
+  async deleteContact() {
+    throw new Error("Erasing is not used in this test.");
+  },
 });
 const app = createApp({ resendAdmin: fakeAdmin });
 

@@ -203,6 +203,14 @@ export {
   type SubscriberItem,
   type SubscriptionRequest,
 } from "./subscribers";
+export { type EraseDeps, erasedStamp, eraseSubscriber, wasErased } from "./subscribers-erase";
+export {
+  csvLine,
+  EXPORT_PAGE_SIZE,
+  exportSubscribersPage,
+  recordSubscribersExport,
+  SUBSCRIBER_CSV_HEADER,
+} from "./subscribers-export";
 export {
   checkedTagName,
   checkedTags,

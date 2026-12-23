@@ -1,8 +1,23 @@
-import { CoreError, countSubscribers, listSubscribers, type SubscriberItem } from "@altpress/core";
+import {
+  CoreError,
+  countSubscribers,
+  csvLine,
+  eraseSubscriber,
+  exportSubscribersPage,
+  listSubscribers,
+  RESEND_KEY_SECRET,
+  recordSubscribersExport,
+  SUBSCRIBER_CSV_HEADER,
+  type SubscriberItem,
+  useSecret,
+} from "@altpress/core";
+import { createKeyRing } from "@altpress/crypto";
 import { createDb, SUBSCRIBER_STATUSES } from "@altpress/db";
-import { Hono } from "hono";
+import { createResendAdmin, EmailError } from "@altpress/email";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { type OwnerEnvironment, subscribersGuard } from "./owner-guard";
+import { gateFetch } from "./resend-gate";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -31,7 +46,9 @@ function present(item: SubscriberItem) {
  * Subscriber routes at /api/v1/subscribers. Owner or Editor with a session, or a key with
  * `subscribers:read`. Nobody else sees an address. The list is never cached.
  */
-export function subscribersRoutes() {
+export function subscribersRoutes(
+  options: { resendFetch?: (c: Context<OwnerEnvironment>) => typeof fetch } = {},
+) {
   const app = new Hono<OwnerEnvironment>();
   app.use("*", subscribersGuard());
   app.use("*", async (c, next) => {
@@ -60,6 +77,65 @@ export function subscribersRoutes() {
     return c.json({ data: items.map(present), nextCursor });
   });
 
+  /**
+   * The whole list as a CSV file (D-094), every status, oldest first. Owner only. The file is
+   * written a page at a time, so a big list is never held in memory whole.
+   */
+  app.get("/export.csv", async (c) => {
+    const db = createDb(c.env.DB);
+    const actor = c.get("actor");
+    // The first page is read before the answer starts, so a refusal is a normal JSON error.
+    const first = await exportSubscribersPage(db, actor, null);
+    await recordSubscribersExport(db, actor, (await countSubscribers(db, actor)).total);
+    const encoder = new TextEncoder();
+    let page = first;
+    let started = false;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          if (!started) {
+            started = true;
+            controller.enqueue(encoder.encode(csvLine(SUBSCRIBER_CSV_HEADER)));
+          } else if (page.nextCursor) {
+            page = await exportSubscribersPage(db, actor, page.nextCursor);
+          } else {
+            controller.close();
+            return;
+          }
+          controller.enqueue(encoder.encode(page.text));
+        } catch {
+          // The file would be cut short. Stopping with an error is better than a file that looks whole.
+          controller.error(new Error("The export stopped."));
+        }
+      },
+    });
+    const day = new Date().toISOString().slice(0, 10);
+    return new Response(body, {
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="subscribers-${day}.csv"`,
+        "x-content-type-options": "nosniff",
+      },
+    });
+  });
+
+  /** Erases one reader: from Resend first, then here. Owner only, never a key (D-094). */
+  app.delete("/:id", async (c) => {
+    const db = createDb(c.env.DB);
+    const ring = createKeyRing([{ version: 1, key: c.env.MASTER_KEY }]);
+    const apiKey = await useSecret(db, ring, RESEND_KEY_SECRET);
+    const fetchFn = options.resendFetch
+      ? options.resendFetch(c)
+      : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
+    await eraseSubscriber(db, c.get("actor"), c.req.param("id"), {
+      fingerprintKey: c.env.FINGERPRINT_KEY,
+      deleteContact: apiKey
+        ? (email) => createResendAdmin({ apiKey, fetch: fetchFn }).deleteContact(email)
+        : null,
+    });
+    return c.json({ ok: true });
+  });
+
   app.get("/count", async (c) =>
     c.json(await countSubscribers(createDb(c.env.DB), c.get("actor"))),
   );
@@ -70,6 +146,9 @@ export function subscribersRoutes() {
         { invalid_input: 400, not_allowed: 403, not_found: 404, conflict: 409 } as const
       )[caught.code];
       return c.json(error(caught.code, caught.message, caught.field), status);
+    }
+    if (caught instanceof EmailError) {
+      return c.json(error("email_failed", caught.message), 502);
     }
     console.error("Unhandled error:", caught.name);
     return c.json(error("internal_error", "Something went wrong on our side. Try again."), 500);

@@ -42,6 +42,11 @@ export interface ResendAdmin {
    * and a second call makes a second topic, so the caller must not retry it.
    */
   createTopic(input: TopicInput): Promise<string>;
+  /**
+   * Removes the contact from Resend (erasing a reader). A contact that is not there counts as
+   * removed, so the call is safe to run twice.
+   */
+  deleteContact(email: string): Promise<void>;
 }
 
 export interface TopicInput {
@@ -68,7 +73,11 @@ function asText(value: unknown): string {
 function createCall(options: { apiKey: string; fetch?: typeof fetch }) {
   const fetchFn = options.fetch ?? fetch;
 
-  async function call(method: "GET" | "POST", path: string, payload?: unknown): Promise<unknown> {
+  async function call(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    payload?: unknown,
+  ): Promise<unknown> {
     let response: Response;
     try {
       response = await fetchFn(`${BASE}${path}`, {
@@ -167,6 +176,13 @@ export function createResendAdmin(options: { apiKey: string; fetch?: typeof fetc
         // Resend answers 409 when the contact is already there. Then it only needs the segment.
         if (!(error instanceof EmailError) || error.status !== 409) throw error;
         await call("POST", `/contacts/${encodeURIComponent(email)}/segments/${segmentId}`);
+      }
+    },
+    async deleteContact(email) {
+      try {
+        await call("DELETE", `/contacts/${encodeURIComponent(email)}`);
+      } catch (error) {
+        if (!(error instanceof EmailError) || error.status !== 404) throw error;
       }
     },
     async createTopic(input) {

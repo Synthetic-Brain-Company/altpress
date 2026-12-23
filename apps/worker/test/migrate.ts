@@ -28,6 +28,7 @@ const OUR_TABLES = [
   "subscribers",
   "consents",
   "email_links",
+  "erased_emails",
   "issue_mail_events",
   "issues",
   "topics",

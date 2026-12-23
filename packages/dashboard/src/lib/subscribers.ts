@@ -41,7 +41,22 @@ export const subscribersApi = {
     return call<SubscribersPage>(`?${query}`, {}, "/api/v1/subscribers");
   },
   count: () => call<SubscriberCounts>("/count", {}, "/api/v1/subscribers"),
+  erase: (id: string) =>
+    call<{ ok: true }>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, "/api/v1/subscribers"),
 };
+
+/** The file the Export button downloads. The server sends it as an attachment, owner only. */
+export const SUBSCRIBERS_EXPORT_URL = "/api/v1/subscribers/export.csv";
+
+/** Only the Owner may export or erase. The server checks it again. */
+export function canEraseSubscribers(role: unknown): boolean {
+  return role === "owner";
+}
+
+/** What the owner reads before an erase is confirmed. Plain words: what goes, what stays. */
+export function eraseWarning(email: string): string {
+  return `Erase ${email}? We remove this reader from your list, from Resend and from every saved choice. We keep a one-way mark of the address, not the address, so an old file cannot add them back. You cannot undo this.`;
+}
 
 /** The word on a status chip. It is always shown with an icon, never colour alone. */
 export function statusLabel(status: SubscriberStatus): string {

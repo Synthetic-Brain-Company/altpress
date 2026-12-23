@@ -52,7 +52,10 @@ export function createApp(
   app.route("/api/v1/tags", tagsRoutes());
   app.route("/api/v1/categories", categoriesRoutes());
   app.route("/api/v1/team", teamRoutes());
-  app.route("/api/v1/subscribers", subscribersRoutes());
+  app.route(
+    "/api/v1/subscribers",
+    subscribersRoutes({ resendFetch: options.settings?.resendFetch }),
+  );
   app.route("/api/v1/issues", issuesRoutes({ resendFetch: options.settings?.resendFetch }));
   app.route("/api/v1/topics", topicsRoutes({ resendFetch: options.settings?.resendFetch }));
   app.route("/api/v1/authors", authorsRoutes());

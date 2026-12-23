@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 77: Erase a reader and download the list (branch `feat/erase-export`)
+
+**Date:** 2026-12-23
+**Scope:** Erase one reader, and download the subscriber list. The full export zip is a later piece.
+**Done:** `GET /api/v1/subscribers/export.csv` (owner only, 500 readers a page, formula-safe cells) and `DELETE /api/v1/subscribers/{id}` (owner only, Resend first, then the reader, their consent answers and a one-way stamp). `ResendAdmin.deleteContact`. Migration 0026 (`erased_emails`, additive). Subscribers page: "Download list (CSV)" button and an Erase action with a plain warning. Changeset.
+**Decisions:** D-094 (Proposed).
+**Checked:** see the PR.
+**Not done:** a check of the stamp in an import (no import yet), bulk erase, the full export zip. The Resend delete-contact call is not tried against real Resend.
+**Status:** Complete
+
+---
+
 ## Session 76: The reader's preferences page (branch `feat/reader-preferences`)
 
 **Date:** 2026-12-23
