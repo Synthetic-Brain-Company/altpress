@@ -55,6 +55,12 @@ export { CoreError, type CoreErrorCode } from "./errors";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
 export { cancelIssue, type IssueLock, retryIssue } from "./issue-control";
 export {
+  broadcastFingerprint,
+  type DeliveryCounts,
+  loadDeliveryCounts,
+  recordMailEvent,
+} from "./issue-mail";
+export {
   failIssue,
   finishIssue,
   issueAttempt,

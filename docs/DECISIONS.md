@@ -1023,3 +1023,15 @@ Entry format:
 - **No new Resend call type.** It uses `listDomains` from D-026 and goes through the same `ResendGate`. The panel asks once a minute at most.
 - **Not tried against real Resend.** The status words `pending`, `not_started`, `failed` and `temporary_failure` come from Resend's docs; any other status is read as "not verified".
 
+## D-086: Delivery numbers per issue
+
+**Status:** Proposed
+**Decision:**
+- **What is counted:** three numbers per sent issue, from Resend's signed calls: `delivered` (`email.delivered`), `bounced` (`email.bounced` with bounce type `Permanent`, the same rule that removes the reader) and `complained` (`email.complained`). Opens and clicks are not counted: Resend cannot tell a person from a machine, and our own pixel and link redirect will do that (`docs/ANALYTICS.md`). Soft bounces and delays, `sent`, `failed` and `suppressed` are not counted yet. Adding one later is a new `kind` and a new migration.
+- **How a call finds its issue.** The email events of a broadcast carry `broadcast_id` in `data` (Resend's docs). The broadcast ID is stored encrypted with a fresh IV, so it cannot be looked up. The new column `issues.broadcast_fingerprint` holds an HMAC of it made with the fingerprint key, as `docs/SECURITY.md` says for Resend IDs that must be looked up. It is saved with the broadcast ID. The plain ID is still never stored. An issue made before this has no fingerprint, so its calls are not counted.
+- **Counted once.** `issue_mail_events` has one row per call. Its ID is the call's `svix-id`, so a call that Resend sends again changes nothing (`ON CONFLICT DO NOTHING`). The numbers are counted from these rows with one grouped query per page of the list, so they cannot drift. Resend's docs do not say whether it sends a call twice. This is safe either way. A row holds no address and no Resend ID.
+- **Where they show.** `GET /issues` has `delivery` for each issue. The answers that make or change one issue do not, so no existing answer changed. The Newsletter page shows one line under the readers: "4,210 delivered, 3 bounced, 1 marked as spam", or "No report from Resend yet".
+- **Fail quiet.** With no fingerprint key, or a call without a usable `broadcast_id`, nothing is counted and the call is still answered `200`. The subscriber rules (bounce, complaint, unsubscribe) are not touched.
+- **Cost.** About one row per reader per issue (5,000 readers, 5,000 rows). Rows are not removed yet. Old rows can be rolled into totals later.
+- **Not tried against real Resend.** The `broadcast_id` field and the event shapes come from Resend's docs only.
+

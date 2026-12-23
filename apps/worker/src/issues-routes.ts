@@ -58,6 +58,7 @@ function present(item: IssueItem) {
     sentAt: item.sentAt ? item.sentAt.toISOString() : null,
     recipientCount: item.recipientCount,
     failure: item.failure,
+    ...(item.delivery ? { delivery: item.delivery } : {}),
     createdAt: item.createdAt.toISOString(),
   };
 }

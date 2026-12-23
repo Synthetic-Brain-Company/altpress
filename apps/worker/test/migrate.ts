@@ -26,6 +26,7 @@ const OUR_TABLES = [
   "approval_requests",
   "activity_entries",
   "subscribers",
+  "issue_mail_events",
   "issues",
   "user",
 ];

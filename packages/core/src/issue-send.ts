@@ -12,6 +12,7 @@ import {
   subscribers,
 } from "@altpress/db";
 import { activityInsert } from "./activity";
+import { broadcastFingerprint } from "./issue-mail";
 
 const SYSTEM = { type: "system" } as const;
 /** An issue that has waited this long in `queued` had no run start for it. The clock starts one. */
@@ -102,14 +103,20 @@ export async function saveBroadcastId(
   ring: KeyRing,
   issueId: string,
   broadcastId: string,
+  fingerprintKey?: string,
 ): Promise<void> {
   const encrypted = await encryptSecret(ring, context(issueId), broadcastId);
+  // The fingerprint lets a webhook call find this issue (D-086). Without a key there is none.
+  const fingerprinted = fingerprintKey
+    ? await broadcastFingerprint(fingerprintKey, broadcastId)
+    : null;
   await db
     .update(issues)
     .set({
       broadcastKeyVersion: encrypted.keyVersion,
       broadcastIv: encrypted.iv,
       broadcastCiphertext: encrypted.ciphertext,
+      broadcastFingerprint: fingerprinted,
       updatedAt: new Date(),
     })
     .where(and(eq(issues.id, issueId), isNull(issues.broadcastCiphertext)));

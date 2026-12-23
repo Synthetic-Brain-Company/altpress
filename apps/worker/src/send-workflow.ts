@@ -59,7 +59,7 @@ function words(error: unknown): string {
  * When something fails for good, the issue is marked `failed` with a plain sentence.
  */
 export async function runSendIssue(
-  env: Pick<Env, "DB" | "MASTER_KEY" | "SITE_URL">,
+  env: Pick<Env, "DB" | "MASTER_KEY" | "SITE_URL"> & { FINGERPRINT_KEY?: string },
   params: SendParams,
   step: Pick<WorkflowStep, "sleepUntil" | "do">,
   deps: SendDeps,
@@ -142,7 +142,7 @@ export async function runSendIssue(
           text: email.text,
           name: `Issue ${issueId}`,
         });
-        await saveBroadcastId(db, ring, issueId, id);
+        await saveBroadcastId(db, ring, issueId, id, env.FINGERPRINT_KEY);
       } catch (error) {
         if (error instanceof EmailError && !error.retryable) {
           throw new NonRetryableError(error.message);

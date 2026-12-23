@@ -494,6 +494,11 @@ export const issues = sqliteTable(
     broadcastKeyVersion: integer("broadcast_key_version"),
     broadcastIv: text("broadcast_iv"),
     broadcastCiphertext: text("broadcast_ciphertext"),
+    /**
+     * A keyed fingerprint (HMAC) of the broadcast ID, so a Resend webhook call can find its issue
+     * without the plain ID being stored. Empty for an issue made before this column existed.
+     */
+    broadcastFingerprint: text("broadcast_fingerprint"),
     /** When the send was handed to Resend, and to how many confirmed readers at that time. */
     sentAt: integer("sent_at", { mode: "timestamp_ms" }),
     recipientCount: integer("recipient_count"),
@@ -518,5 +523,31 @@ export const issues = sqliteTable(
     // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
     index("issues_created_at_idx").on(table.createdAt, table.id),
     uniqueIndex("issues_idempotency_idx").on(table.requestedById, table.idempotencyKey),
+    index("issues_broadcast_fingerprint_idx").on(table.broadcastFingerprint),
+  ],
+);
+
+export const MAIL_EVENT_KINDS = ["delivered", "bounced", "complained"] as const;
+export type MailEventKind = (typeof MAIL_EVENT_KINDS)[number];
+
+/**
+ * One delivery fact from Resend about one email of an issue (D-086). The ID is the `svix-id` of
+ * the webhook call, so a call that Resend sends again is counted once. It is not an entity ID:
+ * it holds no address and no Resend ID.
+ */
+export const issueMailEvents = sqliteTable(
+  "issue_mail_events",
+  {
+    id: text("id").primaryKey(),
+    issueId: text("issue_id").notNull(),
+    kind: text("kind", { enum: MAIL_EVENT_KINDS }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      "issue_mail_events_kind_check",
+      sql`${table.kind} in ('delivered', 'bounced', 'complained')`,
+    ),
+    index("issue_mail_events_issue_idx").on(table.issueId, table.kind),
   ],
 );
