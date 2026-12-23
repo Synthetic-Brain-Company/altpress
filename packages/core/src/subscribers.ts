@@ -13,7 +13,7 @@ import {
 } from "@altpress/db";
 import { generateId } from "@altpress/ids";
 import { activityInsert } from "./activity";
-import { consentGivenStatements, loadReadingInsights } from "./consent";
+import { consentStatements, loadReadingInsights } from "./consent";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed } from "./permissions";
@@ -140,7 +140,9 @@ export async function confirmSubscription(
       { action: "subscriber.confirmed", targetType: "subscriber", targetId: row.id },
     ),
     // A "yes" to reading insights is saved with the confirm, in the same batch, and only then.
-    ...(options.readingInsights === true ? consentGivenStatements(db, row.id, "confirm_page") : []),
+    ...(options.readingInsights === true
+      ? consentStatements(db, row.id, true, "confirm_page")
+      : []),
   ]);
   return "confirmed";
 }

@@ -37,10 +37,15 @@ export {
   MAX_CATEGORY_LENGTH,
 } from "./categories";
 export {
-  consentGivenStatements,
+  canSendPreferencesLink,
+  consentStatements,
+  findConfirmedSubscriberId,
   loadReadingInsights,
   READING_INSIGHTS_LEVEL,
   READING_INSIGHTS_WORDING,
+  READING_INSIGHTS_WORDINGS,
+  recordPreferencesLink,
+  setReadingInsights,
 } from "./consent";
 export { bumpContentVersion, contentVersionBump, readContentVersion } from "./content-version";
 export {

@@ -4,6 +4,7 @@ import {
   loadReadingInsights,
   READING_INSIGHTS_LEVEL,
   READING_INSIGHTS_WORDING,
+  READING_INSIGHTS_WORDINGS,
 } from "@altpress/core";
 import { activityEntries, consents, createDb, eq, settings, subscribers } from "@altpress/db";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -73,6 +74,7 @@ describe("the question on the confirm page", () => {
     expect(html).not.toMatch(/checked/i);
     expect(html).toContain("which emails I open and what I read");
     expect(html).toContain("I still get every email");
+    expect(html).toContain("I can change my mind at any time");
     // The box is a separate question: the confirm button is its own button.
     expect(html).toContain("Confirm my subscription");
   });
@@ -87,10 +89,17 @@ describe("the question on the confirm page", () => {
     expect(html).toContain("&#60;img src=x onerror=alert(1)&#62; &#38; &#34;Co&#34;");
   });
 
-  it("keeps version 1 of the words as they are, so a changed sentence must be a new version", () => {
-    expect(READING_INSIGHTS_WORDING.version).toBe("reading-insights-1");
-    expect(READING_INSIGHTS_WORDING.text("The Site")).toBe(
+  it("keeps every version of the words as it was, so a changed sentence must be a new version", () => {
+    expect(READING_INSIGHTS_WORDINGS["reading-insights-1"]("The Site")).toBe(
       "Let The Site see which emails I open and what I read, so it can send me better writing. If I do not tick this box, I still get every email.",
+    );
+    expect(READING_INSIGHTS_WORDINGS["reading-insights-2"]("The Site")).toBe(
+      "Let The Site see which emails I open and what I read, so it can send me better writing. If I do not tick this box, I still get every email. I can change my mind at any time.",
+    );
+    // The words a reader sees now are the newest version.
+    expect(READING_INSIGHTS_WORDING.version).toBe("reading-insights-2");
+    expect(READING_INSIGHTS_WORDING.text("The Site")).toBe(
+      READING_INSIGHTS_WORDINGS["reading-insights-2"]("The Site"),
     );
   });
 });
@@ -108,7 +117,7 @@ describe("saving the answer", () => {
       subscriberId: row?.id,
       level: READING_INSIGHTS_LEVEL,
       given: true,
-      wording: "reading-insights-1",
+      wording: "reading-insights-2",
       source: "confirm_page",
     });
     expect(rows[0]?.id).toMatch(/^cns_[0-9A-Za-z]{24}$/);
@@ -127,7 +136,7 @@ describe("saving the answer", () => {
     expect(JSON.stringify(log[0])).not.toContain("@");
     expect(JSON.parse(String(log[0]?.details))).toEqual({
       level: 2,
-      wording: "reading-insights-1",
+      wording: "reading-insights-2",
     });
   });
 

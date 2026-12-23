@@ -14,6 +14,7 @@ import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
 import { mediaFileRoute, mediaRoutes } from "./media-routes";
 import { postsRoutes } from "./posts-routes";
+import { preferencesRoutes } from "./preferences-routes";
 import { gateFetch } from "./resend-gate";
 import { webhookRoutes } from "./resend-webhook";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
@@ -63,6 +64,7 @@ export function createApp(
   );
   app.route("/", webhookRoutes());
   app.route("/", clickRoutes());
+  app.route("/", preferencesRoutes());
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());
