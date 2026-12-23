@@ -21,6 +21,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 70: Limit on test emails (branch `feat/test-email-limit`)
+
+**Date:** 2026-12-23
+**Scope:** A person may send 10 test emails an hour (D-087).
+**Done:** `assertUnderTestLimit` in `packages/core` (counts `issue.test_sent` in the activity log, so no table and no migration), `TestEmailLimitError`, `429 rate_limited` with `Retry-After` and a plain sentence on `POST /issues/test`. The panel already shows the API's sentence.
+**Checked:** lint, typecheck, unit and Workers tests, mutation checks.
+**Open:** The limit is a constant, not a setting (Mridu to say). The count is not exact for two calls at the same moment. Not tried in a browser or against real Resend. Postal address in the footer waits for Mridu.
+
 ## Session 69: Delivery numbers (branch `feat/delivery-numbers`)
 
 **Date:** 2026-12-22
