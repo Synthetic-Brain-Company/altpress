@@ -2,7 +2,9 @@ import { CoreError } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
+import { sitePictureSource } from "./import-pictures";
 import { importSubstackPost } from "./import-substack";
+import { importWordpressPost } from "./import-wordpress";
 import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
 
 function error(code: string, message: string, field: string | null = null) {
@@ -21,6 +23,30 @@ const postBody = z
     html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
   })
   .strict();
+
+const wordpressBody = z
+  .object({
+    siteUrl: z.string().min(1).max(300),
+    sourceId: z.string().min(1).max(150),
+    title: z.string().max(2000),
+    slug: z.string().max(300).default(""),
+    path: z.string().max(400).default(""),
+    tags: z.array(z.string().max(200)).max(100).default([]),
+    category: z.string().max(200).nullable().default(null),
+    html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
+  })
+  .strict();
+
+function invalidBody(error: z.ZodError) {
+  const issue = error.issues[0];
+  return {
+    error: {
+      code: "invalid_input",
+      message: issue?.message ?? "Check the values and try again.",
+      field: issue?.path.join(".") || null,
+    },
+  };
+}
 
 /**
  * Import routes at /api/v1/imports. Owner only, never a key. The dashboard opens the Substack zip
@@ -51,6 +77,30 @@ export function importsRoutes(options: { fetchFn?: typeof fetch } = {}) {
       );
     }
     const result = await importSubstackPost(
+      createDb(c.env.DB),
+      c.env.BUCKET,
+      c.get("actor"),
+      parsed.data,
+      options.fetchFn,
+    );
+    c.header("cache-control", "no-store");
+    return c.json({ data: result }, result.created ? 201 : 200);
+  });
+
+  app.post("/wordpress/posts", async (c) => {
+    const parsed = wordpressBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(invalidBody(parsed.error), 400);
+    if (!sitePictureSource(parsed.data.siteUrl)) {
+      return c.json(
+        error(
+          "invalid_input",
+          "The site address cannot be used. Use the address of the site.",
+          "siteUrl",
+        ),
+        400,
+      );
+    }
+    const result = await importWordpressPost(
       createDb(c.env.DB),
       c.env.BUCKET,
       c.get("actor"),
