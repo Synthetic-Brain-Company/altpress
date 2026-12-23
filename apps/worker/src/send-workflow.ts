@@ -4,6 +4,7 @@ import {
   failIssue,
   finishIssue,
   loadContactConfig,
+  loadPostalAddress,
   loadSendingConfig,
   loadSendJob,
   markIssueSending,
@@ -114,6 +115,12 @@ export async function runSendIssue(
           "Resend is not set up: the key, the segment or the sender address is missing.",
         );
       }
+      const postalAddress = await loadPostalAddress(db);
+      if (postalAddress === "") {
+        throw new NonRetryableError(
+          "Add your postal address in Settings, Email sending, then try again.",
+        );
+      }
       const origin = env.SITE_URL.replace(/\/+$/, "");
       let doc: unknown;
       try {
@@ -129,6 +136,7 @@ export async function runSendIssue(
           siteName: (await siteInfo(env)).siteName,
           origin,
           postUrl: `${origin}/${job.slug}`,
+          postalAddress,
         });
       } catch {
         throw new NonRetryableError("The site address in the settings is not a web address.");

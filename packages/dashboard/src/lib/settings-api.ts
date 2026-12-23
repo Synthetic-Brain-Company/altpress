@@ -5,6 +5,7 @@ export interface EmailSettings {
   keyLastFour: string;
   fromName: string;
   fromAddress: string;
+  postalAddress: string;
   segmentId: string;
   rules: { doubleOptIn: true; oneClickUnsubscribe: true; stopAfterHardBounce: true };
 }
@@ -12,6 +13,7 @@ export interface EmailSettings {
 export interface EmailSettingsChange {
   fromName?: string;
   fromAddress?: string;
+  postalAddress?: string;
   segmentId?: string;
 }
 

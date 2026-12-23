@@ -82,6 +82,7 @@ async function connectResend() {
     fromName: "Small Print",
     fromAddress: "hello@news.example.test",
     segmentId: "seg_made_up_1",
+    postalAddress: "1 Example Road\nTown, 12345",
   });
 }
 
@@ -305,7 +306,10 @@ describe("POST /api/v1/issues by a person", () => {
     await db().delete(settings);
     await saveEmailSettings(db(), RING, owner, { segmentId: "seg_made_up_1" });
     expect((await call("", { cookie }, "POST", { postId })).status).toBe(409);
-    await saveEmailSettings(db(), RING, owner, { fromAddress: "hello@news.example.test" });
+    await saveEmailSettings(db(), RING, owner, {
+      fromAddress: "hello@news.example.test",
+      postalAddress: "1 Example Road\nTown, 12345",
+    });
     expect((await call("", { cookie }, "POST", { postId })).status).toBe(201);
   });
 

@@ -4,6 +4,7 @@ import {
   checkSenderDomain,
   type IssueItem,
   listIssues,
+  loadPostalAddress,
   retryIssue,
   sendIssue,
   sendTestEmail,
@@ -159,6 +160,8 @@ export function issuesRoutes(
           siteName,
           origin,
           postUrl: `${origin}/${job.slug}`,
+          // A test shows the footer as the readers will see it. It does not need the address.
+          postalAddress: await loadPostalAddress(createDb(c.env.DB)),
         });
         // The real unsubscribe address is made by Resend for each reader. A test has none.
         const home = `${origin}/`;

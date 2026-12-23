@@ -1046,3 +1046,15 @@ Entry format:
 - **The limit is a constant** (`TEST_EMAIL_LIMIT`, `TEST_EMAIL_WINDOW_MS` in `packages/core`), not a setting. CLAUDE.md says no hard-coded limit, and Mridu may want a setting instead. A setting is a small later change.
 - The check runs after the permission check and before the post is read, so an Author, a key or a visitor still get `403` or `401`, and a person at the limit learns nothing about a post.
 
+## D-088: Postal address in the email footer
+
+**Status:** Proposed
+**Decision:**
+- **Why.** Email law in many places (the US CAN-SPAM Act, and others) asks for a valid postal address of the sender in every marketing email. I am not a lawyer, and this is not legal advice. AltPress cannot know where each owner or reader lives, so it asks every owner for one.
+- **What.** The owner types one address in Settings, Email sending: 1 to 5 plain-text lines of up to 120 characters. It is saved as the setting `email.sender.postaladdress` (a setting name must be lowercase). It is not a secret: it is printed in every email.
+- **It is required.** Until it is saved, `POST /issues` is `409 conflict` with "Add your postal address in Settings, Email sending, first.". The send run checks again, so an issue that was queued before the address was set fails with a sentence and sends nothing, and "Try again" works once it is saved. Mridu said "go" without answering whether to require it; this is the stricter choice. If it should only warn, it is one check to remove in `sendIssue` and in the run.
+- **Test emails do not need it.** A test goes only to the person's own inbox. It shows the footer with the address if one is saved, so the writer sees what readers get.
+- **Where it prints.** The footer of the HTML email and the plain text, above the unsubscribe link. It is escaped as text, and its braces are held, so a `{{{` in an address cannot be read by Resend as a field.
+- **Not checked.** The text is not checked to be a real address. A P.O. box is allowed.
+- **Existing sites.** An owner who has set up sending must add the address before the next send. The Email sending page says "Not set yet." in red. No migration (the settings table already holds it).
+

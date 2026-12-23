@@ -371,6 +371,7 @@ describe("the API", () => {
     await saveEmailSettings(db(), RING, owner, {
       fromAddress: "hello@news.example.test",
       segmentId: "seg_made_up_1",
+      postalAddress: "1 Example Road\nTown, 12345",
     });
     await db().insert(subscribers).values({
       email: "reader@example.test",
@@ -439,6 +440,7 @@ describe("the send run saves the fingerprint", () => {
     await saveEmailSettings(db(), RING, owner, {
       fromAddress: "hello@news.example.test",
       segmentId: "seg_made_up_1",
+      postalAddress: "1 Example Road\nTown, 12345",
     });
     await db().insert(subscribers).values({
       email: "reader@example.test",

@@ -10,9 +10,12 @@ export const RESEND_SEGMENT_SECRET = "resend.segmentId";
 export const RESEND_WEBHOOK_SECRET = "resend.webhookSecret";
 const FROM_NAME_SETTING = "email.sender.name";
 const FROM_ADDRESS_SETTING = "email.sender.address";
+const POSTAL_ADDRESS_SETTING = "email.sender.postaladdress";
 
 const MAX_NAME_LENGTH = 80;
 const MAX_ADDRESS_LENGTH = 254;
+const MAX_POSTAL_LINES = 5;
+const MAX_POSTAL_LINE_LENGTH = 120;
 const ADDRESS_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 // Control characters in a name or address could add a header to an email.
 // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
@@ -27,6 +30,8 @@ export interface EmailSettings {
   keyLastFour: string;
   fromName: string;
   fromAddress: string;
+  /** The writer's postal address, up to 5 lines. It is printed in every email to readers (D-088). */
+  postalAddress: string;
   segmentId: string;
   rules: {
     doubleOptIn: true;
@@ -38,6 +43,7 @@ export interface EmailSettings {
 export interface EmailSettingsChange {
   fromName?: string;
   fromAddress?: string;
+  postalAddress?: string;
   segmentId?: string;
 }
 
@@ -51,10 +57,11 @@ export async function getEmailSettings(
   actor: Actor,
 ): Promise<EmailSettings> {
   assertAllowed(actor, "settings.manage");
-  const [key, fromName, fromAddress, segmentId] = await Promise.all([
+  const [key, fromName, fromAddress, postalAddress, segmentId] = await Promise.all([
     getSecretStatus(db, actor, RESEND_KEY_SECRET),
     getSetting(db, actor, FROM_NAME_SETTING),
     getSetting(db, actor, FROM_ADDRESS_SETTING),
+    getSetting(db, actor, POSTAL_ADDRESS_SETTING),
     useSecret(db, ring, RESEND_SEGMENT_SECRET),
   ]);
   return {
@@ -62,9 +69,35 @@ export async function getEmailSettings(
     keyLastFour: key.saved ? key.lastFour : "",
     fromName: text(fromName),
     fromAddress: text(fromAddress),
+    postalAddress: text(postalAddress),
     segmentId: segmentId ?? "",
     rules: { doubleOptIn: true, oneClickUnsubscribe: true, stopAfterHardBounce: true },
   };
+}
+
+/**
+ * A postal address is printed in every email, so it is kept as plain lines: 1 to 5 lines, each
+ * up to 120 characters, with no control characters. Empty lines are dropped. Returns the lines
+ * joined by a new line.
+ */
+function cleanPostalAddress(value: string): string {
+  const lines = value
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  if (
+    lines.length === 0 ||
+    lines.length > MAX_POSTAL_LINES ||
+    lines.some((line) => line.length > MAX_POSTAL_LINE_LENGTH || CONTROL_CHARACTERS.test(line))
+  ) {
+    throw new CoreError(
+      "invalid_input",
+      `Enter your postal address in 1 to ${MAX_POSTAL_LINES} lines, such as a street, a city and a country.`,
+      "postalAddress",
+    );
+  }
+  return lines.join("\n");
 }
 
 /** Saves the fields that were sent. The segment ID is a Resend ID, so it is stored encrypted. */
@@ -104,6 +137,8 @@ export async function saveEmailSettings(
       );
     }
   }
+  const postalAddress =
+    change.postalAddress === undefined ? undefined : cleanPostalAddress(change.postalAddress);
   const segmentId = change.segmentId?.trim();
   if (segmentId !== undefined && (segmentId.length === 0 || CONTROL_CHARACTERS.test(segmentId))) {
     throw new CoreError("invalid_input", "Choose a segment from the list.", "segmentId");
@@ -111,6 +146,9 @@ export async function saveEmailSettings(
 
   if (fromName !== undefined) await setSetting(db, actor, FROM_NAME_SETTING, fromName);
   if (fromAddress !== undefined) await setSetting(db, actor, FROM_ADDRESS_SETTING, fromAddress);
+  if (postalAddress !== undefined) {
+    await setSetting(db, actor, POSTAL_ADDRESS_SETTING, postalAddress);
+  }
   if (segmentId !== undefined) {
     await saveSecret(db, ring, actor, RESEND_SEGMENT_SECRET, segmentId, { showLastFour: false });
   }
@@ -141,6 +179,11 @@ export async function loadSendingConfig(
   const quoted = typeof name === "string" && name !== "" ? name.replace(/(["\\])/g, "\\$1") : "";
   const from = quoted ? `"${quoted}" <${address}>` : address;
   return { apiKey, from };
+}
+
+/** The postal address for the email footer. Empty until the owner saves one. Server code only. */
+export async function loadPostalAddress(db: Db): Promise<string> {
+  return text(await readSettingForServer(db, POSTAL_ADDRESS_SETTING));
 }
 
 /** What the Worker needs to make a Resend contact. Null until the key and the segment are saved. */

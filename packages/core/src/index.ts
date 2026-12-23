@@ -43,6 +43,7 @@ export {
   getEmailSettings,
   getResendWebhookStatus,
   loadContactConfig,
+  loadPostalAddress,
   loadResendWebhookSecret,
   loadSendingConfig,
   RESEND_KEY_SECRET,
