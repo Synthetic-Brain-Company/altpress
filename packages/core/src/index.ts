@@ -21,6 +21,20 @@ export {
 } from "./approvals";
 export { listAuthors } from "./authors";
 export {
+  assertCanReadBackups,
+  BACKUP_EXCLUDED_COLUMNS,
+  BACKUP_EXCLUDED_TABLES,
+  type BackupSummary,
+  backupColumns,
+  backupFailedSince,
+  backupRows,
+  backupSchema,
+  listBackupTables,
+  recordBackup,
+  recordBackupDownload,
+  recordBackupFailure,
+} from "./backup-data";
+export {
   BOT_CHECK_SECRET,
   type BotCheckSettings,
   getBotCheck,

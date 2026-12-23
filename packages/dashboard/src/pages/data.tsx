@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { authClient } from "../lib/auth-client";
-import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts } from "../lib/export";
+import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from "../lib/backups";
+import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
 import { ApiProblem } from "../lib/settings-api";
 
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
@@ -24,6 +25,12 @@ export function DataPage() {
   const summary = useQuery({
     queryKey: ["export", "summary"],
     queryFn: exportApi.summary,
+    enabled: mayExport,
+  });
+
+  const backups = useQuery({
+    queryKey: ["backups"],
+    queryFn: backupsApi.list,
     enabled: mayExport,
   });
 
@@ -97,6 +104,56 @@ export function DataPage() {
           </>
         ) : null}
       </section>
+
+      {mayExport ? (
+        <section aria-labelledby="backup-title" className="mt-8 max-w-xl">
+          <h2 id="backup-title" className="text-base font-semibold">
+            Nightly backup
+          </h2>
+          {backups.isPending ? <p className="mt-1 text-[13px] text-muted">Loading…</p> : null}
+          {backups.isError ? (
+            <p role="alert" className="mt-1 text-[13px] text-danger-ink">
+              {problemText(backups.error)}{" "}
+              <button type="button" onClick={() => backups.refetch()} className="underline">
+                Try again
+              </button>
+            </p>
+          ) : null}
+          {backups.data ? (
+            <>
+              <p className="mt-1 text-[13px] text-muted">{backupStatus(backups.data)}</p>
+              <p className="mt-1 text-xs text-muted">
+                {backupPlan(backups.data)} A backup holds your database, with every subscriber's
+                email address. It does not hold pictures. Keep it private.
+              </p>
+              {backups.data.data.length > 0 ? (
+                <ul className="mt-3 divide-y divide-subtle rounded-md border border-subtle text-[13px]">
+                  {backups.data.data.map((item) => (
+                    <li
+                      key={item.date}
+                      className="flex items-center justify-between gap-4 px-3 py-2"
+                    >
+                      <span>
+                        {backupDayLabel(item.date)}
+                        <span className="ml-2 text-xs text-muted">{sizeLabel(item.size)}</span>
+                      </span>
+                      <a
+                        href={backupUrl(item.date)}
+                        download
+                        className="inline-flex items-center gap-1 text-xs text-accent-ink underline"
+                      >
+                        <Download size={12} aria-hidden />
+                        Download
+                        <span className="sr-only"> the backup of {backupDayLabel(item.date)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       <section aria-labelledby="import-title" className="mt-8 max-w-xl">
         <h2 id="import-title" className="text-base font-semibold">

@@ -304,7 +304,7 @@ Ideas from: Substack's own export file, and the column matching found in most li
 
 ### 21. Export
 
-One button makes a zip of everything: posts as Markdown and HTML, images, subscribers, analytics and settings. Built so far (D-095): posts and pages as Markdown and JSON, pictures, subscribers and topics, on the Import and export page, for the owner only. Not built: HTML, analytics, settings, the list of past exports, the nightly backup card. Each part says its format and size. Past exports are listed with download links. A second card shows that nightly backups are on.
+One button makes a zip of everything: posts as Markdown and HTML, images, subscribers, analytics and settings. Built so far (D-095): posts and pages as Markdown and JSON, pictures, subscribers and topics, on the Import and export page, for the owner only. Built (D-096): a "Nightly backup" card with the state, the plan and the last 14 backups, each with a Download link. Not built: HTML, analytics, settings, the list of past exports. Each part says its format and size. Past exports are listed with download links. A second card shows that nightly backups are on.
 
 This screen is the promise "your words and your list are yours" made real. The zip opens without an account and the files sit in the writer's own Cloudflare storage.
 

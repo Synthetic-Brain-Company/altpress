@@ -1150,3 +1150,20 @@ Entry format:
 - **Only the owner,** never a key or an editor: the zip holds every subscriber's address. Each download is logged with counts only.
 - **No migration.**
 - **Not built:** the background job and the list of past exports, a zip in parts for huge sites, settings, analytics and HTML in the zip, the nightly backup to R2.
+
+## D-096: The nightly backup to R2
+
+**Status:** Proposed
+**Decision:**
+- **What.** Once a night the 5-minute clock makes a zip of the whole database in the owner's own R2 bucket, as `backups/YYYY-MM-DD.zip`. It holds `schema.sql` (every table and index as written in the database), one file for each table in `data/` (one row of JSON on each line), a `manifest.json` (row counts and what was left out) and a README. The newest 14 are kept. Older ones are removed. Only files named like ours are ever removed.
+- **Started by the 5-minute clock, not a new nightly clock** (Mridu chose this). `docs/ARCHITECTURE.md` plans a nightly Cron Trigger. A new trigger needs a change in the site config and in the setup command, and a site that is already deployed would only get it if its config were rewritten. The clock every site already has reaches all of them at once. From 21:00 UTC (about 2:30 in the morning in India) it checks if tonight's file exists and makes it if not. A missed night heals itself the next time the clock runs. The hour, the 14 and the hour of waiting are constants, not settings.
+- **Safe to run twice.** The file is saved in parts and only shows up in storage once it is whole, so a second run finds it and stops. A failure stops the upload, so no half file is left.
+- **A failure never stops the clock.** It is written to the activity log as `backup.failed` with the fixed word `backup_failed` (never an error text). The clock waits an hour and tries again. It runs last in the clock, so it cannot delay publishing or the trash clean-up. It does run before the stale-send check and the contact sync, so a very slow backup would delay those a little.
+- **What is left out, on purpose.** The tables `session` and `verification` (a session token or a magic link is a key to the site), the sign-in provider tokens and password hash in `account`, and `subscribers.token_hash` (a confirm link waiting in an inbox). Nothing is lost that a person cannot do again: sign in, or ask for a new confirm link. The search index is left out too, because it is rebuilt from the posts. Pictures stay in R2 where they already are.
+- **What is in it, and the master key.** Resend, payment and model keys are in the backup only as encrypted text, as they are in the database. The master key is a Worker secret and is never in a backup (`CLAUDE.md` > Hard rules 3). Without it, the encrypted values cannot be read.
+- **A backup holds every subscriber's address** in plain text, as the database does. It stays in the owner's private R2 bucket. Only the owner can list or download it, never a key, and each download is logged with the date only.
+- **Why zip and NDJSON, not SQL inserts.** Open, readable without AltPress, and the same zip writer as the export (D-095). `schema.sql` plus the data is enough to rebuild the database by hand. Files are stored, not squeezed.
+- **Not squeezed, so big.** A very big database makes a big file. Not tried on a big database. The Worker reads 500 rows at a time and sends 8 MiB parts, so memory stays small, but time on Free plan CPU (10 ms) will not be enough. Workers Paid is already needed for exports (`docs/DEPLOYMENT.md`).
+- **The time of day is UTC,** and the card says so.
+- **Not built:** a restore command (`altpress restore`), a "Back up now" button, pictures in the backup, sending a copy anywhere else, a choice of hour or of how many to keep, a message to the owner when a backup fails (it shows in the activity log only). D1 Time Travel is still the first way to get a database back.
+- **No migration.**
