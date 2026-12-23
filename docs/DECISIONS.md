@@ -1058,3 +1058,11 @@ Entry format:
 - **Not checked.** The text is not checked to be a real address. A P.O. box is allowed.
 - **Existing sites.** An owner who has set up sending must add the address before the next send. The Email sending page says "Not set yet." in red. No migration (the settings table already holds it).
 
+
+## D-089: No "Deploy to Cloudflare" button yet
+
+**Status:** Proposed
+**Decision:**
+- Mridu asked for the button, then chose to keep the terminal path as the main way and document the gaps. No button is added, because the findings in `docs/DEPLOYMENT.md` say it would deploy a broken site: the root layout does not build, the three secret keys block the first deploy, and migrations do not run.
+- **To unblock it, a person must test on a real account:** a root config that builds the app, keys left out of the config and added in the dashboard, and a way to run migrations and make the first owner (a finish page or a finish command).
+- No code, no migration, no API change.

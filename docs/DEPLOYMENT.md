@@ -75,7 +75,12 @@ Needs Node 22 or newer and pnpm (`corepack enable`). `--dry-run` shows the steps
 
 Free plan works for a small blog. Imports, exports and agents need Workers Paid.
 
-A "Deploy to Cloudflare" button comes after the MVP.
+A "Deploy to Cloudflare" button is **not built yet** (D-089). The setup command above stays the way to install. What the Cloudflare docs say, and what blocks the button today:
+
+- The button needs the config file in the repo root. Ours is in `apps/worker`, and the `cf` build finds Astro in the folder it runs from. The root is not an Astro project, so a small root config that points at the app is not enough. The layout would need a real test.
+- The button makes the database, bucket and KV on its own, but it does not run migrations.
+- `bindings.secret()` makes the `cf` deploy require `MASTER_KEY`, `FINGERPRINT_KEY` and `BETTER_AUTH_SECRET`, and the button's setup page does not ask for secrets in `cf` projects. The first deploy would stop on the missing keys. Leaving the keys out of the config lets it deploy, but then the owner must add the three keys in the Cloudflare dashboard by hand.
+- Nothing here was tried on a real account.
 
 ---
 
