@@ -71,6 +71,16 @@ export {
   saveResendWebhookSecret,
 } from "./email-settings";
 export { CoreError, type CoreErrorCode } from "./errors";
+export {
+  EXPORT_POST_PAGE,
+  type ExportMedia,
+  type ExportPost,
+  type ExportSummary,
+  exportPosts,
+  exportSummary,
+  listExportMedia,
+  recordSiteExport,
+} from "./export-site";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
 export { cancelIssue, type IssueLock, retryIssue } from "./issue-control";
 export {

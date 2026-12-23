@@ -20,6 +20,7 @@
     "@altpress/db": "workspace:*",
     "@altpress/editor": "workspace:*",
     "@altpress/email": "workspace:*",
+    "@altpress/exporter": "workspace:*",
     "@altpress/ids": "workspace:*",
     "@altpress/mcp": "workspace:*",
     "@astrojs/cloudflare": "15.0.0",

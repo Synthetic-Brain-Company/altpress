@@ -1,1 +1,15 @@
-export {};
+export {
+  CRC_START,
+  checkZipLimits,
+  checkZipName,
+  crc32,
+  crcDone,
+  crcUpdate,
+  ZIP_MAX_BYTES,
+  ZIP_MAX_FILES,
+  type ZipData,
+  ZipError,
+  type ZipFile,
+  type ZipLimits,
+  zipStream,
+} from "./zip";
