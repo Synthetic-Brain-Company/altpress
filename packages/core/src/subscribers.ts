@@ -40,6 +40,20 @@ function newToken(): string {
     .replace(/\//g, "_");
 }
 
+/** An email address as we keep it (trimmed, lower case), or null when it does not look right. */
+export function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (
+    email.length > MAX_EMAIL_LENGTH ||
+    CONTROL_CHARACTERS.test(email) ||
+    !EMAIL_FORMAT.test(email)
+  ) {
+    return null;
+  }
+  return email;
+}
+
 /** What the caller must do after a sign-up: send this link, or nothing. The reader sees the same answer either way. */
 export interface SubscriptionRequest {
   send: { email: string; token: string } | null;
@@ -61,12 +75,8 @@ export async function requestSubscription(
   if (typeof input.email !== "string") {
     throw new CoreError("invalid_input", "The email address must be text.", "email");
   }
-  const email = input.email.trim().toLowerCase();
-  if (
-    email.length > MAX_EMAIL_LENGTH ||
-    CONTROL_CHARACTERS.test(email) ||
-    !EMAIL_FORMAT.test(email)
-  ) {
+  const email = normalizeEmail(input.email);
+  if (!email) {
     throw new CoreError(
       "invalid_input",
       "This email address does not look right. Check it and try again.",

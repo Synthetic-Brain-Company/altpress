@@ -65,7 +65,9 @@ export function statusLabel(status: SubscriberStatus): string {
 
 /** Where the reader signed up. Only the site form exists today, so other words are shown as they are. */
 export function sourceLabel(source: string): string {
-  return source === "site" ? "Sign-up form" : source;
+  if (source === "site") return "Sign-up form";
+  if (source === "substack") return "Imported from Substack";
+  return source;
 }
 
 /** "just now", "8 min ago", "3 h ago", "2 days ago". */
