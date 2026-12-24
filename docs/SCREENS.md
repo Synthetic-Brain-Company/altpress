@@ -298,6 +298,8 @@ On the right, a summary shows what is coming over. A note says the old Substack 
 
 Built so far (D-097): a "Import from Substack" card on the Import and export page. Pick the zip, see how many posts are in it and which are left out, and import them as drafts with a progress bar. The zip is opened on the writer's computer, and the posts go one at a time. Not built: the four steps, subscribers, the Import helper agent.
 
+Built so far (D-102): an "Import subscribers from a CSV file" card under the Substack subscribers card. Pick a CSV file with a column named email (and a join day if it has one), see how many people are in it and how many rows are skipped, then add them as "waiting to confirm". Nobody is emailed. In the subscribers list they show as "Imported from a CSV file".
+
 Built so far (D-101): an "Import Substack subscribers" card under the Substack posts card. Pick the same zip, see how many people are in the email list and how many rows are skipped, then add them as "waiting to confirm". Nobody is emailed. The zip is opened on the writer's computer, and the people go in parts of 100 with a progress bar. In the subscribers list they show on the Waiting tab as "Imported from Substack".
 
 Built so far (D-099): an "Import from WordPress" card under the Substack one. Pick the `.xml` export file, see how many posts are in it, which site they are from, and what is left out (pages, trash, other content). Pictures are copied only from that site. Each post comes in as a draft with its tags and category, and its old address is kept as a redirect. The file is read in the browser, one post at a time.

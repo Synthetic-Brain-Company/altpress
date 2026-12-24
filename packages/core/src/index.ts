@@ -105,6 +105,7 @@ export {
 } from "./import-posts";
 export {
   type ImportedPerson,
+  type ImportSource,
   type ImportSubscribersResult,
   importSubscribers,
   MAX_IMPORT_PEOPLE,

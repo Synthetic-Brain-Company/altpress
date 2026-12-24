@@ -305,3 +305,71 @@ describe("POST /api/v1/imports/substack/subscribers", () => {
     expect(await rows()).toHaveLength(0);
   });
 });
+
+describe("POST /api/v1/imports/subscribers (a CSV file)", () => {
+  async function ownerCookie() {
+    await db().insert(user).values({
+      name: "Example Person",
+      email: "owner@example.test",
+      emailVerified: true,
+      role: "owner",
+    });
+    const outbox = createTestOutbox({ ENV: "test" });
+    const auth = createAuth({ db: db(), email: outbox, secret: AUTH_SECRET, baseURL: BASE_URL });
+    const headers = new Headers({ origin: BASE_URL, host: "localhost:8787" });
+    await auth.api.signInMagicLink({ body: { email: "owner@example.test" }, headers });
+    const url = outbox.messages.at(-1)?.text.match(/https?:\/\/\S+/)?.[0] ?? "";
+    const token = new URL(url || BASE_URL).searchParams.get("token") ?? "";
+    const response = await auth.api.magicLinkVerify({
+      query: { token },
+      headers,
+      asResponse: true,
+    });
+    return response.headers
+      .getSetCookie()
+      .map((line) => line.split(";")[0])
+      .filter((pair) => pair?.includes("session_token"))
+      .join("; ");
+  }
+  const post = (path: string, headers: Record<string, string>, body: unknown) =>
+    createApp().request(
+      `${BASE_URL}/api/v1/imports${path}`,
+      {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json", origin: BASE_URL },
+        body: JSON.stringify(body),
+      },
+      testEnv,
+    );
+
+  it("adds people with the source csv, and the Substack route keeps substack", async () => {
+    const cookie = await ownerCookie();
+    const people = (email: string) => ({ people: [{ email }] });
+    const first = await post("/subscribers", { cookie }, people("a@example.com"));
+    expect(first.status).toBe(200);
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    expect(await first.json()).toEqual({ data: { added: 1, already: 0, invalid: 0 } });
+    await post("/substack/subscribers", { cookie }, people("b@example.com"));
+    expect((await byEmail("a@example.com"))?.source).toBe("csv");
+    expect((await byEmail("b@example.com"))?.source).toBe("substack");
+    expect((await byEmail("a@example.com"))?.status).toBe("pending");
+    const log = await db()
+      .select()
+      .from(activityEntries)
+      .where(eq(activityEntries.action, "subscribers.imported"));
+    expect(log.map((row) => JSON.parse(row.details ?? "{}").source).sort()).toEqual([
+      "csv",
+      "substack",
+    ]);
+  });
+
+  it("is for the owner only, and refuses a bad body", async () => {
+    const body = { people: [{ email: "a@example.com" }] };
+    expect((await post("/subscribers", {}, body)).status).toBe(401);
+    const cookie = await ownerCookie();
+    for (const bad of [{}, { people: [] }, { people: [{ email: "a@example.com", extra: 1 }] }]) {
+      expect((await post("/subscribers", { cookie }, bad)).status).toBe(400);
+    }
+    expect(await rows()).toHaveLength(0);
+  });
+});

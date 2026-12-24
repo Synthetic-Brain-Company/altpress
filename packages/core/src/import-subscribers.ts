@@ -9,6 +9,9 @@ import { normalizeEmail } from "./subscribers";
 /** Most people in one call. The dashboard sends a big list in parts. */
 export const MAX_IMPORT_PEOPLE = 100;
 
+/** Where the list came from. It is kept as the subscriber's `source`. */
+export type ImportSource = "substack" | "csv";
+
 export interface ImportedPerson {
   email: unknown;
   /** The day they joined on the old site (an ISO text), if the export has it. */
@@ -34,7 +37,7 @@ export interface ImportSubscribersResult {
 export async function importSubscribers(
   db: Db,
   actor: Actor,
-  input: { source: "substack"; people: ImportedPerson[] },
+  input: { source: ImportSource; people: ImportedPerson[] },
   now: Date = new Date(),
 ): Promise<ImportSubscribersResult> {
   assertCanImport(actor);
