@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProblem } from "./settings-api";
 import {
+  csvPeopleApi,
   importPeople,
   PEOPLE_PER_CALL,
   type PeopleResult,
@@ -165,5 +166,20 @@ describe("peopleSummary", () => {
     expect(peopleSummary({ ...base, added: 1204, already: 14, invalid: 1, failed: 2 })).toBe(
       "1,204 people added as waiting to confirm, 14 already on your list, 1 address skipped, 2 people not sent.",
     );
+  });
+});
+
+describe("csvPeopleApi", () => {
+  it("sends to the CSV address", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      seen.push(String(url));
+      return new Response(JSON.stringify({ data: ok(1) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    expect(await csvPeopleApi.send([{ email: "a@example.com", joinedAt: null }])).toEqual(ok(1));
+    expect(seen).toEqual(["/api/v1/imports/subscribers"]);
   });
 });

@@ -12,7 +12,11 @@ import {
 } from "../../packages/dashboard/src/lib/substack-subscribers";
 import { createDb, subscribers, user } from "../../packages/db/src/index";
 import { createTestOutbox } from "../../packages/email/src/index";
-import { listSubstackPosts, listSubstackSubscribers } from "../../packages/importers/src/index";
+import {
+  listCsvSubscribers,
+  listSubstackPosts,
+  listSubstackSubscribers,
+} from "../../packages/importers/src/index";
 import fixture from "../fixtures/substack-example.zip.b64?raw";
 
 // The Substack export in tests/fixtures is made up. The test runs the same steps as the dashboard:
@@ -123,5 +127,43 @@ describe("a Substack export, the people", () => {
     const again = await importPeople(found?.people ?? [], sender(app, cookie), () => {});
     expect(again).toMatchObject({ added: 0, already: 2 });
     expect(await db().select().from(subscribers)).toHaveLength(2);
+  });
+});
+
+describe("a CSV file, the people", () => {
+  it("is read in the browser and added as waiting, with the source csv", async () => {
+    const cookie = await signIn();
+    const csv = new Blob([
+      "Email,Name,Created At\nOne@Example.com,A,2026-03-01\ntwo@example.org,B,\nbad,C,\n",
+    ]);
+    const found = await listCsvSubscribers(csv);
+    expect(found.invalid).toBe(1);
+    const app = createApp();
+    const send = async (people: unknown): Promise<PeopleResult> => {
+      const res = await app.request(
+        `${BASE_URL}/api/v1/imports/subscribers`,
+        {
+          method: "POST",
+          headers: { cookie, "content-type": "application/json", origin: BASE_URL },
+          body: JSON.stringify({ people }),
+        },
+        testEnv,
+      );
+      return ((await res.json()) as { data: PeopleResult }).data;
+    };
+    const result = await importPeople(found.people, send, () => {});
+    expect(result).toMatchObject({ added: 2, already: 0, failed: 0 });
+    const rows = await db().select().from(subscribers).orderBy(subscribers.email);
+    expect(
+      rows.map((row) => [
+        row.email,
+        row.status,
+        row.source,
+        row.requestedAt.toISOString().slice(0, 10),
+      ]),
+    ).toEqual([
+      ["one@example.com", "pending", "csv", "2026-03-01"],
+      ["two@example.org", "pending", "csv", new Date().toISOString().slice(0, 10)],
+    ]);
   });
 });

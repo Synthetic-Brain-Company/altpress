@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 85: Subscribers from a CSV file (branch `feat/csv-subscribers`)
+
+**Date:** 2026-12-24
+**Scope:** Import people from a plain CSV file as "waiting to confirm".
+**Done:** `POST /api/v1/imports/subscribers` (same rules as the Substack route, source `csv`). `listCsvSubscribers` reads the file in the browser: finds the email column by name, takes a join day only when it is written like `2026-01-31`, accepts a file with one address on each line. A new card on the Import and export page. "Imported from a CSV file" label. Tests, changeset.
+**Decisions:** D-102 (Proposed). Mridu also asked for a confirmation email for imported people. I split it out: it sends real mail, so it gets its own PR with its own approval step.
+**Not done:** the confirmation email to waiting people (next PR).
+**Status:** Complete
+
+---
+
 ## Session 84: Substack subscribers (branch `feat/substack-subscribers`)
 
 **Date:** 2026-12-24

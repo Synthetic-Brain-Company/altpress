@@ -4,6 +4,7 @@ import { authClient } from "../lib/auth-client";
 import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from "../lib/backups";
 import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
 import { ApiProblem } from "../lib/settings-api";
+import { CsvSubscribersImport } from "./csv-subscribers";
 import { SubstackImport } from "./substack-import";
 import { SubstackSubscribersImport } from "./substack-subscribers";
 import { WordpressImport } from "./wordpress-import";
@@ -18,7 +19,7 @@ function problemText(error: unknown): string {
     : "Something went wrong. Reload the page and try again.";
 }
 
-/** Import and export. Substack and WordPress posts and Substack subscribers can be imported. */
+/** Import and export. Substack and WordPress posts, and subscribers from Substack or a CSV file, can be imported. */
 export function DataPage() {
   const session = useQuery({
     queryKey: ["session"],
@@ -162,6 +163,7 @@ export function DataPage() {
         <>
           <SubstackImport />
           <SubstackSubscribersImport />
+          <CsvSubscribersImport />
           <WordpressImport />
         </>
       ) : (

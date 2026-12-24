@@ -21,6 +21,16 @@ export const peopleApi = {
     ).then((answer) => answer.data),
 };
 
+/** The same call for a plain CSV file. The server keeps `csv` as the people's source. */
+export const csvPeopleApi = {
+  send: (people: SubstackPerson[]) =>
+    call<{ data: PeopleResult }>(
+      "/subscribers",
+      { method: "POST", body: JSON.stringify({ people }) },
+      "/api/v1/imports",
+    ).then((answer) => answer.data),
+};
+
 export interface PeopleOutcome extends PeopleResult {
   /** People in calls that failed. They are not on the list. Run the import again for them. */
   failed: number;

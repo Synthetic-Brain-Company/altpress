@@ -105,16 +105,22 @@ export function importsRoutes(options: { fetchFn?: typeof fetch } = {}) {
     return c.json({ data: result }, result.created ? 201 : 200);
   });
 
-  app.post("/substack/subscribers", async (c) => {
-    const parsed = peopleBody.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json(invalidBody(parsed.error), 400);
-    const result = await importSubscribers(createDb(c.env.DB), c.get("actor"), {
-      source: "substack",
-      people: parsed.data.people,
+  // The same call for two sources: the route says where the list came from (D-101, D-102).
+  for (const [path, source] of [
+    ["/substack/subscribers", "substack"],
+    ["/subscribers", "csv"],
+  ] as const) {
+    app.post(path, async (c) => {
+      const parsed = peopleBody.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) return c.json(invalidBody(parsed.error), 400);
+      const result = await importSubscribers(createDb(c.env.DB), c.get("actor"), {
+        source,
+        people: parsed.data.people,
+      });
+      c.header("cache-control", "no-store");
+      return c.json({ data: result });
     });
-    c.header("cache-control", "no-store");
-    return c.json({ data: result });
-  });
+  }
 
   app.post("/wordpress/posts", async (c) => {
     const parsed = wordpressBody.safeParse(await c.req.json().catch(() => null));

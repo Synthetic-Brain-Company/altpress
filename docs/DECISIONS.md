@@ -1239,3 +1239,13 @@ Entry format:
 - **Privacy.** The activity log holds counts (`added`, `already`, `invalid`) and never an address. No address is logged or put in an error message. The file stays on the writer's computer, and only the address and the join day are sent.
 - **Paid plans.** The `active_subscription` and payment columns are not read. Paid billing stays with Substack (`docs/AI_AGENTS.md`).
 - **Not built:** the confirm email, a count of "waiting" people on Home, import from a CSV of another source, Ghost and Beehiiv lists, the Import helper agent, topics for imported people.
+
+## D-102: Subscribers from a CSV file
+
+**Status:** Proposed
+**Decision:**
+- A plain CSV file from any tool comes in the same way as the Substack list (D-101): as `pending` ("waiting to confirm"), no email, no token, no Resend. Only the source differs: `csv`.
+- One import code path in `packages/core` (`importSubscribers`) with a `source` of `substack` or `csv`. Two routes: `POST /imports/substack/subscribers` and `POST /imports/subscribers`. No migration.
+- **Reading the file.** In the browser, never on the server. The email column is found by name (`email`, `email_address` and a few more). A file with one address on each line also works. A join day is used only when written like `2026-01-31` (a day like `5/1/2026` can mean two days, so it is left out and the import day is used). Limit 32 MB. A file with no email column is refused with a plain message.
+- **Why no consent question in the file.** A CSV has no way to prove that people agreed. The card says to add only people who agreed. They still confirm before they get anything (double opt-in).
+- **Not built:** choosing which column is which by hand, other separators than a comma, topics for imported people, a count of waiting people on Home.

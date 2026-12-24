@@ -1,4 +1,5 @@
 export { parseCsv } from "./csv";
+export { CsvReadError, listCsvSubscribers, MAX_CSV_BYTES } from "./csv-subscribers";
 export {
   type DocMark,
   type DocNode,

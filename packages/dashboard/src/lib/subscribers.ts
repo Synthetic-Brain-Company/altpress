@@ -67,6 +67,7 @@ export function statusLabel(status: SubscriberStatus): string {
 export function sourceLabel(source: string): string {
   if (source === "site") return "Sign-up form";
   if (source === "substack") return "Imported from Substack";
+  if (source === "csv") return "Imported from a CSV file";
   return source;
 }
 
