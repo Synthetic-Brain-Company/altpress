@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 84: Substack subscribers (branch `feat/substack-subscribers`)
+
+**Date:** 2026-12-24
+**Scope:** People from a Substack list come in as "waiting to confirm".
+**Done:** `importSubscribers` in `packages/core` (owner only, 1 to 100 people, never changes a person who is on the list, one activity entry with counts). `POST /api/v1/imports/substack/subscribers`. `listSubstackSubscribers` reads `email_list.*.csv` from the zip. A new card on the Import and export page. "Imported from Substack" label in the list. `normalizeEmail` is now shared with the sign-up. Tests, and a changeset.
+**Decisions:** D-101 (Proposed). Mridu chose: load as waiting, no email yet.
+**Checked:** see the PR.
+**Not done:** the confirm email to imported people (needs the approval step and a slow queue), a CSV import for other sources, the Import helper agent.
+**Status:** Complete
+
+---
+
 ## Session 83: Keep original publish dates (branch `feat/keep-original-dates`)
 
 **Date:** 2026-12-23

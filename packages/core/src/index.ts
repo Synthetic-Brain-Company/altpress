@@ -103,6 +103,12 @@ export {
   importedDate,
   saveImportedDate,
 } from "./import-posts";
+export {
+  type ImportedPerson,
+  type ImportSubscribersResult,
+  importSubscribers,
+  MAX_IMPORT_PEOPLE,
+} from "./import-subscribers";
 export { cancelIssue, type IssueLock, retryIssue } from "./issue-control";
 export {
   broadcastFingerprint,

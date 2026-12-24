@@ -1226,3 +1226,16 @@ Entry format:
 - **Older imports.** A second run of the same import saves the date for a draft that has none (never for a post that is live, and never over a date that is there). It is the same way redirects were added to older imports (D-098).
 - **The writer sees it.** The editor of a draft or scheduled imported post says: "Imported post. When it goes live, it keeps its old date: Fri, 1 Mar 2019."
 - **Not built:** a way to change the date by hand, dates for posts that are not imported, a screen that lists imported posts that have no date, the time zone of the writer (the date is shown in UTC).
+
+## D-101: Substack subscribers come in as "waiting to confirm"
+
+**Status:** Proposed
+**Decision:**
+- **Mridu's choice (24 Dec 2026):** load the people as waiting, send no email yet. This keeps double opt-in (CLAUDE.md > Hard rules 4): a person becomes a Resend contact only after they confirm. People on a Substack list agreed to get mail from the writer on Substack, not from this site, and the new sender is a different service. The other two options were: send a confirm email to everyone at once, and load everyone as confirmed on the writer's word. Both can be built later.
+- **What is stored.** A row in `subscribers` with `status` `pending`, `source` `substack`, no token, no confirm date and no Resend sync. `requestedAt` is the day they joined on Substack (a real day from 1990 to now), else the day of the import, so the list shows a true "joined" day. No migration.
+- **How they confirm.** The way every pending person does: they sign up on the site form with the same address (the form sends a confirm email, subject to the rules and waits that exist), click the link, and then become `confirmed` and go to Resend through the existing clock. A later piece can send the confirm email to the imported people, behind the one approval gate (it is "an email to more than the writer", CLAUDE.md > Hard rules 2).
+- **Nobody is put back.** A person who is already on the list with any status is left as they are. Unsubscribed, bounced and complained people are never changed (Hard rules 4). The route reports how many were already there.
+- **Who and how.** Owner only, with the `imports.create` action, like the post imports. Never a key. The zip is opened in the browser, and the people go in parts of 100 (`MAX_IMPORT_PEOPLE`), a batch of single inserts, so each call stays small. A repeat or two calls at once add nobody twice.
+- **Privacy.** The activity log holds counts (`added`, `already`, `invalid`) and never an address. No address is logged or put in an error message. The file stays on the writer's computer, and only the address and the join day are sent.
+- **Paid plans.** The `active_subscription` and payment columns are not read. Paid billing stays with Substack (`docs/AI_AGENTS.md`).
+- **Not built:** the confirm email, a count of "waiting" people on Home, import from a CSV of another source, Ghost and Beehiiv lists, the Import helper agent, topics for imported people.

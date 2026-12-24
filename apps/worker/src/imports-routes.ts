@@ -1,4 +1,4 @@
-import { CoreError } from "@altpress/core";
+import { CoreError, importSubscribers, MAX_IMPORT_PEOPLE } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -36,6 +36,22 @@ const wordpressBody = z
     category: z.string().max(200).nullable().default(null),
     html: z.string().max(MAX_HTML_LENGTH, "This post is too big to import."),
     publishedAt: z.string().max(40).nullable().default(null),
+  })
+  .strict();
+
+const peopleBody = z
+  .object({
+    people: z
+      .array(
+        z
+          .object({
+            email: z.string().max(400),
+            joinedAt: z.string().max(40).nullable().default(null),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(MAX_IMPORT_PEOPLE),
   })
   .strict();
 
@@ -87,6 +103,17 @@ export function importsRoutes(options: { fetchFn?: typeof fetch } = {}) {
     );
     c.header("cache-control", "no-store");
     return c.json({ data: result }, result.created ? 201 : 200);
+  });
+
+  app.post("/substack/subscribers", async (c) => {
+    const parsed = peopleBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(invalidBody(parsed.error), 400);
+    const result = await importSubscribers(createDb(c.env.DB), c.get("actor"), {
+      source: "substack",
+      people: parsed.data.people,
+    });
+    c.header("cache-control", "no-store");
+    return c.json({ data: result });
   });
 
   app.post("/wordpress/posts", async (c) => {

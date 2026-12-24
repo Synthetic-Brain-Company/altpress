@@ -14,6 +14,11 @@ export {
   type SubstackPost,
 } from "./substack";
 export {
+  listSubstackSubscribers,
+  type SubstackPerson,
+  type SubstackSubscribers,
+} from "./substack-subscribers";
+export {
   listWordpress,
   type WordpressList,
   type WordpressListed,
