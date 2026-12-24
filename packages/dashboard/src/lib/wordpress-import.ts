@@ -12,6 +12,8 @@ export interface WordpressPostToSend {
   tags: string[];
   category: string | null;
   html: string;
+  /** The date on WordPress, when the post has one. Left out of the body for a draft. */
+  publishedAt?: string;
 }
 
 export const wordpressApi = {
@@ -51,6 +53,7 @@ export async function importWordpressPosts(
         tags: post.tags,
         category: post.category,
         html: post.html,
+        ...(post.date ? { publishedAt: post.date } : {}),
       };
       let outcome: Outcome;
       try {

@@ -286,6 +286,8 @@ export const posts = sqliteTable(
     idempotencyKey: text("idempotency_key"),
     scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    /** The date an imported post had on its old site. Publishing uses it as `publishedAt` (never a time in the future). Empty for every other post. */
+    originalPublishedAt: integer("original_published_at", { mode: "timestamp_ms" }),
     /** What search engines and link previews show as the title. Empty uses the post title. */
     seoTitle: text("seo_title").notNull().default(""),
     /** What search engines and link previews show as the description. Empty uses the start of the text. */

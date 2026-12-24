@@ -11,6 +11,7 @@ import {
   Check,
   Heading2,
   Heading3,
+  History,
   ImagePlus,
   Italic,
   List,
@@ -45,7 +46,7 @@ import {
   pictureNode,
   uploadingLabel,
 } from "../lib/images";
-import { postsApi } from "../lib/posts";
+import { originalDateLabel, postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
@@ -509,6 +510,14 @@ function EditorBody({ post }: { post: PostDetail }) {
           </span>
         )}
       </div>
+
+      {post.status !== "published" && originalDateLabel(post.originalPublishedAt) ? (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <History size={12} aria-hidden />
+          Imported post. When it goes live, it keeps its old date:{" "}
+          {originalDateLabel(post.originalPublishedAt)}.
+        </p>
+      ) : null}
 
       {unsupported ? (
         <p role="status" className="mt-3 text-[13px] text-muted">

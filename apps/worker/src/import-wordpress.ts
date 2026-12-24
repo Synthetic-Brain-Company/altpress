@@ -7,6 +7,7 @@ import {
   type MediaStore,
   maxUploadBytes,
   normalizeOldPath,
+  saveImportedDate,
   saveImportedRedirect,
   uploadMedia,
 } from "@altpress/core";
@@ -26,6 +27,8 @@ export interface WordpressPostInput {
   tags: string[];
   category: string | null;
   html: string;
+  /** The date on WordPress (an ISO text), or empty. Kept for the day the post is published. */
+  publishedAt?: string | null;
 }
 
 export interface WordpressPostResult {
@@ -85,6 +88,7 @@ export async function importWordpressPost(
 
   const earlier = await findImportedDraft(db, actor, sourceKey);
   if (earlier) {
+    await saveImportedDate(db, actor, earlier, input.publishedAt);
     const redirect = await keepOldAddress(db, actor, earlier, input.slug, input.path);
     return { postId: earlier, redirect, created: false, pictures: none };
   }
@@ -120,6 +124,7 @@ export async function importWordpressPost(
     sourceKey,
     title: input.title.trim().slice(0, 200) || "Untitled",
     slug: input.slug,
+    originalPublishedAt: input.publishedAt,
     content: mapDocImages(doc, (src) => copies.get(src) ?? null),
     tags: usableTags(input.tags),
     categoryId,

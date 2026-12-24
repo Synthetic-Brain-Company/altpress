@@ -67,6 +67,8 @@ export interface PostSummary {
   author: PostAuthor | null;
   scheduledAt: Date | null;
   publishedAt: Date | null;
+  /** The date an imported post had on its old site. It becomes `publishedAt` when the post goes live. */
+  originalPublishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -86,6 +88,8 @@ export interface NewDraft {
   idempotencyKey?: string;
   /** The address the post should have, if it is free. An import keeps the old one. Defaults to the title. */
   slug?: string;
+  /** The date the post had on its old site. Only an import sets it (`importDraft`). */
+  originalPublishedAt?: Date | null;
 }
 
 export type PostCounts = Record<"all" | PostStatus, number>;
@@ -110,6 +114,7 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     author: extras.authorOf(row),
     scheduledAt: row.scheduledAt,
     publishedAt: row.publishedAt,
+    originalPublishedAt: row.originalPublishedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -330,6 +335,7 @@ export async function createDraft(
     content,
     categoryId,
     coverMediaId,
+    originalPublishedAt: input.originalPublishedAt ?? null,
     createdByType: actor.type,
     createdById: actor.id,
     idempotencyKey: key,

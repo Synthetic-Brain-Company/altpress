@@ -4,6 +4,7 @@ import {
   importDraft,
   type MediaStore,
   maxUploadBytes,
+  saveImportedDate,
   saveImportedRedirect,
   uploadMedia,
 } from "@altpress/core";
@@ -20,6 +21,8 @@ export interface SubstackPostInput {
   subtitle: string;
   slug: string;
   html: string;
+  /** The date on Substack (an ISO text), or empty. Kept for the day the post is published. */
+  publishedAt?: string | null;
 }
 
 export interface SubstackPostResult {
@@ -61,6 +64,7 @@ export async function importSubstackPost(
   const earlier = await findImportedDraft(db, actor, sourceKey);
   if (earlier) {
     // Posts imported before redirects existed get theirs the next time the zip is imported.
+    await saveImportedDate(db, actor, earlier, input.publishedAt);
     const redirect = await keepOldAddress(db, actor, earlier, input.slug);
     return {
       postId: earlier,
@@ -94,6 +98,7 @@ export async function importSubstackPost(
     title: input.title.trim().slice(0, 200) || "Untitled",
     subtitle: input.subtitle.trim().slice(0, 300),
     slug: input.slug,
+    originalPublishedAt: input.publishedAt,
     content: mapDocImages(doc, (src) => copies.get(src) ?? null),
   });
   return {
