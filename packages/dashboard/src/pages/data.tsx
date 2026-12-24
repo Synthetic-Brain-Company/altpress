@@ -4,6 +4,7 @@ import { authClient } from "../lib/auth-client";
 import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from "../lib/backups";
 import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
 import { ApiProblem } from "../lib/settings-api";
+import { ConfirmInvites } from "./confirm-invites";
 import { CsvSubscribersImport } from "./csv-subscribers";
 import { SubstackImport } from "./substack-import";
 import { SubstackSubscribersImport } from "./substack-subscribers";
@@ -164,6 +165,7 @@ export function DataPage() {
           <SubstackImport />
           <SubstackSubscribersImport />
           <CsvSubscribersImport />
+          <ConfirmInvites />
           <WordpressImport />
         </>
       ) : (

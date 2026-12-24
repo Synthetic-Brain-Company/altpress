@@ -28,12 +28,12 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
-async function hashToken(token: string): Promise<string> {
+export async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function newToken(): string {
+export function newToken(): string {
   // 24 random bytes make exactly 32 base64url characters.
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
     .replace(/\+/g, "-")
