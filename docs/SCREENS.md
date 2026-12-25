@@ -298,6 +298,8 @@ On the right, a summary shows what is coming over. A note says the old Substack 
 
 Built so far (D-097): a "Import from Substack" card on the Import and export page. Pick the zip, see how many posts are in it and which are left out, and import them as drafts with a progress bar. The zip is opened on the writer's computer, and the posts go one at a time. Not built: the four steps, subscribers, the Import helper agent.
 
+Built so far (D-103): a "Send confirmation emails" card after the import cards. It says how many imported people are waiting and has one button, "Send confirmation to 1,204 people". It sends 10 at a time with a progress bar and a "Stop after this part" button. It stops at the first problem and says what to do. Nobody gets two emails.
+
 Built so far (D-102): an "Import subscribers from a CSV file" card under the Substack subscribers card. Pick a CSV file with a column named email (and a join day if it has one), see how many people are in it and how many rows are skipped, then add them as "waiting to confirm". Nobody is emailed. In the subscribers list they show as "Imported from a CSV file".
 
 Built so far (D-101): an "Import Substack subscribers" card under the Substack posts card. Pick the same zip, see how many people are in the email list and how many rows are skipped, then add them as "waiting to confirm". Nobody is emailed. The zip is opened on the writer's computer, and the people go in parts of 100 with a progress bar. In the subscribers list they show on the Waiting tab as "Imported from Substack".

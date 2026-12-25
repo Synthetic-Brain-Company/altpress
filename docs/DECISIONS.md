@@ -1249,3 +1249,16 @@ Entry format:
 - **Reading the file.** In the browser, never on the server. The email column is found by name (`email`, `email_address` and a few more). A file with one address on each line also works. A join day is used only when written like `2026-01-31` (a day like `5/1/2026` can mean two days, so it is left out and the import day is used). Limit 32 MB. A file with no email column is refused with a plain message.
 - **Why no consent question in the file.** A CSV has no way to prove that people agreed. The card says to add only people who agreed. They still confirm before they get anything (double opt-in).
 - **Not built:** choosing which column is which by hand, other separators than a comma, topics for imported people, a count of waiting people on Home.
+
+## D-103: The owner sends the confirm email to imported people
+
+**Status:** Proposed
+**Decision:**
+- **Mridu's choice (24 Dec 2026):** a separate button that shows the count ("Send confirmation to N people"), for everyone waiting from an import (Substack and CSV). People who signed up on the form already got their email and are left out.
+- **The button is the approval.** This is an email to many people, so it is under CLAUDE.md > Hard rules 2. Like an issue sent by the owner, a person with the right role who presses a button that shows the number is the decision. The new action `subscribers.invite` is owner only. No editor, no author, no key, whatever its scopes, and no agent tool. A test in `tests/access` proves it. If agents ever need this, it goes through `approval_requests` like `issues.send`.
+- **How it runs.** The dashboard calls `POST /invites`, which takes the next 10 waiting people, gives each a new link (48 hours, hash stored), and sends the email through `EmailProvider` and the ResendGate. It repeats until nobody is waiting. No queue and no Workflow, because the browser drives it and each call is short. If the tab closes, the rest wait. A person claimed by a call that dies before sending has a link that works, but got no email: they are counted again after 48 hours.
+- **Safe to repeat.** A person with a working link is skipped. Each claim is a single guarded update, so two calls at once never give one person two links. Every email carries an idempotency key made from the link.
+- **Failure.** At the first failed send it stops, gives the rest back, and says so. Nothing is lost.
+- **Nobody is put back.** Only `pending` people from an import are asked. Confirmed, unsubscribed, bounced and complained are never emailed. People become a Resend contact only after they confirm, as before (Hard rules 4).
+- **Privacy.** The activity log holds counts only. No address is logged. The email has no pixel and no personal tracking.
+- **Not built:** a queue for lists of tens of thousands, a reminder email for people who did not click, the postal address in this email, choosing a subset of people, a count of waiting people on Home.

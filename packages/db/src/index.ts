@@ -14,6 +14,7 @@ export {
   like,
   lt,
   lte,
+  or,
   sql,
 } from "drizzle-orm";
 export * from "./schema";

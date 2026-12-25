@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 86: Confirmation email for imported people (branch `feat/confirm-imported`)
+
+**Date:** 2026-12-24
+**Scope:** The owner can send the confirm email to people who were imported and are waiting.
+**Done:** `claimInvites`, `countWaitingInvites`, `releaseInvite`, `recordInvites` in `packages/core`. New action `subscribers.invite` (owner only). `GET` and `POST /api/v1/invites`. A card "Send confirmation emails" with the count on the button, progress and a stop button. New tests: core, route, failure path, access, the dashboard loop. Changeset.
+**Decisions:** D-103 (Proposed). Mridu chose: a separate button with the count; everyone waiting from an import.
+**Not done:** a queue for very big lists (the browser drives it, 10 at a time), a reminder email, the postal address footer in this email.
+**Status:** Complete
+
+---
+
 ## Session 85: Subscribers from a CSV file (branch `feat/csv-subscribers`)
 
 **Date:** 2026-12-24

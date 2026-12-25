@@ -51,6 +51,15 @@ export {
   MAX_CATEGORY_LENGTH,
 } from "./categories";
 export {
+  claimInvites,
+  countWaitingInvites,
+  INVITE_SOURCES,
+  INVITES_PER_CALL,
+  type Invite,
+  recordInvites,
+  releaseInvite,
+} from "./confirm-invites";
+export {
   canSendPreferencesLink,
   consentStatements,
   findConfirmedSubscriberId,
