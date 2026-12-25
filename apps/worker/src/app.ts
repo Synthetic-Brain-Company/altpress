@@ -27,6 +27,7 @@ import { subscribersRoutes } from "./subscribers-routes";
 import { tagsRoutes } from "./tags-routes";
 import { teamRoutes } from "./team-routes";
 import { topicsRoutes } from "./topics-routes";
+import { unsubscribeRoutes } from "./unsubscribe-routes";
 
 /** The one error shape for every API route (docs/API.md > Errors). */
 function error(code: string, message: string, field: string | null = null) {
@@ -77,6 +78,7 @@ export function createApp(
   app.route("/", webhookRoutes());
   app.route("/", clickRoutes());
   app.route("/", preferencesRoutes());
+  app.route("/", unsubscribeRoutes());
 
   // The MCP door for agents. It signs in with an agent key only (OAuth comes later).
   app.all("/mcp", mcpRoute());

@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 87: Postal address and stop link in the confirm email (branch `feat/invite-footer`)
+
+**Date:** 2026-12-25
+**Scope:** The confirmation email for imported people gets a postal address and an unsubscribe link.
+**Done:** The email prints the postal address and a "stop" link, and sends `List-Unsubscribe` and `List-Unsubscribe-Post` headers (`EmailMessage` can now carry `headers`; the Resend adapter sends them). `GET` and `POST /unsubscribe/{code}` pages. `stopWaiting` in core. Signed code with no end date, used only for this. `POST /invites` is `409` until a postal address is saved. Tests, changeset.
+**Decisions:** D-104 (Proposed). Resend's own unsubscribe link only works for contacts, and these people are not contacts yet, so the link is ours.
+**Not done:** the footer in the sign-up confirm email, a reminder email.
+**Status:** Complete
+
+---
+
 ## Session 86: Confirmation email for imported people (branch `feat/confirm-imported`)
 
 **Date:** 2026-12-24

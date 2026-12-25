@@ -37,6 +37,7 @@ const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {
     pathname.startsWith("/e/c/") ||
     pathname === "/preferences" ||
     pathname.startsWith("/preferences/") ||
+    pathname.startsWith("/unsubscribe/") ||
     pathname.startsWith("/media/") ||
     pathname === "/mcp"
   ) {

@@ -4,6 +4,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html?: string;
+  /** Extra mail headers, such as List-Unsubscribe. Resend takes them as a plain list of names and values. */
+  headers?: Record<string, string>;
   /** Sent to Resend so a retry never makes a second email. */
   idempotencyKey: string;
 }
@@ -104,6 +106,7 @@ export function createResendProvider(options: ResendOptions): EmailProvider {
             subject: message.subject,
             text: message.text,
             ...(message.html ? { html: message.html } : {}),
+            ...(message.headers ? { headers: message.headers } : {}),
           }),
         });
       } catch {

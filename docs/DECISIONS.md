@@ -1262,3 +1262,15 @@ Entry format:
 - **Nobody is put back.** Only `pending` people from an import are asked. Confirmed, unsubscribed, bounced and complained are never emailed. People become a Resend contact only after they confirm, as before (Hard rules 4).
 - **Privacy.** The activity log holds counts only. No address is logged. The email has no pixel and no personal tracking.
 - **Not built:** a queue for lists of tens of thousands, a reminder email for people who did not click, the postal address in this email, choosing a subset of people, a count of waiting people on Home.
+
+## D-104: Postal address and a stop link in the confirm email
+
+**Status:** Proposed
+**Decision:**
+- **Why.** The confirm email for imported people (D-103) goes to many people who did not ask for it today. Email law in many places asks for the sender's postal address and a way to stop (I am not a lawyer, and this is not legal advice). Mridu asked for both.
+- **Postal address.** The same setting as for issues (D-088). It is printed at the bottom of the email. `POST /invites` is `409 conflict` until it is saved, and sends nothing. The same rule as `POST /issues`.
+- **The stop link is ours, not Resend's.** Resend's unsubscribe link is made for broadcasts to contacts. These people are not contacts yet (they become one only after they confirm, Hard rules 4), so there is no Resend link for them. Our link is `/unsubscribe/{code}`. The code is the person's ID and a signature made with the fingerprint key, for this use only, with no end date (an unsubscribe link must keep working). Nothing is stored for it.
+- **Safe from scanners.** `GET` only shows a button. `POST` does the work. The same `POST` answers the one-click request that mail apps send (RFC 8058), so the email also carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers. `EmailMessage` got an optional `headers` field, and the Resend adapter sends it. Additive.
+- **Who can leave this way.** Only a person who is still `pending`. They become `unsubscribed` and are never asked again and never put back. A person who confirmed may already be a Resend contact, and our link cannot reach Resend, so the page tells them to use the unsubscribe link in the newsletter. No false promise.
+- **Privacy.** The activity entry (`subscriber.unsubscribed`) holds the ID, never the address.
+- **Not built:** the same footer in the sign-up confirm email (that person asked a moment ago), a reminder email, syncing a local "unsubscribed" back to Resend for a person who confirmed.

@@ -2,6 +2,7 @@ import {
   claimInvites,
   countWaitingInvites,
   type Invite,
+  loadPostalAddress,
   recordInvites,
   releaseInvite,
 } from "@altpress/core";
@@ -12,6 +13,7 @@ import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
 import { siteOrigin } from "./reader";
 import { gateFetch } from "./resend-gate";
 import { siteInfo } from "./site";
+import { signUnsubscribeToken } from "./unsubscribe-token";
 
 function error(code: string, message: string) {
   return { error: { code, message, field: null } };
@@ -55,6 +57,14 @@ export function invitesRoutes() {
         503,
       );
     }
+    // The same rule as for an issue (D-088): no address, no email to many people.
+    const postalAddress = await loadPostalAddress(db);
+    if (postalAddress === "" || !c.env.FINGERPRINT_KEY) {
+      return c.json(
+        error("conflict", "Add your postal address in Settings, Email sending, first."),
+        409,
+      );
+    }
     const invites = await claimInvites(db, actor);
     const { siteName } = await siteInfo(c.env);
     const provider = emailFor(
@@ -71,10 +81,15 @@ export function invitesRoutes() {
       const [person, ...others] = rest as [Invite, ...Invite[]];
       rest = others;
       try {
+        const stop = `${origin}/unsubscribe/${await signUnsubscribeToken(c.env.FINGERPRINT_KEY, person.id)}`;
         await provider.send({
           to: person.email,
           subject: `Please confirm your subscription to ${siteName}`,
-          text: `${siteName} has a new home for its email newsletter. To keep getting it, open this link and confirm:\n\n${origin}/confirm/${person.token}\n\nThe link works for 48 hours. If you do not want the newsletter, ignore this email and nothing will happen. You will not get it until you confirm.`,
+          text: `${siteName} has a new home for its email newsletter. To keep getting it, open this link and confirm:\n\n${origin}/confirm/${person.token}\n\nThe link works for 48 hours. If you do not want the newsletter, ignore this email and nothing will happen. You will not get it until you confirm.\n\nDo not want it? Stop here and we will not email you again:\n${stop}\n\n${siteName}\n${postalAddress}`,
+          headers: {
+            "List-Unsubscribe": `<${stop}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          },
           idempotencyKey: `confirm-${person.token.slice(0, 16)}`,
         });
         sent += 1;
