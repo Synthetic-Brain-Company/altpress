@@ -298,6 +298,8 @@ On the right, a summary shows what is coming over. A note says the old Substack 
 
 Built so far (D-097): a "Import from Substack" card on the Import and export page. Pick the zip, see how many posts are in it and which are left out, and import them as drafts with a progress bar. The zip is opened on the writer's computer, and the posts go one at a time. Not built: the four steps, subscribers, the Import helper agent.
 
+Built so far (D-105): the "Send confirmation emails" button now starts a background run and the page can be closed. While it runs the card says "Sending in the background" with how many are still waiting and how many have an email and a link, and the page asks for news every 4 seconds. After the run, a line says how it ended ("Last run: ...") and shows the problem if there was one.
+
 Built so far (D-104): the confirm email has the postal address and a "Stop these emails" link at the bottom. The link opens a small page with one button. Until a postal address is saved, the card's button shows the message "Add your postal address in Settings, Email sending, first."
 
 Built so far (D-103): a "Send confirmation emails" card after the import cards. It says how many imported people are waiting and has one button, "Send confirmation to 1,204 people". It sends 10 at a time with a progress bar and a "Stop after this part" button. It stops at the first problem and says what to do. Nobody gets two emails.

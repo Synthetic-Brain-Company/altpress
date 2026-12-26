@@ -1274,3 +1274,17 @@ Entry format:
 - **Who can leave this way.** Only a person who is still `pending`. They become `unsubscribed` and are never asked again and never put back. A person who confirmed may already be a Resend contact, and our link cannot reach Resend, so the page tells them to use the unsubscribe link in the newsletter. No false promise.
 - **Privacy.** The activity entry (`subscriber.unsubscribed`) holds the ID, never the address.
 - **Not built:** the same footer in the sign-up confirm email (that person asked a moment ago), a reminder email, syncing a local "unsubscribed" back to Resend for a person who confirmed.
+
+## D-105: The confirmation emails go out in a background run
+
+**Status:** Proposed
+**Decision:**
+- **A Workflow, not a Queue.** `docs/ARCHITECTURE.md` says long jobs are Workflows. A `SendInvites` Workflow takes the next 50 people in each step and sends their email. Each step is saved, so a crash or a deploy carries on from the last finished step. The button only starts it (`POST /invites/run`, `202`). The page can be closed.
+- **Same decision, same rules.** The owner pressing the button that shows the count is still the approval (D-103). The run acts as that owner (`ownerId` in its parameters, set by the route after the session check), and the first step checks that this person is still the owner. No key and no agent can start it.
+- **One run at a time.** The Workflow has `concurrency: { limit: 1 }`, and the route does not start a run while one is shown as running. If two ever ran, a person is still claimed in one guarded update, so nobody gets two emails.
+- **State without a table.** The run's start and end are two activity entries (`subscribers.invites_started`, `subscribers.invites_ended` with `sent`, `failed` and `problem`). `GET /invites` reads them. A run with no end after 30 minutes is shown as stopped, so a lost run never blocks the button. Counts and a sentence only, never an address.
+- **Limits.** A run is at most 1,000 steps, so 50,000 people. This is under the step limit even on Workers Free (1,024). A bigger list needs the button once more. Workers Paid is needed for sending at this size anyway.
+- **Failure.** A failed send stops the run, gives the rest back, and the problem shows on the card. A step that fails for another reason retries twice. A person claimed by a step that dies before sending has a link but no email, and is counted again after 48 hours (as in D-103).
+- **API.** Additive. `POST /invites` (10 people, waits) stays for scripts. `GET /invites` gets `live` and `run`.
+- **Setup command.** The config that `create-altpress` writes now has the `SendInvites` Workflow with a per-site name. A test keeps both configs in step.
+- **Not built:** a cancel button for a run, a count of how many were sent so far inside a run, the old in-browser loop (`sendInvites` in the dashboard lib is no longer used by the page).

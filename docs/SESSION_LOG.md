@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 88: Sending queue for the confirmation emails (branch `feat/invite-queue`)
+
+**Date:** 2026-12-26
+**Scope:** Send the confirmation emails in the background, so the tab can close and big lists work.
+**Done:** A `SendInvites` Workflow (50 people for each step, one run at a time). `POST /api/v1/invites/run` starts it and answers at once. `GET /invites` shows `live` and `run`. The run start and end are activity entries, so there is no new table. One shared `sendInviteBatch` for the single call and the run. The card polls while a run goes. The setup command's config writes the new Workflow. Tests, changeset.
+**Decisions:** D-105 (Proposed).
+**Not done:** a reminder email, a cancel button for a run, a count of "sent so far" inside a run.
+**Status:** Complete
+
+---
+
 ## Session 87: Postal address and stop link in the confirm email (branch `feat/invite-footer`)
 
 **Date:** 2026-12-25
