@@ -52,10 +52,17 @@ export {
 } from "./categories";
 export {
   claimInvites,
+  countLiveInvites,
   countWaitingInvites,
+  INVITE_RUN_STALE_MS,
   INVITE_SOURCES,
   INVITES_PER_CALL,
   type Invite,
+  type InviteRun,
+  type InviteRunResult,
+  readInviteRun,
+  recordInviteRunEnded,
+  recordInviteRunStarted,
   recordInvites,
   releaseInvite,
   stopWaiting,
