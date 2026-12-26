@@ -98,3 +98,35 @@ export async function recordInvites(
     details: result,
   });
 }
+
+/**
+ * A person who got the confirm email says no. Only a person who is still waiting can: someone who
+ * confirmed may already be a Resend contact, and leaving that list is done with the unsubscribe
+ * link in the newsletter (it reaches Resend). Returns "left" or "not_waiting". The activity entry
+ * holds the subscriber ID, never the address.
+ */
+export async function stopWaiting(
+  db: Db,
+  id: string,
+  now: Date = new Date(),
+): Promise<"left" | "not_waiting"> {
+  const [row] = await db
+    .select({ status: subscribers.status })
+    .from(subscribers)
+    .where(eq(subscribers.id, id));
+  if (!row) return "not_waiting";
+  if (row.status === "unsubscribed") return "left";
+  if (row.status !== "pending") return "not_waiting";
+  await db.batch([
+    db
+      .update(subscribers)
+      .set({ status: "unsubscribed", tokenHash: null, tokenExpiresAt: null, updatedAt: now })
+      .where(and(eq(subscribers.id, id), eq(subscribers.status, "pending"))),
+    activityInsert(
+      db,
+      { type: "system" },
+      { action: "subscriber.unsubscribed", targetType: "subscriber", targetId: id },
+    ),
+  ]);
+  return "left";
+}

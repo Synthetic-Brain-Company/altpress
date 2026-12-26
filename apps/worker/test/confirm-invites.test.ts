@@ -9,7 +9,9 @@ import {
   importSubscribers,
   releaseInvite,
   requestSubscription,
+  saveEmailSettings,
 } from "@altpress/core";
+import { createKeyRing } from "@altpress/crypto";
 import { activityEntries, createDb, eq, subscribers, user } from "@altpress/db";
 import { createTestOutbox } from "@altpress/email";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,12 +22,14 @@ import { resetDatabase } from "./migrate";
 const BASE_URL = "http://localhost:8787";
 const AUTH_SECRET = "made-up-test-secret-that-is-long-enough-123456";
 const MASTER_KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+const FINGERPRINT = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 const testEnv = {
   ...env,
   ENV: "test",
   SITE_URL: BASE_URL,
   BETTER_AUTH_SECRET: AUTH_SECRET,
   MASTER_KEY,
+  FINGERPRINT_KEY: FINGERPRINT,
 } as unknown as Env;
 const db = () => createDb(env.DB);
 const owner = { type: "user", id: "usr_00000000000000000000000a", role: "owner" } as const;
@@ -38,6 +42,12 @@ const add = (emails: string[], source: "substack" | "csv" = "substack") =>
   importSubscribers(db(), owner, { source, people: emails.map((email) => ({ email })) }, NOW);
 const people = (n: number) =>
   Array.from({ length: n }, (_, i) => `p${String(i).padStart(3, "0")}@example.com`);
+
+const POSTAL = "1 Example Road\nTown, 12345";
+const saveAddress = () =>
+  saveEmailSettings(db(), createKeyRing([{ version: 1, key: MASTER_KEY }]), owner, {
+    postalAddress: POSTAL,
+  });
 
 beforeEach(async () => {
   await resetDatabase();
@@ -144,6 +154,8 @@ describe("claimInvites", () => {
 });
 
 describe("/api/v1/invites", () => {
+  beforeEach(saveAddress);
+
   async function signIn(email: string, role: "owner" | "editor") {
     await db().insert(user).values({ name: "Example Person", email, emailVerified: true, role });
     const outbox = createTestOutbox({ ENV: "test" });

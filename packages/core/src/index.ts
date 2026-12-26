@@ -58,6 +58,7 @@ export {
   type Invite,
   recordInvites,
   releaseInvite,
+  stopWaiting,
 } from "./confirm-invites";
 export {
   canSendPreferencesLink,
