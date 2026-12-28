@@ -257,6 +257,7 @@ export {
   CONFIRM_HOURS,
   type ConfirmResult,
   confirmSubscription,
+  countSubscriberStatuses,
   countSubscribers,
   type LeaveReason,
   listSubscribers,

@@ -290,7 +290,7 @@ Built with `createMcpHandler` from the Agents SDK (stateless, Streamable HTTP) a
 | `list_tags` | All tags by name, with the id, address and number of live posts | `posts:read` | yes |
 | `list_categories` | All categories by name, with the id, address and number of live posts | `posts:read` | yes |
 | `list_media` | The uploaded pictures, newest first (`limit` 1 to 100, `cursor`): `{ pictures: [{ id, url, filename, contentType, size, width, height }], nextCursor }`. There is no upload tool | `media:write` | yes |
-| `list_subscribers_count` | Counts by status and topic | `subscribers:count` | no (no subscriber data yet) |
+| `list_subscribers_count` | How many people have each status (`pending`, `confirmed`, `unsubscribed`, `bounced`, `complained`) and the total: `{ total, byStatus: { … } }`. Numbers only, never an address or a name. Topics are not counted yet (a person has no topic choice in AltPress). A connected app (OAuth) is never offered this scope, so only an agent key can call it (D-110) | `subscribers:count` | yes |
 | `get_stats` | Post, issue or list stats | `stats:read` | no (no analytics data yet) |
 | `request_send` | Ask to email a live post to the confirmed readers, now or at `scheduledAt` (`postId`, `scheduledAt`?, `topicId`?: needed only when the site has several topics). Answers `waiting_for_owner` with `approvalId` and `scheduledFor`. Nothing is queued until a person approves. A post is emailed once. A connected app (OAuth) is never offered this scope, so only an agent key can ask | `send:request` | yes |
 

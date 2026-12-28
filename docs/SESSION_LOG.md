@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 93: `list_subscribers_count` MCP tool (branch `feat/mcp-subscriber-count`)
+
+**Date:** 2026-12-28
+**Scope:** Agent door: the one MCP tool in `docs/API.md` that could be built now.
+**Done:** Action `subscribers.count` and its key rule (`subscribers:count`). `countSubscriberStatuses` in core. The tool `list_subscribers_count`. 5 Workers tests and 4 access tests, in new files. One hard-coded list of tool names in `mcp-labels.test.ts` got the new name. No migration.
+**Decisions:** D-110 (Proposed).
+**Not done:** `get_stats` (no analytics tables), counts by topic. Nothing in the agent door has been run against a real client (Claude or ChatGPT).
+**Status:** Complete
+
+---
+
 ## Session 92: Footer in the sign-up confirmation email (branch `feat/signup-footer`)
 
 **Date:** 2026-12-28
