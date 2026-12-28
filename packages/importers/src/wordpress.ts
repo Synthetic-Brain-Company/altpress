@@ -3,7 +3,7 @@ import { child, childText, parseXml, type XmlElement, XmlReadError, xmlElements 
 
 /**
  * WordPress's export file (WXR): one XML file with a `<channel>` and an `<item>` for each post,
- * page, picture and menu entry. Only posts are imported. The file is read one item at a time.
+ * page, picture and menu entry. Posts and pages are imported. The file is read one item at a time.
  */
 
 export interface WordpressSite {
@@ -17,6 +17,8 @@ export interface WordpressSite {
 export interface WordpressPost {
   /** WordPress's own ID for the post. */
   sourceId: string;
+  /** A `page` is an About or Contact page. It comes in as a page, with no tags or category. */
+  type: "post" | "page";
   title: string;
   slug: string;
   /** The path of the old address (`/2020/05/my-post/`), or an empty text when it has none. */
@@ -98,9 +100,8 @@ function readItem(item: XmlElement): Event | null {
     return null;
   }
   if (status === "auto-draft" || status === "inherit") return null;
-  if (type === "page")
-    return { kind: "skip", title, reason: "It is a page. Pages are not imported yet." };
-  if (type !== "post") return { kind: "skip", title, reason: `It is a "${type}", not a post.` };
+  if (type !== "post" && type !== "page")
+    return { kind: "skip", title, reason: `It is a "${type}", not a post.` };
   if (status === "trash") return { kind: "skip", title, reason: "It is in the WordPress trash." };
   const sourceId = childText(item, "wp:post_id");
   if (sourceId === "") return { kind: "skip", title, reason: "It has no ID." };
@@ -111,6 +112,8 @@ function readItem(item: XmlElement): Event | null {
     const name = term.text.trim();
     const domain = term.attrs.get("domain");
     if (name === "") continue;
+    // A page has no tags or category here, even if a plugin gave it some.
+    if (type === "page") break;
     if (domain === "post_tag") tags.push(name);
     else if (domain === "category" && !category && term.attrs.get("nicename") !== "uncategorized") {
       category = name;
@@ -127,6 +130,7 @@ function readItem(item: XmlElement): Event | null {
     kind: "post",
     post: {
       sourceId,
+      type,
       title,
       slug,
       path: pathOf(link),

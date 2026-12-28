@@ -29,6 +29,7 @@ const wordpressBody = z
   .object({
     siteUrl: z.string().min(1).max(300),
     sourceId: z.string().min(1).max(150),
+    type: z.enum(["post", "page"]).default("post"),
     title: z.string().max(2000),
     slug: z.string().max(300).default(""),
     path: z.string().max(400).default(""),

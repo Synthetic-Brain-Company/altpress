@@ -2,8 +2,13 @@ import { listWordpress, type WordpressList } from "@altpress/importers";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
-import { type Outcome, outcomeSummary, pictureNote } from "../lib/substack-import";
-import { importWordpressPosts, wordpressApi } from "../lib/wordpress-import";
+import { type Outcome, pictureNote } from "../lib/substack-import";
+import {
+  importWordpressPosts,
+  postsAndPages,
+  wordpressApi,
+  wordpressSummary,
+} from "../lib/wordpress-import";
 
 const MAIN_BUTTON =
   "inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50";
@@ -60,10 +65,10 @@ export function WordpressImport() {
         Import from WordPress
       </h2>
       <p className="mt-1 text-[13px] text-muted">
-        Every post comes in as a draft, even one that was live on WordPress. Nothing is published or
-        sent. Pictures are copied from your old site into your own storage. Tags and the category
-        come with the post. When you publish an imported post, its old address goes to it, so old
-        links keep working. Pages and subscribers are not imported yet.
+        Every post and page comes in as a draft, even one that was live on WordPress. Nothing is
+        published or sent. Pictures are copied from your old site into your own storage. Tags and
+        the category come with a post. When you publish an imported post or page, its old address
+        goes to it, so old links keep working. Subscribers are not in this file.
       </p>
 
       {stage.name === "empty" || stage.name === "error" ? (
@@ -83,8 +88,9 @@ export function WordpressImport() {
             Choose your WordPress export file
           </label>
           <p className="mt-2 text-xs text-muted">
-            In WordPress, open Tools, then Export. Choose Posts and download the file. The file
-            stays on your computer. Only the posts are sent to your site.
+            In WordPress, open Tools, then Export. Choose All content, or Posts or Pages, and
+            download the file. The file stays on your computer. Only the posts and pages are sent to
+            your site.
           </p>
           {stage.name === "error" ? (
             <p role="alert" className="mt-2 flex items-start gap-1.5 text-[13px] text-danger-ink">
@@ -103,8 +109,8 @@ export function WordpressImport() {
         <div className="mt-3">
           <p className="text-[13px]" aria-live="polite">
             {stage.found.posts.length === 0
-              ? "This file has no posts to import."
-              : `Found ${stage.found.posts.length} ${stage.found.posts.length === 1 ? "post" : "posts"} from ${stage.found.site.host} in ${stage.file.name}.`}
+              ? "This file has no posts or pages to import."
+              : `Found ${postsAndPages(stage.found.posts)} from ${stage.found.site.host} in ${stage.file.name}.`}
           </p>
           {stage.found.posts.length > 0 ? (
             <p className="mt-1 text-xs text-muted">
@@ -131,8 +137,7 @@ export function WordpressImport() {
                 className={MAIN_BUTTON}
                 onClick={() => void start(stage.found, stage.file)}
               >
-                Import {stage.found.posts.length}{" "}
-                {stage.found.posts.length === 1 ? "post" : "posts"} as drafts
+                Import {postsAndPages(stage.found.posts)} as drafts
               </button>
             ) : null}
             <button
@@ -160,7 +165,7 @@ export function WordpressImport() {
             className={`${PLAIN_BUTTON} mt-2`}
             onClick={() => cancel.current?.abort()}
           >
-            Stop after this post
+            Stop after this one
           </button>
         </div>
       ) : null}
@@ -185,7 +190,7 @@ function Done({
     <div className="mt-3" aria-live="polite">
       <p className="flex items-start gap-1.5 text-[13px]">
         <CheckCircle2 size={14} aria-hidden className="mt-0.5 shrink-0" />
-        {outcomeSummary(stage.outcomes)}
+        {wordpressSummary(stage.outcomes)}
       </p>
       {stage.stopped === "cancelled" ? (
         <p className="mt-1 text-xs text-muted">

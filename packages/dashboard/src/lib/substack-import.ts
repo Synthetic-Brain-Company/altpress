@@ -32,6 +32,8 @@ export interface Outcome {
   sourceId: string;
   title: string;
   status: "added" | "already" | "failed";
+  /** Only the WordPress import sets it, so its summary can count pages apart. */
+  type?: "post" | "page";
   pictures: { copied: number; failed: number; skipped: number };
   message: string | null;
 }

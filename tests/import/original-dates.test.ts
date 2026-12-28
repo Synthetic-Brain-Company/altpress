@@ -185,7 +185,12 @@ describe("original dates", () => {
       send(app, cookie, "wordpress"),
       () => {},
     );
-    expect(again.outcomes.map((item) => item.status)).toEqual(["already", "already", "already"]);
+    expect(again.outcomes.map((item) => item.status)).toEqual([
+      "already",
+      "already",
+      "already",
+      "already",
+    ]);
     await publishAll();
     expect((await dates())["the-first-letter"]).toBe("2019-03-01T08:00:00.000Z");
   });

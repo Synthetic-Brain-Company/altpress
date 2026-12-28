@@ -5,10 +5,10 @@ import { withOldLinks } from "../../apps/worker/src/old-links";
 import { resetDatabase } from "../../apps/worker/test/migrate";
 import { createAuth } from "../../packages/auth/src/index";
 import { ApiProblem } from "../../packages/dashboard/src/lib/settings-api";
-import { outcomeSummary } from "../../packages/dashboard/src/lib/substack-import";
 import {
   importWordpressPosts,
   type WordpressPostToSend,
+  wordpressSummary,
 } from "../../packages/dashboard/src/lib/wordpress-import";
 import {
   categories,
@@ -119,8 +119,9 @@ describe("a WordPress export", () => {
   it("lists the posts and says what it leaves out", async () => {
     const found = await listWordpress(file());
     expect(found.site).toMatchObject({ host: "blog.example.org", url: "https://blog.example.org" });
-    expect(found.posts.map((post) => post.sourceId)).toEqual(["101", "102", "103"]);
-    expect(found.skipped.map((item) => item.title)).toEqual(["About", "Deleted note"]);
+    expect(found.posts.map((post) => post.sourceId)).toEqual(["101", "102", "103", "104"]);
+    expect(found.posts.map((post) => post.type)).toEqual(["post", "post", "post", "page"]);
+    expect(found.skipped.map((item) => item.title)).toEqual(["Deleted note"]);
   });
 
   it("comes in as drafts, with pictures, tags, a category and the old addresses", async () => {
@@ -140,21 +141,28 @@ describe("a WordPress export", () => {
       () => {},
     );
     expect(result.stopped).toBe("none");
-    expect(outcomeSummary(result.outcomes)).toBe("3 posts added as drafts.");
+    expect(wordpressSummary(result.outcomes)).toBe("3 posts and 1 page added as drafts.");
     expect(asked.sort()).toEqual([
       PICTURE,
       "https://blog.example.org/wp-content/uploads/2020/06/missing.png",
     ]);
     // One picture came across, one was gone from the old site.
     expect(result.outcomes.map((item) => item.pictures.copied + item.pictures.failed)).toEqual([
-      1, 1, 0,
+      1, 1, 0, 0,
     ]);
 
     const saved = await db().select().from(posts).orderBy(posts.title);
     expect(saved.map((post) => [post.title, post.slug, post.status, post.publishedAt])).toEqual([
+      ["About", "about", "draft", null],
       ["An idea for later", "an-idea-for-later", "draft", null],
       ["Block editor post", "block-editor-post", "draft", null],
       ["The first letter", "the-first-letter", "draft", null],
+    ]);
+    expect(saved.map((post) => [post.slug, post.kind])).toEqual([
+      ["about", "page"],
+      ["an-idea-for-later", "post"],
+      ["block-editor-post", "post"],
+      ["the-first-letter", "post"],
     ]);
     const first = saved.find((post) => post.slug === "the-first-letter");
     const text = String(first?.content);
@@ -208,8 +216,13 @@ describe("a WordPress export", () => {
       sender(app, cookie),
       () => {},
     );
-    expect(again.outcomes.map((item) => item.status)).toEqual(["already", "already", "already"]);
-    expect(await db().select().from(posts)).toHaveLength(3);
+    expect(again.outcomes.map((item) => item.status)).toEqual([
+      "already",
+      "already",
+      "already",
+      "already",
+    ]);
+    expect(await db().select().from(posts)).toHaveLength(4);
     expect(await db().select().from(media)).toHaveLength(pictures);
     expect(pictures).toBe(2);
   });

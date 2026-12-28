@@ -90,6 +90,8 @@ export interface NewDraft {
   slug?: string;
   /** The date the post had on its old site. Only an import sets it (`importDraft`). */
   originalPublishedAt?: Date | null;
+  /** `page` for an About or Contact page. Only an import sets it (`importDraft`). Defaults to `post`. */
+  kind?: "post" | "page";
 }
 
 export type PostCounts = Record<"all" | PostStatus, number>;
@@ -336,6 +338,7 @@ export async function createDraft(
     categoryId,
     coverMediaId,
     originalPublishedAt: input.originalPublishedAt ?? null,
+    kind: input.kind ?? "post",
     createdByType: actor.type,
     createdById: actor.id,
     idempotencyKey: key,

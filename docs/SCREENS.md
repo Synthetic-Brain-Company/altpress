@@ -308,7 +308,7 @@ Built so far (D-102): an "Import subscribers from a CSV file" card under the Sub
 
 Built so far (D-101): an "Import Substack subscribers" card under the Substack posts card. Pick the same zip, see how many people are in the email list and how many rows are skipped, then add them as "waiting to confirm". Nobody is emailed. The zip is opened on the writer's computer, and the people go in parts of 100 with a progress bar. In the subscribers list they show on the Waiting tab as "Imported from Substack".
 
-Built so far (D-099): an "Import from WordPress" card under the Substack one. Pick the `.xml` export file, see how many posts are in it, which site they are from, and what is left out (pages, trash, other content). Pictures are copied only from that site. Each post comes in as a draft with its tags and category, and its old address is kept as a redirect. The file is read in the browser, one post at a time.
+Built so far (D-106): pages come in too. The card says "Found 12 posts and 3 pages", the button says "Import 12 posts and 3 pages as drafts", and a page in the Posts list has the word "Page" after its title. Built so far (D-099): an "Import from WordPress" card under the Substack one. Pick the `.xml` export file, see how many posts and pages are in it, which site they are from, and what is left out (trash, other content). Pictures are copied only from that site. Each post comes in as a draft with its tags and category, and its old address is kept as a redirect. The file is read in the browser, one post at a time.
 
 Ideas from: Substack's own export file, and the column matching found in most list imports.
 

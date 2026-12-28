@@ -6,6 +6,8 @@ import { type Outcome, type PostResult, STOP_AFTER_FAILURES } from "./substack-i
 export interface WordpressPostToSend {
   siteUrl: string;
   sourceId: string;
+  /** A WordPress page comes in as a page. */
+  type: "post" | "page";
   title: string;
   slug: string;
   path: string;
@@ -24,6 +26,27 @@ export const wordpressApi = {
       "/api/v1/imports",
     ).then((answer) => answer.data),
 };
+
+/** "3 posts and 2 pages", "1 post", or "2 pages". Nothing at all counts as "0 posts". */
+export function postsAndPages(items: { type?: "post" | "page" }[]): string {
+  const pages = items.filter((item) => item.type === "page").length;
+  const posts = items.length - pages;
+  const text = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (pages === 0) return text(posts, "post", "posts");
+  if (posts === 0) return text(pages, "page", "pages");
+  return `${text(posts, "post", "posts")} and ${text(pages, "page", "pages")}`;
+}
+
+/** What the writer reads after the run, with posts and pages counted apart. */
+export function wordpressSummary(outcomes: Outcome[]): string {
+  const added = outcomes.filter((item) => item.status === "added");
+  const already = outcomes.filter((item) => item.status === "already").length;
+  const failed = outcomes.filter((item) => item.status === "failed").length;
+  const parts = [`${postsAndPages(added)} added as drafts`];
+  if (already > 0) parts.push(`${already} ${already === 1 ? "was" : "were"} already there`);
+  if (failed > 0) parts.push(`${failed} could not be imported`);
+  return `${parts.join(", ")}.`;
+}
 
 const NO_PICTURES = { copied: 0, failed: 0, skipped: 0 };
 
@@ -47,6 +70,7 @@ export async function importWordpressPosts(
       const body: WordpressPostToSend = {
         siteUrl,
         sourceId: post.sourceId,
+        type: post.type,
         title: post.title,
         slug: post.slug,
         path: post.path,
@@ -67,6 +91,7 @@ export async function importWordpressPosts(
         outcome = {
           sourceId: post.sourceId,
           title: post.title,
+          type: post.type,
           status: result.created ? "added" : "already",
           pictures: result.pictures,
           message: null,
@@ -75,6 +100,7 @@ export async function importWordpressPosts(
         outcome = {
           sourceId: post.sourceId,
           title: post.title,
+          type: post.type,
           status: "failed",
           pictures: NO_PICTURES,
           message: error instanceof ApiProblem ? error.message : "This post could not be imported.",
