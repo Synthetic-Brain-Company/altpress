@@ -212,6 +212,7 @@ export {
 } from "./posts";
 export {
   getPublishedPost,
+  listPublishedPageAddresses,
   listPublishedPosts,
   listPublishedWithContent,
   type PublicPost,

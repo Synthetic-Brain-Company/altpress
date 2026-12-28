@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 91: Pages in the sitemap (branch `feat/pages-in-sitemap`)
+
+**Date:** 2026-12-28
+**Scope:** Live pages (About, Contact) appear in `/sitemap.xml`.
+**Done:** `listPublishedPageAddresses` in core, used by the sitemap route. 5 new Workers tests in a new file. Docs: API.md, D-106 line, D-108.
+**Decisions:** D-108 (Proposed).
+**Not done:** pages in `llms.txt` or the feed, a list or menu of pages on the reader site.
+**Status:** Complete
+
+---
+
 ## Session 90: Reminder email for people who did not click (branch `feat/invite-reminder`)
 
 **Date:** 2026-12-28
