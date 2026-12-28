@@ -20,6 +20,7 @@ import {
   type LucideIcon,
   Pencil,
   Quote,
+  Search,
   Settings2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -50,6 +51,7 @@ import { originalDateLabel, postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
+import { ResearchDrawer } from "./research-drawer";
 
 const SAVE_ICONS: Record<SaveState, LucideIcon> = {
   saved: Check,
@@ -109,6 +111,9 @@ function EditorBody({ post }: { post: PostDetail }) {
   // The settings drawer. It keeps its own state, so it can be closed and opened again.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
+  // The research drawer: the writer adds a pack's confirmed facts to the text.
+  const [researchOpen, setResearchOpen] = useState(false);
+  const researchButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -416,6 +421,19 @@ function EditorBody({ post }: { post: PostDetail }) {
             {saveLabel(saveState)}
           </span>
         )}
+        {unsupported ? null : (
+          <button
+            ref={researchButton}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={researchOpen}
+            onClick={() => setResearchOpen(true)}
+            className={`${BUTTON} gap-1.5`}
+          >
+            <Search size={14} aria-hidden />
+            Research
+          </button>
+        )}
         <button
           ref={settingsButton}
           type="button"
@@ -631,6 +649,16 @@ function EditorBody({ post }: { post: PostDetail }) {
           <EditorContent editor={editor} />
         </div>
       )}
+
+      <ResearchDrawer
+        open={researchOpen}
+        onClose={() => setResearchOpen(false)}
+        returnFocus={researchButton}
+        onInsert={(nodes) => {
+          if (!editor) return;
+          editor.chain().insertContentAt(editor.state.doc.content.size, nodes).run();
+        }}
+      />
 
       <PostSettings
         post={post}

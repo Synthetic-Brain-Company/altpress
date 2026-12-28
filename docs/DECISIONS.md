@@ -1399,3 +1399,15 @@ Entry format:
 - **Links.** A source link opens in a new tab with `rel="noopener noreferrer"`. The page makes a link only from an `http` or `https` address, also when the server already filtered. Text from a page is always shown as text.
 - **The Research card on the Agents page** no longer says "Coming soon" and links to the screen. The test that said both agents are "coming soon" now says only Newsletter writing is (a change that follows from this feature, listed in the PR).
 - **Not built:** inserting a pack into a post, a quick or deep choice, copying a pack, deleting a pack, saved page copies. The page was not looked at in a real browser and there are no click tests: the unit tests draw each state as HTML.
+
+## D-115: A research pack goes into a post as plain text
+
+**Status:** Proposed
+**Decision:**
+- **Where.** A Research button in the editor's top bar opens a drawer on the right. It lists the earlier packs (the same list as the Research page). The writer opens a pack and presses "Add facts to the post".
+- **What goes in.** Plain text blocks at the end of the post: one bullet for each confirmed fact, each ending with numbered links such as [1] [2], then a "Sources" heading and one line for each source that a fact uses (number, linked name, site and date). The links come only from `http` and `https` addresses.
+- **What stays out.** The claims the agent could not confirm, and the summary. The summary is the agent's own wording, and a claim without a source must not enter a post. The drawer says this before the button is pressed, and tells the writer to check every claim.
+- **No new block type.** The text is a normal draft that the writer edits freely, and it saves like any other change. The teal bar from SCREENS.md (agent text keeps a teal bar until a person edits it) is not built: it needs a new block type in the editor, the web page, the email and Markdown. It can come later.
+- **The agent still cannot publish.** This is a button the writer presses. Publishing still goes through the approval gate.
+- **No API change, no migration.**
+- **Not built:** choosing single facts, adding at the cursor, the teal bar, a warning in the Publish drawer for claims the agent could not confirm. Not looked at in a real browser, and no click tests.

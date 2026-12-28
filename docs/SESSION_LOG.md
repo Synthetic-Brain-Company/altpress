@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 98: Research pack into a post (branch `feat/research-into-post`)
+
+**Date:** 2026-12-28
+**Scope:** Let the writer put a research pack into a post from the editor.
+**Done:** A Research button in the editor opens a drawer with the earlier packs. Opening a pack shows an "Add facts to the post" button. It adds the confirmed facts as a bullet list with numbered source links, then a "Sources" heading and one line for each source, at the end of the text. New `packToNodes` in `lib/research.ts`, new `pages/research-drawer.tsx`, tests for both. No API or database change. SCREENS.md and D-115.
+**Decisions:** D-115 (Proposed).
+**Not done:** a look in a real browser, click tests (the drawer's open pack and Add button), the teal bar on agent text (needs a new block type), choosing single facts, delete a pack, a real run against Exa and Workers AI.
+**Status:** Complete
+
+---
+
 ## Session 97: Research screen (branch `feat/research-screen`)
 
 **Date:** 2026-12-28
