@@ -48,6 +48,12 @@ describe("the config the setup command writes", () => {
     expect(text).toContain(line);
   });
 
+  it("has the same Workers AI binding as the real config", () => {
+    const line = "AI: bindings.ai(),";
+    expect(realConfig).toContain(line);
+    expect(text).toContain(line);
+  });
+
   it("has the same search limit as the real config, with its own counters", () => {
     const limit = "simple: { limit: 20, period: 60 }";
     expect(realConfig).toContain(

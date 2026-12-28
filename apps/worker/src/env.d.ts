@@ -10,6 +10,8 @@ declare namespace Cloudflare {
     BUCKET: R2Bucket;
     /** Makes the smaller copies of pictures for the reader site (`/media/{id}?w=800`). */
     IMAGES: ImagesBinding;
+    /** Workers AI, for the helper agents. It needs no key. Every call goes through `runModel` (D-111). */
+    AI: Ai;
     /** Counts searches for each reader (by a daily hash, never the IP). The limit is set in the config. */
     SEARCH_LIMITER: RateLimit;
     /** Counts sign-up form posts for each reader (by a daily hash, never the IP). The limit is set in the config. */

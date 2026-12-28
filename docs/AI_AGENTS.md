@@ -61,7 +61,7 @@ AltPress should let the writer bring their own model key (Anthropic, OpenAI, Goo
 | Job type | Default model | Why |
 |---|---|---|
 | Writing, editing, judging facts | Writer's own frontier model (for example Claude Sonnet or GPT class) via AI Gateway | Best quality for words readers see |
-| Short summaries, tagging, sorting | `@cf/openai/gpt-oss-20b` or `@cf/qwen/qwen3-30b-a3b-fp8` on Workers AI | $0.05 to $0.20 per million input tokens |
+| Short summaries, tagging, sorting | `@cf/openai/gpt-oss-20b` or `@cf/qwen/qwen3-30b-a3b-fp8` on Workers AI | `gpt-oss-20b`: $0.20 per million input tokens and $0.30 per million output tokens (28 Dec 2026) |
 | Longer reasoning on a budget | `@cf/openai/gpt-oss-120b` on Workers AI | $0.35 in / $0.75 out per million tokens |
 | Embeddings (search by meaning) | `@cf/baai/bge-m3` on Workers AI | $0.012 per million tokens, works in Hindi and other languages |
 

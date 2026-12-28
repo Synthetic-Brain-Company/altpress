@@ -670,3 +670,38 @@ export const emailLinks = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.issueId, table.position] })],
 );
+
+export const AGENT_NAMES = ["research", "newsletter"] as const;
+export const AGENT_RUN_STATUSES = ["running", "done", "failed"] as const;
+
+/**
+ * One run of a helper agent (D-111). A row is made when the run starts and closed when it ends. The
+ * month's cost of an agent is the sum of `cost_micros` (millionths of a US dollar) of its runs, and
+ * the agent stops at its monthly cap. The row holds no prompt and no answer: only who, which model,
+ * how many tokens and what it cost. The text of a run belongs to what the run makes (a draft).
+ */
+export const agentRuns = sqliteTable(
+  "agent_runs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("run")),
+    agent: text("agent", { enum: AGENT_NAMES }).notNull(),
+    status: text("status", { enum: AGENT_RUN_STATUSES }).notNull().default("running"),
+    model: text("model").notNull(),
+    startedByType: text("started_by_type", { enum: ["user", "agent_key"] }).notNull(),
+    startedById: text("started_by_id").notNull(),
+    tokensIn: integer("tokens_in").notNull().default(0),
+    tokensOut: integer("tokens_out").notNull().default(0),
+    costMicros: integer("cost_micros").notNull().default(0),
+    /** A stable error code when the run failed. Never the text of an error from the model. */
+    errorCode: text("error_code"),
+    createdAt: createdAt(),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    check("agent_runs_status_check", sql`${table.status} in ('running', 'done', 'failed')`),
+    // The month's cost of one agent: a range on the time, for one agent.
+    index("agent_runs_agent_created_idx").on(table.agent, table.createdAt),
+  ],
+);

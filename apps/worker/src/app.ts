@@ -3,6 +3,7 @@ import { createDb } from "@altpress/db";
 import type { ResendAdmin } from "@altpress/email";
 import { Hono } from "hono";
 import { activityRoutes } from "./activity-routes";
+import { agentsRoutes } from "./agents-routes";
 import { approvalsRoutes } from "./approvals-routes";
 import { authorizeRoute } from "./authorize";
 import { authorsRoutes } from "./authors-routes";
@@ -54,6 +55,7 @@ export function createApp(
     settingsRoutes({ turnstileFetch: options.turnstileFetch, ...options.settings }),
   );
   app.route("/api/v1/keys", keysRoutes());
+  app.route("/api/v1/agents", agentsRoutes());
   app.route("/api/v1/exports", exportsRoutes());
   app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));

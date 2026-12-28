@@ -13,6 +13,7 @@
     "build": "cf build"
   },
   "dependencies": {
+    "@altpress/agents": "workspace:*",
     "@altpress/auth": "workspace:*",
     "@altpress/core": "workspace:*",
     "@altpress/crypto": "workspace:*",

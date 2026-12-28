@@ -53,6 +53,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@altpress/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
       '@altpress/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -124,7 +127,14 @@ importers:
         specifier: 1.1.0
         version: 1.1.0(@types/node@26.6.12)
 
-  packages/agents: {}
+  packages/agents:
+    dependencies:
+      '@altpress/core':
+        specifier: workspace:*
+        version: link:../core
+      '@altpress/db':
+        specifier: workspace:*
+        version: link:../db
 
   packages/analytics: {}
 

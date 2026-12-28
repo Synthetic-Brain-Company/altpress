@@ -29,6 +29,7 @@ export type Action =
   | "issues.send"
   | "subscribers.read"
   | "subscribers.count"
+  | "agents.run"
   | "subscribers.export"
   | "subscribers.erase"
   | "settings.manage"
@@ -60,6 +61,8 @@ const EDITOR_ACTIONS: readonly Action[] = [
   "issues.send",
   "subscribers.read",
   "subscribers.count",
+  // A person starts a helper agent. A key never does (D-111).
+  "agents.run",
   "approvals.read",
   "approvals.decide",
 ];
