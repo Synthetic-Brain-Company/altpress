@@ -9,5 +9,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@altpress/core": "workspace:*",
+    "@altpress/db": "workspace:*"
   }
 }

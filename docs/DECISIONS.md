@@ -1341,3 +1341,21 @@ Entry format:
 - **Not offered to a connected app.** The scopes on the OAuth consent screen are unchanged. Only an agent key made by the owner can have this scope.
 - **Not built:** counts by topic (a person's topic choice is not kept in AltPress yet), and `get_stats` (there are no analytics tables yet).
 - **Contract.** A new tool and a new core function: additive. The tool list test and one hard-coded list in an existing test gained the new name; nothing was removed.
+
+## D-111: The shared base for the helper agents
+
+**Status:** Proposed
+**Decision:**
+- **Base before agents** (`docs/AI_AGENTS.md` > Build order). This change has no agent. It adds what every agent needs: a run log, a monthly cap, pause switches, a kill switch and one door to a model.
+- **Run log.** Table `agent_runs` (`run_` IDs, migration 0030, additive). One row per run: the agent, the model, who started it, tokens in and out, the cost in millionths of a US dollar, and a stable error code when it failed. **It holds no prompt and no answer.** The text of a run belongs to what the run makes (a draft).
+- **Controls.** One setting, `agents.controls`: a kill switch (`allPaused`) and, for each agent (`research`, `newsletter`), a pause switch and a monthly cap in cents. The default cap is 500 (5 US dollars). A cap is 0 to 100000. Only the owner changes them. Every change goes in the activity log as `agents.controls_changed`.
+- **The cap.** The month is the UTC calendar month. A run may start only if the agent is not paused and its cost this month is below its cap. At 80 percent the state is `warning`. Two runs that start at the same moment may both pass the check, so one run can cross the line by its own cost. Each model call has a token limit, which keeps that small.
+- **Who starts a run.** A new action `agents.run`: owner and editor. An author, a reader, the system and **every agent key** are refused, whatever their scopes. An agent cannot start an agent.
+- **One door to a model.** `runModel` in `packages/agents` checks the switches and the cap, writes the run, calls the model, and writes the tokens and the cost, also when the call failed. A model that has no price in `MODEL_PRICES` is refused, so a call can never count as free. Cost is rounded up. If a model gives no token counts, they are estimated from the text length, on the high side.
+- **Workers AI only.** The `AI` binding (no key) through AI Gateway (`gateway: { id: "default" }`, which Cloudflare makes on first use). Default model `@cf/openai/gpt-oss-20b`: 0.20 dollars per million tokens in, 0.30 out. No new package. The `AI` binding was added to the Worker config and to the config the setup command writes.
+- **The answer of a model.** The Cloudflare pages do not show the answer of `gpt-oss-20b`, so the reader accepts three shapes (chat, responses, older `response`) and refuses anything else.
+- **Routes.** `GET /api/v1/agents` and `PATCH /api/v1/agents`: owner only, never a key. No route starts an agent.
+- **Guard.** A test in `tests/approval` reads the source of `packages/agents` and fails if it mentions publishing, sending, deleting, approving, Resend, or any key or secret helper.
+- **Not built:** any agent, the screen for the caps, the choice of model by the owner, the owner's own Claude or OpenAI key, a search service, a daily call cap, a warning email at 80 percent, a per-run cost limit.
+- **Search.** A model does not search the web by itself. The Research agent needs a search service (Exa, Parallel Web Systems or Tavily) that returns clean page text, so that every fact has a saved source. Some catalog models have built-in search (for example a model with a web search tool in the responses format), but then the model company does the reading and we see less of what it read. The choice is for the Research agent change.
+- **Contract.** A new table, a new route pair, a new binding and a new core action: additive.

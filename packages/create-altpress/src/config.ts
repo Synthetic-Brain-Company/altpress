@@ -47,6 +47,7 @@ export default defineConfig({
       OAUTH_KV: bindings.kv({ id: ${quote("KV ID", site.kvId)} }),
       BUCKET: bindings.r2({ name: ${quote("bucket name", site.bucket)} }),
       IMAGES: bindings.images(),
+      AI: bindings.ai(),
       SEARCH_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(site.name))}, simple: { limit: 20, period: 60 } }),
       SUBSCRIBE_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(`${site.name}-subscribe`))}, simple: { limit: 5, period: 60 } }),
       MASTER_KEY: bindings.secret(),

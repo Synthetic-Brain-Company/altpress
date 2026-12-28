@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 94: Shared base for the helper agents (branch `feat/agent-base`)
+
+**Date:** 2026-12-28
+**Scope:** The Research agent was asked for. The docs say to build the shared base first, and Mridu chose: base only, Workers AI only, search service later.
+**Done:** Migration 0030 (`agent_runs`, additive). Core: `agent-runs.ts` (controls, usage, start and close a run), action `agents.run` (owner and editor, never a key). `packages/agents`: `runModel`, the price table, the Workers AI provider and the answer reader. `AI` binding in the Worker config and in the setup command's config. Routes `GET` and `PATCH /api/v1/agents`. API.md, AI_AGENTS.md (price), ROADMAP, D-111. Tests in new files: 13 unit, 44 Workers, 5 access, 3 approval.
+**Decisions:** D-111 (Proposed).
+**Checked:** see the PR. One existing test helper changed: `apps/worker/test/migrate.ts` clears `agent_runs` between tests.
+**Not done:** the Research agent, a dashboard screen for the caps, a search service (Mridu named Exa and Parallel; docs and prices to be read before choosing), the owner's own model key. Not run against real Workers AI: the answer shape of `gpt-oss-20b` is read in three shapes because the docs do not show it.
+**Status:** Complete
+
+---
+
 ## Session 93: `list_subscribers_count` MCP tool (branch `feat/mcp-subscriber-count`)
 
 **Date:** 2026-12-28

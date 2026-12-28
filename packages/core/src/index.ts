@@ -10,6 +10,24 @@ export {
   revokeAgentKey,
 } from "./agent-keys";
 export {
+  AGENT_NAMES,
+  type AgentControl,
+  type AgentControls,
+  type AgentControlsChange,
+  type AgentName,
+  type AgentState,
+  type AgentUsage,
+  DEFAULT_MONTHLY_CAP_CENTS,
+  failAgentRun,
+  finishAgentRun,
+  getAgentUsage,
+  MAX_MONTHLY_CAP_CENTS,
+  type StartedRun,
+  saveAgentControls,
+  startAgentRun,
+  WARN_AT_PERCENT,
+} from "./agent-runs";
+export {
   type ApprovalInput,
   type ApprovalRecord,
   decideApproval,
