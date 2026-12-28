@@ -98,6 +98,8 @@ The Research agent saves the writer hours per story: it finds sources, reads the
 5. **Models**: writer's frontier model for planning and the final pack; `gpt-oss-20b` on Workers AI for page summaries and sorting, which is most of the token volume.
 6. **Rule in code**: no fact goes in the pack without a saved source. Unsourced items go in "could not confirm".
 
+Built so far (D-113): the run is one request, not a Workflow yet. A person asks a question, one Exa search returns up to 6 pages with their text, the model on Workers AI writes the pack from only those pages, and the pack (summary, facts with source numbers, claims it could not confirm, sources) is saved in D1. A fact with no source is moved to "could not confirm" by code. Not built: saved copies in R2, Vectorize, sub-questions, the beat scan, deep levels, RSS and Browser Rendering, a screen, Tavily and the other search services.
+
 ### Outside tools and APIs
 
 | Tool | Used for | Login type | Free tier | Paid price | Limits to know |

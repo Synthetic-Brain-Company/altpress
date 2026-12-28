@@ -246,13 +246,32 @@ export {
   saveImportedRedirect,
 } from "./redirects";
 export {
+  checkFacts,
+  findPackByKey,
+  getResearchPack,
+  listResearchPacks,
+  type NewResearchPack,
+  type ResearchFact,
+  type ResearchPack,
+  type ResearchSource,
+  saveResearchPack,
+} from "./research-packs";
+export {
   healSearch,
   MAX_SEARCH_QUERY_LENGTH,
   searchMatch,
   searchText,
   syncPostSearch,
 } from "./search";
-export { getSecretStatus, saveSecret, useSecret } from "./secrets";
+export {
+  getSearchKeyStatus,
+  loadSearchKey,
+  removeSearchKey,
+  SEARCH_KEY_SECRET,
+  type SearchKeyStatus,
+  saveSearchKey,
+} from "./search-key";
+export { deleteSecret, getSecretStatus, saveSecret, useSecret } from "./secrets";
 export {
   checkSenderDomain,
   type SenderCheck,

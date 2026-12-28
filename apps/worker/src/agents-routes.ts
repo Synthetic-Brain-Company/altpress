@@ -3,8 +3,12 @@ import {
   type AgentControlsChange,
   CoreError,
   getAgentUsage,
+  getSearchKeyStatus,
+  removeSearchKey,
   saveAgentControls,
+  saveSearchKey,
 } from "@altpress/core";
+import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -13,6 +17,8 @@ import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
 }
+
+const keyBody = z.object({ apiKey: z.string().trim().min(1).max(500) }).strict();
 
 const agentChange = z
   .object({
@@ -78,6 +84,43 @@ export function agentsRoutes() {
       throw problem;
     }
     return c.json(await getAgentUsage(db, c.get("actor")));
+  });
+
+  /** Whether the Exa search key is saved, and its last 4 characters. Never the key. */
+  app.get("/search-key", async (c) => {
+    const status = await getSearchKeyStatus(createDb(c.env.DB), c.get("actor"));
+    return c.json(status.saved ? status : { saved: false, lastFour: "" });
+  });
+
+  /** Saves the Exa key, encrypted. The key is shown once, here, and never again. */
+  app.put("/search-key", async (c) => {
+    const parsed = keyBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json(error("invalid_input", "Send the Exa API key as apiKey.", "apiKey"), 400);
+    }
+    const db = createDb(c.env.DB);
+    try {
+      await saveSearchKey(
+        db,
+        createKeyRing([{ version: 1, key: c.env.MASTER_KEY }]),
+        c.get("actor"),
+        parsed.data.apiKey,
+      );
+    } catch (problem) {
+      if (problem instanceof CoreError) {
+        const status = problem.code === "invalid_input" ? 400 : 403;
+        return c.json(error(problem.code, problem.message, problem.field), status);
+      }
+      throw problem;
+    }
+    const status = await getSearchKeyStatus(db, c.get("actor"));
+    return c.json(status.saved ? status : { saved: false, lastFour: "" });
+  });
+
+  /** Removes the Exa key. The Research agent cannot search until a new one is saved. */
+  app.delete("/search-key", async (c) => {
+    await removeSearchKey(createDb(c.env.DB), c.get("actor"));
+    return c.body(null, 204);
   });
 
   return app;

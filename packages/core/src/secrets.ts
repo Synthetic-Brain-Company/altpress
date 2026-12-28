@@ -76,6 +76,16 @@ export async function saveSecret(
   ]);
 }
 
+/** Owner only. Removes a saved secret for good. The activity entry names it and never holds the value. */
+export async function deleteSecret(db: Db, actor: Actor, name: string): Promise<void> {
+  assertAllowed(actor, "settings.manage");
+  checkName(name);
+  await db.batch([
+    db.delete(secrets).where(eq(secrets.name, name)),
+    activityInsert(db, actor, { action: "secret.removed", targetType: "secret", targetId: name }),
+  ]);
+}
+
 /** Says whether a secret is saved and shows its last 4 characters. Never returns the value. */
 export async function getSecretStatus(
   db: Db,

@@ -705,3 +705,34 @@ export const agentRuns = sqliteTable(
     index("agent_runs_agent_created_idx").on(table.agent, table.createdAt),
   ],
 );
+
+/**
+ * A research pack made by the Research agent (D-113). The question, a short summary, the facts (each
+ * with the numbers of its sources), the claims the agent could not confirm, and the sources it read
+ * (address, title, date). The lists are JSON text. A pack holds no page text and no prompt. A fact
+ * with no source is never saved as a fact: it goes to the claims that could not be confirmed.
+ */
+export const researchPacks = sqliteTable(
+  "research_packs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("rpk")),
+    /** The run that made it (`run_…`), so its cost can be traced. */
+    runId: text("run_id").notNull(),
+    question: text("question").notNull(),
+    summary: text("summary").notNull(),
+    factsJson: text("facts_json").notNull(),
+    unconfirmedJson: text("unconfirmed_json").notNull(),
+    sourcesJson: text("sources_json").notNull(),
+    createdById: text("created_by_id").notNull(),
+    /** The Idempotency-Key the run was asked with, so a retry gets the same pack and costs nothing. */
+    idempotencyKey: text("idempotency_key"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
+    index("research_packs_created_at_idx").on(table.createdAt, table.id),
+    uniqueIndex("research_packs_idempotency_idx").on(table.createdById, table.idempotencyKey),
+  ],
+);

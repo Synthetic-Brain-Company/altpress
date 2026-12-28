@@ -68,6 +68,18 @@ export function subscribersGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/**
+ * The start of a route for the Research agent (owner or editor): a signed-in session. An agent key
+ * is never accepted, because only a person starts an agent (D-111). Nobody else gets in either.
+ */
+export function researchGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to use the Research agent.",
+    "Only the owner or an editor can use the Research agent.",
+  );
+}
+
 const ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /** The secret in `Authorization: Bearer …`, or null when the header is missing or not a Bearer one. */
