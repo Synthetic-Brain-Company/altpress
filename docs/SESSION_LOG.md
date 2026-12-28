@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 97: Research screen (branch `feat/research-screen`)
+
+**Date:** 2026-12-28
+**Scope:** The dashboard page for the Research agent built in D-113.
+**Done:** `/agents/research`: the Exa key card, the question box, the pack view and the list of earlier packs. New `lib/research.ts` and `pages/research.tsx` with tests. The Research card on `/agents` links to it. `call` in `settings-api.ts` now keeps headers a caller adds. SCREENS.md and D-114.
+**Decisions:** D-114 (Proposed).
+**Not done:** a look in a real browser, click tests, a real run against Exa and Workers AI, inserting a pack into a post, deleting a pack.
+**Status:** Complete
+
+---
+
 ## Session 96: Research agent, first version (branch `feat/research-agent`)
 
 **Date:** 2026-12-28

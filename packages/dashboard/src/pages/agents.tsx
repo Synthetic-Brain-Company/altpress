@@ -126,17 +126,27 @@ function Card({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-control bg-element px-2 py-0.5 text-xs font-medium text-ink">
-            <Clock size={12} aria-hidden />
-            Coming soon
-          </span>
+          {info.page === "" ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-control bg-element px-2 py-0.5 text-xs font-medium text-ink">
+              <Clock size={12} aria-hidden />
+              Coming soon
+            </span>
+          ) : null}
           <StateChip state={usage.state} />
         </div>
       </div>
 
       <p className="mt-3 text-xs text-muted">
-        {STATE_TEXT[usage.state].detail} This agent is not built yet. You can set its budget now.
+        {STATE_TEXT[usage.state].detail}
+        {info.page === "" ? " This agent is not built yet. You can set its budget now." : ""}
       </p>
+      {info.page !== "" ? (
+        <p className="mt-2 text-[13px]">
+          <Link to={info.page} className="text-accent-ink underline">
+            Open {info.label}
+          </Link>
+        </p>
+      ) : null}
 
       <div className="mt-3">
         <div className="flex items-baseline justify-between gap-3 text-[13px]">

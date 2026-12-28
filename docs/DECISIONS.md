@@ -1387,3 +1387,15 @@ Entry format:
 - **New error codes** (additive): `agent_paused`, `agent_budget_reached`, `search_key_missing`, `no_sources`, `search_refused`, `search_no_credit`, `search_rate_limited`, `search_failed`, `search_bad_reply`, `model_failed`, `model_bad_reply`.
 - **Not tested against the real Exa or the real Workers AI.** The request shape follows the Exa quickstart (28 Dec 2026). The first real run may show a different field name or a model answer that is not JSON (`model_bad_reply`).
 - **Not built:** the dashboard (key box, ask box, pack view), sub-questions, saved page copies, Vectorize, the beat scan, deep levels, other search services, a daily call cap.
+
+## D-114: The Research screen
+
+**Status:** Proposed
+**Decision:**
+- A page at `/agents/research`, opened from the Research card on `/agents`. It uses only `/api/v1/research` and `/api/v1/agents/search-key` (D-113). No API change, no migration.
+- **The key card is for the owner.** An editor gets "not allowed" from the key route, so the card is not shown to them. They can still ask a question when the owner saved a key.
+- **One indigo button**, "Run research". The key buttons and "Show more" are quiet buttons. The pack has a teal bar and the words "Research pack by the Research agent", and it tells the writer to check every claim.
+- **A retry is safe.** The page sends an `Idempotency-Key` and keeps it until a run works, so a second click after a lost connection gives back the first pack and costs nothing. A changed question gets a new key. The shared `call` helper now keeps headers a caller adds (before, it dropped them).
+- **Links.** A source link opens in a new tab with `rel="noopener noreferrer"`. The page makes a link only from an `http` or `https` address, also when the server already filtered. Text from a page is always shown as text.
+- **The Research card on the Agents page** no longer says "Coming soon" and links to the screen. The test that said both agents are "coming soon" now says only Newsletter writing is (a change that follows from this feature, listed in the PR).
+- **Not built:** inserting a pack into a post, a quick or deep choice, copying a pack, deleting a pack, saved page copies. The page was not looked at in a real browser and there are no click tests: the unit tests draw each state as HTML.
