@@ -10,6 +10,7 @@ import { limitSearch } from "./search-limit";
 import { startStaleSends } from "./send-start";
 import { syncSubscribers } from "./subscriber-sync";
 
+export { SendInvites } from "./invites-workflow";
 export { PublishWorkflow } from "./publish-workflow";
 export { ResendGate } from "./resend-gate";
 export { SendLock } from "./send-lock";

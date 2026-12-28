@@ -9,8 +9,26 @@ export interface InviteBatch {
 
 const BASE = "/api/v1/invites";
 
+/** How the page sees the sending: who waits, who has a link, and the background run. */
+export interface InviteStatus {
+  waiting: number;
+  live: number;
+  run: {
+    state: "idle" | "running";
+    startedAt: string | null;
+    last: { sent: number; failed: number; problem: string | null; endedAt: string } | null;
+  };
+}
+
 export const invitesApi = {
-  waiting: () => call<{ data: { waiting: number } }>("", {}, BASE).then((a) => a.data.waiting),
+  status: () => call<{ data: InviteStatus }>("", {}, BASE).then((a) => a.data),
+  /** Starts the background run. It answers at once. */
+  start: () =>
+    call<{ data: { started: boolean; waiting: number; running: boolean } }>(
+      "/run",
+      { method: "POST", body: "{}" },
+      BASE,
+    ).then((a) => a.data),
   send: () =>
     call<{ data: InviteBatch }>("", { method: "POST", body: "{}" }, BASE).then((a) => a.data),
 };

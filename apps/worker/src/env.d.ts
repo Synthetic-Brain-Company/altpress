@@ -29,6 +29,7 @@ declare namespace Cloudflare {
     SendLock: DurableObjectNamespace<import("./send-lock").SendLock>;
     PublishWorkflow: Workflow<import("./publish-workflow").PublishParams>;
     SendIssue: Workflow<import("./send-workflow").SendParams>;
+    SendInvites: Workflow<import("./invites-workflow").InviteRunParams>;
   }
 }
 

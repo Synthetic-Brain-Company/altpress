@@ -1,4 +1,17 @@
-import { and, type Db, eq, inArray, isNull, lt, or, sql, subscribers } from "@altpress/db";
+import {
+  activityEntries,
+  and,
+  type Db,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  subscribers,
+} from "@altpress/db";
 import { activityInsert } from "./activity";
 import { type Actor, assertAllowed } from "./permissions";
 import { CONFIRM_HOURS, hashToken, newToken } from "./subscribers";
@@ -129,4 +142,97 @@ export async function stopWaiting(
     ),
   ]);
   return "left";
+}
+
+/** People who got the email and have a link that still works: asked, not yet answered. */
+export async function countLiveInvites(
+  db: Db,
+  actor: Actor,
+  now: Date = new Date(),
+): Promise<number> {
+  assertAllowed(actor, "subscribers.invite");
+  const [row] = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(subscribers)
+    .where(
+      and(
+        eq(subscribers.status, "pending"),
+        inArray(subscribers.source, INVITE_SOURCES),
+        gte(subscribers.tokenExpiresAt, now),
+      ),
+    );
+  return row?.total ?? 0;
+}
+
+/** A background run that has not written its end after this long is called stopped (D-105). */
+export const INVITE_RUN_STALE_MS = 30 * 60 * 1000;
+
+export interface InviteRunResult {
+  sent: number;
+  failed: number;
+  problem: string | null;
+}
+
+export interface InviteRun {
+  state: "idle" | "running";
+  startedAt: string | null;
+  /** How the last run that ended went, or null if none has ended. */
+  last: (InviteRunResult & { endedAt: string }) | null;
+}
+
+/** The run starts and ends are activity entries, so no table is needed. Counts and a sentence only. */
+export async function recordInviteRunStarted(db: Db, actor: Actor): Promise<void> {
+  assertAllowed(actor, "subscribers.invite");
+  await activityInsert(db, actor, { action: "subscribers.invites_started", targetType: "import" });
+}
+
+export async function recordInviteRunEnded(
+  db: Db,
+  actor: Actor,
+  result: InviteRunResult,
+): Promise<void> {
+  assertAllowed(actor, "subscribers.invite");
+  await activityInsert(db, actor, {
+    action: "subscribers.invites_ended",
+    targetType: "import",
+    details: { ...result },
+  });
+}
+
+/** Is a run going, and how did the last one end? Read from the two entries above. */
+export async function readInviteRun(
+  db: Db,
+  actor: Actor,
+  now: Date = new Date(),
+): Promise<InviteRun> {
+  assertAllowed(actor, "subscribers.invite");
+  const latest = (action: string) =>
+    db
+      .select({ at: activityEntries.at, details: activityEntries.details })
+      .from(activityEntries)
+      .where(eq(activityEntries.action, action))
+      .orderBy(desc(activityEntries.at), desc(activityEntries.id))
+      .limit(1);
+  const [[started], [ended]] = await Promise.all([
+    latest("subscribers.invites_started"),
+    latest("subscribers.invites_ended"),
+  ]);
+  const last = ended ? { ...parseResult(ended.details), endedAt: ended.at.toISOString() } : null;
+  if (!started) return { state: "idle", startedAt: null, last };
+  const over = ended !== undefined && ended.at.getTime() >= started.at.getTime();
+  const stale = now.getTime() - started.at.getTime() > INVITE_RUN_STALE_MS;
+  return {
+    state: over || stale ? "idle" : "running",
+    startedAt: started.at.toISOString(),
+    last,
+  };
+}
+
+function parseResult(details: string): InviteRunResult {
+  const value = JSON.parse(details) as Partial<InviteRunResult>;
+  return {
+    sent: typeof value.sent === "number" ? value.sent : 0,
+    failed: typeof value.failed === "number" ? value.failed : 0,
+    problem: typeof value.problem === "string" ? value.problem : null,
+  };
 }

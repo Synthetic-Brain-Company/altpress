@@ -192,7 +192,7 @@ describe("/unsubscribe/:token", () => {
       "x",
       `${id}.abc`,
       other,
-      token.replace(/.$/, "0"),
+      `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`,
       `sub_${"a".repeat(24)}.${token.split(".")[1]}`,
       `${token}.extra`,
     ]) {

@@ -33,6 +33,10 @@ export default defineConfig({
       SendLock: exports.durableObject({ storage: "sqlite" }),
       PublishWorkflow: exports.workflow({ name: ${quote("site name", `${site.name}-publish`)} }),
       SendIssue: exports.workflow({ name: ${quote("site name", `${site.name}-send`)} }),
+      SendInvites: exports.workflow({
+        name: ${quote("site name", `${site.name}-invites`)},
+        concurrency: { limit: 1 },
+      }),
     },
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     env: {

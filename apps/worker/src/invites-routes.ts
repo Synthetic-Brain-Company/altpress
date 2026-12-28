@@ -1,19 +1,23 @@
 import {
-  claimInvites,
+  countLiveInvites,
   countWaitingInvites,
-  type Invite,
-  loadPostalAddress,
-  recordInvites,
-  releaseInvite,
+  readInviteRun,
+  recordInviteRunEnded,
+  recordInviteRunStarted,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { Hono } from "hono";
-import { emailFor } from "./email";
+import { type Context, Hono } from "hono";
+import { inviteSetupProblem, sendInviteBatch } from "./invite-batch";
+import { startInvitesWorkflow } from "./invites-start";
 import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
-import { siteOrigin } from "./reader";
 import { gateFetch } from "./resend-gate";
-import { siteInfo } from "./site";
-import { signUnsubscribeToken } from "./unsubscribe-token";
+
+/** The ResendGate fetch, so calls are spaced under Resend's limit. In tests mail goes to the outbox. */
+function gateFor(c: Context<OwnerEnvironment>): typeof fetch | undefined {
+  return c.env.ENV === "test"
+    ? undefined
+    : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
+}
 
 function error(code: string, message: string) {
   return { error: { code, message, field: null } };
@@ -28,7 +32,9 @@ function error(code: string, message: string) {
  *   many are still waiting. The dashboard calls it again until nobody is waiting. A retry is safe:
  *   a person who has a link that works is not sent another.
  */
-export function invitesRoutes() {
+export function invitesRoutes(
+  options: { start?: (params: { ownerId: string }) => Promise<boolean> } = {},
+) {
   const app = new Hono<OwnerEnvironment>();
   app.use(
     "*",
@@ -43,67 +49,60 @@ export function invitesRoutes() {
   });
 
   app.get("/", async (c) => {
-    const waiting = await countWaitingInvites(createDb(c.env.DB), c.get("actor"));
-    return c.json({ data: { waiting } });
-  });
-
-  app.post("/", async (c) => {
     const db = createDb(c.env.DB);
     const actor = c.get("actor");
-    const origin = siteOrigin(c.env.SITE_URL);
-    if (!origin) {
+    const [waiting, live, run] = await Promise.all([
+      countWaitingInvites(db, actor),
+      countLiveInvites(db, actor),
+      readInviteRun(db, actor),
+    ]);
+    return c.json({ data: { waiting, live, run } });
+  });
+
+  /**
+   * Starts the background run that sends the email to everyone who is waiting, and answers at once
+   * with 202. The page then reads `GET /` to show progress. If a run is already going, or nobody
+   * is waiting, nothing starts and `started` is false.
+   */
+  app.post("/run", async (c) => {
+    const db = createDb(c.env.DB);
+    const actor = c.get("actor");
+    const problem = await inviteSetupProblem(c.env);
+    if (problem) {
+      return c.json(error(problem.code, problem.message), problem.code === "conflict" ? 409 : 503);
+    }
+    const waiting = await countWaitingInvites(db, actor);
+    const run = await readInviteRun(db, actor);
+    if (waiting === 0 || run.state === "running") {
+      return c.json({ data: { started: false, waiting, running: run.state === "running" } });
+    }
+    // The start is written first, so the page sees "running" at once.
+    await recordInviteRunStarted(db, actor);
+    const params = { ownerId: actor.type === "user" ? actor.id : "" };
+    const started = await (options.start ?? ((p) => startInvitesWorkflow(() => c.executionCtx, p)))(
+      params,
+    );
+    if (!started) {
+      await recordInviteRunEnded(db, actor, {
+        sent: 0,
+        failed: 0,
+        problem: "The sending could not start. Try again.",
+      });
       return c.json(
-        error("unavailable", "The site address is not set. Set it, then try again."),
+        error("unavailable", "We could not start sending. Try again in a minute."),
         503,
       );
     }
-    // The same rule as for an issue (D-088): no address, no email to many people.
-    const postalAddress = await loadPostalAddress(db);
-    if (postalAddress === "" || !c.env.FINGERPRINT_KEY) {
-      return c.json(
-        error("conflict", "Add your postal address in Settings, Email sending, first."),
-        409,
-      );
-    }
-    const invites = await claimInvites(db, actor);
-    const { siteName } = await siteInfo(c.env);
-    const provider = emailFor(
-      c.env,
-      c.env.ENV === "test"
-        ? undefined
-        : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend")),
-    );
+    return c.json({ data: { started: true, waiting, running: true } }, 202);
+  });
 
-    let sent = 0;
-    let problem: string | null = null;
-    let rest: Invite[] = invites;
-    while (rest.length > 0 && problem === null) {
-      const [person, ...others] = rest as [Invite, ...Invite[]];
-      rest = others;
-      try {
-        const stop = `${origin}/unsubscribe/${await signUnsubscribeToken(c.env.FINGERPRINT_KEY, person.id)}`;
-        await provider.send({
-          to: person.email,
-          subject: `Please confirm your subscription to ${siteName}`,
-          text: `${siteName} has a new home for its email newsletter. To keep getting it, open this link and confirm:\n\n${origin}/confirm/${person.token}\n\nThe link works for 48 hours. If you do not want the newsletter, ignore this email and nothing will happen. You will not get it until you confirm.\n\nDo not want it? Stop here and we will not email you again:\n${stop}\n\n${siteName}\n${postalAddress}`,
-          headers: {
-            "List-Unsubscribe": `<${stop}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
-          idempotencyKey: `confirm-${person.token.slice(0, 16)}`,
-        });
-        sent += 1;
-      } catch {
-        // One failure usually means all will fail (no key, bad sender, Resend down). Stop and say so.
-        await releaseInvite(db, person.id);
-        problem = "We could not send the emails. Check Email sending in settings, then try again.";
-      }
+  app.post("/", async (c) => {
+    const result = await sendInviteBatch(c.env, c.get("actor"), gateFor(c));
+    if (!result.ok) {
+      return c.json(error(result.code, result.message), result.code === "conflict" ? 409 : 503);
     }
-    for (const left of rest) await releaseInvite(db, left.id);
-    const failed = invites.length - sent;
-    await recordInvites(db, actor, { sent, failed });
-    const waiting = await countWaitingInvites(db, actor);
-    return c.json({ data: { sent, failed, waiting, problem } });
+    const { ok: _ok, ...data } = result;
+    return c.json({ data });
   });
 
   return app;

@@ -41,6 +41,8 @@ export function createApp(
     turnstileFetch?: typeof fetch;
     resendAdmin?: (apiKey: string) => ResendAdmin;
     importFetch?: typeof fetch;
+    /** Starts the background run for confirmation emails. Tests give a fake. */
+    startInvites?: (params: { ownerId: string }) => Promise<boolean>;
   } = {},
 ) {
   const app = new Hono<{ Bindings: Env }>();
@@ -55,7 +57,7 @@ export function createApp(
   app.route("/api/v1/exports", exportsRoutes());
   app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));
-  app.route("/api/v1/invites", invitesRoutes());
+  app.route("/api/v1/invites", invitesRoutes({ start: options.startInvites }));
   app.route("/api/v1/activity", activityRoutes());
   app.route("/api/v1/approvals", approvalsRoutes());
   app.route("/api/v1/posts", postsRoutes());

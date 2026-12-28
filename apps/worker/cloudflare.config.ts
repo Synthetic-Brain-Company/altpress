@@ -13,6 +13,8 @@ export default defineConfig({
       SendLock: exports.durableObject({ storage: "sqlite" }),
       PublishWorkflow: exports.workflow({ name: "altpress-publish" }),
       SendIssue: exports.workflow({ name: "altpress-send" }),
+      // One run at a time: a second press of the button waits for the first.
+      SendInvites: exports.workflow({ name: "altpress-invites", concurrency: { limit: 1 } }),
     },
     // Every 5 minutes: a safety net for scheduled posts (the Workflow does the exact timing).
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],

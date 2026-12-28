@@ -197,7 +197,9 @@ describe("/api/v1/invites", () => {
     await add(people(12));
     const count = await call("GET", { cookie });
     expect(count.headers.get("cache-control")).toBe("no-store");
-    expect(await count.json()).toEqual({ data: { waiting: 12 } });
+    expect(await count.json()).toEqual({
+      data: { waiting: 12, live: 0, run: { state: "idle", startedAt: null, last: null } },
+    });
 
     const first = await call("POST", { cookie });
     expect(first.status).toBe(200);
