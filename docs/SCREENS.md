@@ -298,6 +298,8 @@ On the right, a summary shows what is coming over. A note says the old Substack 
 
 Built so far (D-097): a "Import from Substack" card on the Import and export page. Pick the zip, see how many posts are in it and which are left out, and import them as drafts with a progress bar. The zip is opened on the writer's computer, and the posts go one at a time. Not built: the four steps, subscribers, the Import helper agent.
 
+Built so far (D-107): under the "Send confirmation to N people" button there is a quieter one, "Send one reminder to N people". It shows only when some people got the email, did not click, and their link has ended. A line above it says who they are and that they get one reminder, no more. While a reminder goes out the card says "Sending the reminder in the background". "Last run" says if it was the first email or the reminder.
+
 Built so far (D-105): the "Send confirmation emails" button now starts a background run and the page can be closed. While it runs the card says "Sending in the background" with how many are still waiting and how many have an email and a link, and the page asks for news every 4 seconds. After the run, a line says how it ended ("Last run: ...") and shows the problem if there was one.
 
 Built so far (D-104): the confirm email has the postal address and a "Stop these emails" link at the bottom. The link opens a small page with one button. Until a postal address is saved, the card's button shows the message "Add your postal address in Settings, Email sending, first."

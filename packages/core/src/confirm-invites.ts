@@ -6,9 +6,9 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
-  or,
   sql,
   subscribers,
 } from "@altpress/db";
@@ -21,8 +21,8 @@ import { CONFIRM_HOURS, hashToken, newToken } from "./subscribers";
  * confirm" and sends nothing (D-101, D-102). Here the owner asks for the confirm email, after
  * seeing how many people it goes to. Only the owner may (`subscribers.invite`): no editor, no key.
  *
- * Who is "waiting": pending, from an import, with no live link. A person who has a link that still
- * works was already asked, and is left alone until it ends. A person who confirmed or left is never
+ * Who is "waiting": pending, from an import, and never asked. A person who was asked is left alone
+ * while the link works. When it ends without a click they can get one reminder (D-107). A person who confirmed or left is never
  * asked (CLAUDE.md > Hard rules 4). People who signed up on the form got their email then.
  */
 export const INVITE_SOURCES = ["substack", "csv"];
@@ -30,23 +30,36 @@ export const INVITE_SOURCES = ["substack", "csv"];
 /** One call asks this many people. Resend takes 10 requests a second, and a request must stay short. */
 export const INVITES_PER_CALL = 10;
 
-const waiting = (now: Date) =>
+// Waiting for the first email: nobody has been asked yet (or the send failed and the link was given
+// back). A person whose link ended without a click is not here: they are `remindable` (D-107).
+const waiting = () =>
   and(
     eq(subscribers.status, "pending"),
     inArray(subscribers.source, INVITE_SOURCES),
-    or(isNull(subscribers.tokenHash), lt(subscribers.tokenExpiresAt, now)),
+    isNull(subscribers.tokenHash),
+  );
+
+/** Got the first email, did not click, the link has ended, and no reminder was sent yet. */
+const remindable = (now: Date) =>
+  and(
+    eq(subscribers.status, "pending"),
+    inArray(subscribers.source, INVITE_SOURCES),
+    isNotNull(subscribers.tokenHash),
+    lt(subscribers.tokenExpiresAt, now),
+    isNull(subscribers.remindedAt),
   );
 
 export async function countWaitingInvites(
   db: Db,
   actor: Actor,
-  now: Date = new Date(),
+  // Kept so a caller can still pass a time. "Never asked" does not depend on the time.
+  _now: Date = new Date(),
 ): Promise<number> {
   assertAllowed(actor, "subscribers.invite");
   const [row] = await db
     .select({ total: sql<number>`count(*)` })
     .from(subscribers)
-    .where(waiting(now));
+    .where(waiting());
   return row?.total ?? 0;
 }
 
@@ -71,7 +84,7 @@ export async function claimInvites(
   const next = await db
     .select({ id: subscribers.id, email: subscribers.email })
     .from(subscribers)
-    .where(waiting(now))
+    .where(waiting())
     .orderBy(subscribers.email)
     .limit(limit);
   const claimed: Invite[] = [];
@@ -83,7 +96,7 @@ export async function claimInvites(
         tokenHash: await hashToken(token),
         tokenExpiresAt: new Date(now.getTime() + CONFIRM_HOURS * 60 * 60 * 1000),
       })
-      .where(and(eq(subscribers.id, person.id), waiting(now)))
+      .where(and(eq(subscribers.id, person.id), waiting()))
       .returning({ id: subscribers.id });
     if (taken.length > 0) claimed.push({ ...person, token });
   }
@@ -98,15 +111,73 @@ export async function releaseInvite(db: Db, id: string): Promise<void> {
     .where(and(eq(subscribers.id, id), eq(subscribers.status, "pending")));
 }
 
+/** People who can get the one reminder: asked once, did not click, and the link has ended. */
+export async function countRemindable(
+  db: Db,
+  actor: Actor,
+  now: Date = new Date(),
+): Promise<number> {
+  assertAllowed(actor, "subscribers.invite");
+  const [row] = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(subscribers)
+    .where(remindable(now));
+  return row?.total ?? 0;
+}
+
+/**
+ * Gives a new link to the next people who can get the reminder, and marks them as reminded in the
+ * same step, so nobody gets two (also when two calls run at once). The caller sends each email and
+ * calls `releaseReminder` for each one that failed.
+ */
+export async function claimReminders(
+  db: Db,
+  actor: Actor,
+  now: Date = new Date(),
+  limit: number = INVITES_PER_CALL,
+): Promise<Invite[]> {
+  assertAllowed(actor, "subscribers.invite");
+  const next = await db
+    .select({ id: subscribers.id, email: subscribers.email })
+    .from(subscribers)
+    .where(remindable(now))
+    .orderBy(subscribers.email)
+    .limit(limit);
+  const claimed: Invite[] = [];
+  for (const person of next) {
+    const token = newToken();
+    const taken = await db
+      .update(subscribers)
+      .set({
+        tokenHash: await hashToken(token),
+        tokenExpiresAt: new Date(now.getTime() + CONFIRM_HOURS * 60 * 60 * 1000),
+        remindedAt: now,
+      })
+      .where(and(eq(subscribers.id, person.id), remindable(now)))
+      .returning({ id: subscribers.id });
+    if (taken.length > 0) claimed.push({ ...person, token });
+  }
+  return claimed;
+}
+
+/** The reminder could not be sent. The person can get it on the next try: the link is ended again. */
+export async function releaseReminder(db: Db, id: string): Promise<void> {
+  await db
+    .update(subscribers)
+    .set({ tokenExpiresAt: new Date(0), remindedAt: null })
+    .where(and(eq(subscribers.id, id), eq(subscribers.status, "pending")));
+}
+
 /** One entry for each call. Counts only: never an address. */
 export async function recordInvites(
   db: Db,
   actor: Actor,
   result: { sent: number; failed: number },
+  kind: InviteKind = "invite",
 ): Promise<void> {
   if (result.sent + result.failed === 0) return;
   await activityInsert(db, actor, {
-    action: "subscribers.invited",
+    action: kind === "reminder" ? "subscribers.reminded" : "subscribers.invited",
     targetType: "import",
     details: result,
   });
@@ -173,29 +244,43 @@ export interface InviteRunResult {
   problem: string | null;
 }
 
+/** The first email, or the one reminder. */
+export type InviteKind = "invite" | "reminder";
+
 export interface InviteRun {
   state: "idle" | "running";
+  /** Which kind of run is going, or null when none is. */
+  kind: InviteKind | null;
   startedAt: string | null;
   /** How the last run that ended went, or null if none has ended. */
-  last: (InviteRunResult & { endedAt: string }) | null;
+  last: (InviteRunResult & { endedAt: string; kind: InviteKind }) | null;
 }
 
 /** The run starts and ends are activity entries, so no table is needed. Counts and a sentence only. */
-export async function recordInviteRunStarted(db: Db, actor: Actor): Promise<void> {
+export async function recordInviteRunStarted(
+  db: Db,
+  actor: Actor,
+  kind: InviteKind = "invite",
+): Promise<void> {
   assertAllowed(actor, "subscribers.invite");
-  await activityInsert(db, actor, { action: "subscribers.invites_started", targetType: "import" });
+  await activityInsert(db, actor, {
+    action: "subscribers.invites_started",
+    targetType: "import",
+    details: { kind },
+  });
 }
 
 export async function recordInviteRunEnded(
   db: Db,
   actor: Actor,
   result: InviteRunResult,
+  kind: InviteKind = "invite",
 ): Promise<void> {
   assertAllowed(actor, "subscribers.invite");
   await activityInsert(db, actor, {
     action: "subscribers.invites_ended",
     targetType: "import",
-    details: { ...result },
+    details: { ...result, kind },
   });
 }
 
@@ -218,19 +303,32 @@ export async function readInviteRun(
     latest("subscribers.invites_ended"),
   ]);
   const last = ended ? { ...parseResult(ended.details), endedAt: ended.at.toISOString() } : null;
-  if (!started) return { state: "idle", startedAt: null, last };
+  if (!started) return { state: "idle", kind: null, startedAt: null, last };
   const over = ended !== undefined && ended.at.getTime() >= started.at.getTime();
   const stale = now.getTime() - started.at.getTime() > INVITE_RUN_STALE_MS;
+  const running = !over && !stale;
   return {
-    state: over || stale ? "idle" : "running",
+    state: running ? "running" : "idle",
+    kind: running ? parseKind(started.details) : null,
     startedAt: started.at.toISOString(),
     last,
   };
 }
 
-function parseResult(details: string): InviteRunResult {
+/** An entry from before reminders has no kind: it was the first email. */
+function parseKind(details: string | null): InviteKind {
+  try {
+    const value = JSON.parse(details ?? "{}") as { kind?: unknown };
+    return value.kind === "reminder" ? "reminder" : "invite";
+  } catch {
+    return "invite";
+  }
+}
+
+function parseResult(details: string): InviteRunResult & { kind: InviteKind } {
   const value = JSON.parse(details) as Partial<InviteRunResult>;
   return {
+    kind: parseKind(details),
     sent: typeof value.sent === "number" ? value.sent : 0,
     failed: typeof value.failed === "number" ? value.failed : 0,
     problem: typeof value.problem === "string" ? value.problem : null,

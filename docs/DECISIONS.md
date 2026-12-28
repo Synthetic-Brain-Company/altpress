@@ -1299,3 +1299,16 @@ Entry format:
 - **Trash and auto-drafts** are still left out. A page that is a draft in WordPress comes in as a draft, like a post.
 - **Tests.** Some existing tests changed on purpose, because what they checked is now the opposite: in the importer tests the page is listed, not left out, and the "left out" count test uses another kind of item. In `tests/import`, the real-style export file has an "About" page, so four tests now expect 4 items (3 posts and 1 page) where they expected 3, and one summary line uses the new posts-and-pages words. One dashboard test gained the `type` field in the body it expects. Each check is as strict as before. Nothing was loosened.
 - **Not built:** pages in the sitemap, a menu or page list on the reader site, page parents (`wp:post_parent`), changing a post into a page by hand.
+
+## D-107: One reminder for people who did not click
+
+**Status:** Proposed
+**Decision:**
+- **Owner presses, once.** A second button, "Send one reminder to N people", sits under the first on the same card. It shows the count, and nothing goes out until the owner presses it. This is the same approval as D-103. There is no automatic reminder and no timer.
+- **Who gets it.** A person from an import who is still waiting, was sent the first email, did not click, whose link has **ended**, and who has not been reminded. A person who confirmed, left or came from the sign-up form is never in it.
+- **One only.** The site marks the person (`subscribers.reminded_at`, migration 0029, one added column) in the same step that gives the new link, so two runs at once cannot send two. A reminder that fails to send is given back (the link is ended again, the mark is cleared), so the next press tries again. After a reminder, nothing in AltPress emails this person again.
+- **The first button changed.** "Waiting" now means **never asked**. Before, a person whose link ended counted as waiting again and the first button asked them again with the same words, with no limit. Now they move to the reminder count. A person whose first send failed is still waiting (the link is given back). `GET /invites` shows both counts (`waiting`, `reminders`). Callers of `POST /invites` that relied on a resend after the link ended get it from the reminder now, once.
+- **Same road as the first email.** The `SendInvites` Workflow takes `kind` (`invite` or `reminder`, default `invite`). One run at a time covers both, and the run state (two activity entries, D-105) holds the kind, so the card says which one is running. The reminder has its own subject ("Reminder: please confirm your subscription to ..."), its own words, a new link that works 48 hours, the stop link and the postal address (D-104). Idempotency key `remind-...`. The log holds counts only (`subscribers.reminded`).
+- **API.** Additive: `reminders` and `run.kind` on `GET /invites`, an optional body `{ "kind" }` on `POST /invites/run`.
+- **Tests.** Two existing checks changed on purpose, because of the rule above: the one that said a person is asked again after the link ended now says that is a reminder (the count at that time is 1, not 2). Two exact-match answers gained the new fields. Nothing was loosened.
+- **Not built:** a timer or automatic reminder, a second reminder, editing the reminder text, a list of who got it.

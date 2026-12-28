@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 90: Reminder email for people who did not click (branch `feat/invite-reminder`)
+
+**Date:** 2026-12-28
+**Scope:** One reminder, sent only when the owner presses a button, to imported people whose link ended without a click.
+**Done:** Migration 0029 (`subscribers.reminded_at`). Core: `countRemindable`, `claimReminders`, `releaseReminder`. The first email now counts only people never asked. `sendInviteBatch` and the `SendInvites` Workflow take a `kind`. `GET /invites` has `reminders` and `run.kind`. `POST /invites/run` takes `{ kind }`. A second button on the card. 17 new Workers tests, 2 dashboard tests.
+**Decisions:** D-107 (Proposed). It changes what "waiting" means for the first button.
+**Not done:** a timer, a second reminder, editing the text.
+**Status:** Complete
+
+---
+
 ## Session 89: WordPress pages (branch `feat/wordpress-pages`)
 
 **Date:** 2026-12-28

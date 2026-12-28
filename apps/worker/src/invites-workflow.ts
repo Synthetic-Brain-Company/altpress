@@ -1,6 +1,6 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
-import { type Actor, recordInviteRunEnded } from "@altpress/core";
+import { type Actor, type InviteKind, recordInviteRunEnded } from "@altpress/core";
 import { createDb, eq, user } from "@altpress/db";
 import { type InviteBatch, sendInviteBatch } from "./invite-batch";
 import { gateFetch } from "./resend-gate";
@@ -8,6 +8,8 @@ import { gateFetch } from "./resend-gate";
 /** Who pressed the button. The run acts as that owner, and checks they still are one. */
 export interface InviteRunParams {
   ownerId: string;
+  /** The first email (the default) or the one reminder (D-107). */
+  kind?: InviteKind;
 }
 
 /** Each step sends to this many people. A run has at most `MAX_STEPS` of them (50,000 people). */
@@ -67,7 +69,7 @@ export async function runSendInvites(
         : "The sending stopped because of a problem on our side. Press the button again to carry on.";
   }
   await step.do("write how it ended", async () => {
-    await recordInviteRunEnded(db, actor, { sent, failed, problem });
+    await recordInviteRunEnded(db, actor, { sent, failed, problem }, params.kind ?? "invite");
   });
 }
 
@@ -76,7 +78,7 @@ export class SendInvites extends WorkflowEntrypoint<Env, InviteRunParams> {
   override async run(event: Readonly<WorkflowEvent<InviteRunParams>>, step: WorkflowStep) {
     const gate = gateFetch(this.ctx.exports.ResendGate.getByName("resend"));
     await runSendInvites(this.env, event.payload, step, (actor, limit) =>
-      sendInviteBatch(this.env, actor, gate, limit),
+      sendInviteBatch(this.env, actor, gate, limit, event.payload.kind ?? "invite"),
     );
   }
 }
