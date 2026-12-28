@@ -3,7 +3,6 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Link,
   Navigate,
   Outlet,
   RouterProvider,
@@ -19,6 +18,7 @@ import { applyTheme, getStoredTheme, resolveTheme, type Theme } from "./lib/them
 import { useNewPost } from "./lib/use-new-post";
 import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
+import { Agents } from "./pages/agents";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { DataPage } from "./pages/data";
@@ -251,15 +251,7 @@ const routeTree = rootRoute.addChildren([
     page("/newsletter", Newsletter),
     page("/subscribers", Subscribers),
     soon("/analytics"),
-    page("/agents", () => (
-      <ComingSoon title="Agents">
-        <p className="mt-4 text-[13px]">
-          <Link to="/agents/activity" className="text-accent-ink underline">
-            Open the activity log
-          </Link>
-        </p>
-      </ComingSoon>
-    )),
+    page("/agents", Agents),
     page("/agents/activity", ActivityLog),
     page("/approvals", Approvals),
     page("/data", DataPage),

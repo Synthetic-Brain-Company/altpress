@@ -1359,3 +1359,15 @@ Entry format:
 - **Not built:** any agent, the screen for the caps, the choice of model by the owner, the owner's own Claude or OpenAI key, a search service, a daily call cap, a warning email at 80 percent, a per-run cost limit.
 - **Search.** A model does not search the web by itself. The Research agent needs a search service (Exa, Parallel Web Systems or Tavily) that returns clean page text, so that every fact has a saved source. Some catalog models have built-in search (for example a model with a web search tool in the responses format), but then the model company does the reading and we see less of what it read. The choice is for the Research agent change.
 - **Contract.** A new table, a new route pair, a new binding and a new core action: additive.
+
+## D-112: The Agents screen
+
+**Status:** Proposed
+**Decision:**
+- The `/agents` page, which was a "coming soon" page, is now the screen for the helper agents' budgets and switches (`docs/SCREENS.md` screen 16). It reads and writes `/api/v1/agents` (D-111) and nothing else. No API change.
+- **The budget is typed in dollars**, up to two decimals (`5`, `7.50`, `$12`), from 0 to 1000. The page turns it into cents. A value that is not an amount is shown as a problem under the box and cannot be saved.
+- **"Pause all agents"** is a secondary button in the page header. When all agents are paused it becomes the one main (indigo) button, "Turn all agents back on", and each agent's own switch is locked, because the API shows an agent as paused when the kill switch is on and the page cannot tell its own switch from that.
+- **Honest labels.** Both cards say "Coming soon" and "This agent is not built yet. You can set its budget now." The page does not claim an agent runs.
+- Teal marks the cards because they are agents (a thin teal bar and the word "Agent"). Indigo is only for the one main button. Every state has an icon and a word.
+- **Tested** by rendering the page to HTML in unit tests for each state (loading, error, calm, warning and used up, one agent paused, all paused). There is no browser test of clicking yet, and the page was not looked at in a real browser by Claude.
+- **Not built:** "last run" on a card, the pause button in the top bar, screen 17 (one agent's settings).
