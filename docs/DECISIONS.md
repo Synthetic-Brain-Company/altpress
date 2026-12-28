@@ -1321,3 +1321,12 @@ Entry format:
 - New core function `listPublishedPageAddresses` (slug and publish date only, no text). The post list and the feed still hold posts only. A draft, a deleted page and a post never appear in it.
 - **Not built:** pages in `llms.txt` or the feed, a menu or list of pages on the reader site, page parents.
 - **Test note:** the line in `sitemap.xml.ts` that adds the pages cannot be run in a test (the file imports Astro). The function behind it is tested, including the 500 limit.
+
+## D-109: The sign-up confirmation email has the same footer
+
+**Status:** Proposed
+**Decision:**
+- The confirm email that a reader gets after they use the sign-up form now ends like the one for imported people (D-104): a "Do not want it? Stop here" link for that person (the signed link of D-104, which works for a person who has not confirmed yet), and the site name and postal address. The mail also carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+- **A part that is not set up is left out, and the sign-up still works.** No postal address saved: no address lines. No fingerprint key: no stop link and no headers. This differs from the confirm email for imported people, which is not sent without a postal address, because that email goes to people who never asked. This one answers a reader's own request, and a missing setting must not turn readers away.
+- `requestSubscription` now answers with the person's `id` next to `email` and `token` (additive).
+- **Not built:** the footer in the sign-up email for a reader who asked again (it is the same code, so it has it), a footer on the "You are subscribed" page.
