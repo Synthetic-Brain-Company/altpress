@@ -90,6 +90,7 @@ describe("the tools", () => {
         "list_approvals",
         "list_categories",
         "list_media",
+        "list_subscribers_count",
         "list_tags",
         "request_publish",
         "request_send",

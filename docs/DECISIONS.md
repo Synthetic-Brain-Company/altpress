@@ -1330,3 +1330,14 @@ Entry format:
 - **A part that is not set up is left out, and the sign-up still works.** No postal address saved: no address lines. No fingerprint key: no stop link and no headers. This differs from the confirm email for imported people, which is not sent without a postal address, because that email goes to people who never asked. This one answers a reader's own request, and a missing setting must not turn readers away.
 - `requestSubscription` now answers with the person's `id` next to `email` and `token` (additive).
 - **Not built:** the footer in the sign-up email for a reader who asked again (it is the same code, so it has it), a footer on the "You are subscribed" page.
+
+## D-110: The `list_subscribers_count` tool
+
+**Status:** Proposed
+**Decision:**
+- The MCP tool that `docs/API.md` listed as "not built, no subscriber data yet" is built. It answers `{ total, byStatus: { pending, confirmed, unsubscribed, bounced, complained } }`, and nothing else: no address, no name, no ID.
+- **A narrow scope.** It needs `subscribers:count`, which could be put on a key before but opened nothing. A new action `subscribers.count` in `packages/core` maps to it. A key with only `subscribers:count` cannot list, export, erase or invite subscribers (a test shows it). A key with `subscribers:read` is not enough: counting is its own scope, so a script that only needs numbers is never given the list.
+- **Roles.** Owner and Editor may count, as they may read the list. An Author may not.
+- **Not offered to a connected app.** The scopes on the OAuth consent screen are unchanged. Only an agent key made by the owner can have this scope.
+- **Not built:** counts by topic (a person's topic choice is not kept in AltPress yet), and `get_stats` (there are no analytics tables yet).
+- **Contract.** A new tool and a new core function: additive. The tool list test and one hard-coded list in an existing test gained the new name; nothing was removed.

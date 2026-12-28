@@ -313,6 +313,24 @@ export async function countSubscribers(
   actor: Actor,
 ): Promise<{ total: number; byStatus: Record<SubscriberStatus, number> }> {
   assertAllowed(actor, "subscribers.read");
+  return countByStatus(db);
+}
+
+/**
+ * The same counts, for the one door that may only count: a key with `subscribers:count` (D-110).
+ * It sees numbers, never an address.
+ */
+export async function countSubscriberStatuses(
+  db: Db,
+  actor: Actor,
+): Promise<{ total: number; byStatus: Record<SubscriberStatus, number> }> {
+  assertAllowed(actor, "subscribers.count");
+  return countByStatus(db);
+}
+
+async function countByStatus(
+  db: Db,
+): Promise<{ total: number; byStatus: Record<SubscriberStatus, number> }> {
   const rows = await db
     .select({ status: subscribers.status, count: sql<number>`count(*)` })
     .from(subscribers)

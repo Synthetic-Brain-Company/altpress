@@ -28,6 +28,7 @@ export type Action =
   | "posts.publish"
   | "issues.send"
   | "subscribers.read"
+  | "subscribers.count"
   | "subscribers.export"
   | "subscribers.erase"
   | "settings.manage"
@@ -58,6 +59,7 @@ const EDITOR_ACTIONS: readonly Action[] = [
   "posts.publish",
   "issues.send",
   "subscribers.read",
+  "subscribers.count",
   "approvals.read",
   "approvals.decide",
 ];
@@ -72,6 +74,8 @@ const KEY_RULES: Partial<Record<Action, { scope: Scope; decision: Decision }>> =
   "posts.publish": { scope: "publish:request", decision: "needs_approval" },
   "issues.send": { scope: "send:request", decision: "needs_approval" },
   "subscribers.read": { scope: "subscribers:read", decision: "allow" },
+  // Only how many people have each status. No address, no name (D-110).
+  "subscribers.count": { scope: "subscribers:count", decision: "allow" },
 };
 
 /** The one place that says who may do what. Anything not listed here is refused. */

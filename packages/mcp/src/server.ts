@@ -2,6 +2,7 @@ import {
   type Actor,
   type ApprovalRecord,
   CoreError,
+  countSubscriberStatuses,
   createDraft,
   getPost,
   listApprovals,
@@ -32,6 +33,7 @@ export const TOOL_NAMES = [
   "list_tags",
   "list_categories",
   "list_media",
+  "list_subscribers_count",
 ] as const;
 
 /** The scopes the tools above use. A connected app (OAuth) can be given these and no others. */
@@ -437,6 +439,32 @@ export function createAltPressServer(
         return ok(`Found ${categories.length} categor${categories.length === 1 ? "y" : "ies"}.`, {
           categories,
         });
+      }),
+  );
+
+  server.registerTool(
+    "list_subscribers_count",
+    {
+      title: "Count subscribers",
+      description:
+        "How many people have each status (pending, confirmed, unsubscribed, bounced, complained) and the total. Numbers only: no address and no name. Needs the subscribers:count scope.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        total: z.number(),
+        byStatus: z.object({
+          pending: z.number(),
+          confirmed: z.number(),
+          unsubscribed: z.number(),
+          bounced: z.number(),
+          complained: z.number(),
+        }),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    () =>
+      guarded(async () => {
+        const { total, byStatus } = await countSubscriberStatuses(db, actor);
+        return ok(`${total} ${total === 1 ? "person" : "people"} in all.`, { total, byStatus });
       }),
   );
 
