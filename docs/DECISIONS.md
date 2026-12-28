@@ -1295,7 +1295,7 @@ Entry format:
 **Decision:**
 - **Same road as posts.** The importer reads `page` items with a `type`. `POST /imports/wordpress/posts` takes `type: "post" | "page"` (default `post`, so old callers work). A page is saved as a **draft** with `kind: "page"`. Nothing is published or sent. The key is still `wordpress:{host}:{id}`, and WordPress IDs are one number space, so a page and a post never clash.
 - **What a page keeps.** Title, text, pictures (copied the same way), the date, the address, and the old address as a redirect. It has no tags and no category: the importer leaves them out, and the server ignores them for a page too.
-- **Where a published page shows.** At its address (`/about`), as the reader site already did for `kind: page`. Not in the home list, the tag and category pages, the feed or the sitemap, which only list posts. A newsletter cannot be sent for a page (already so).
+- **Where a published page shows.** At its address (`/about`), as the reader site already did for `kind: page`. Not in the home list, the tag and category pages or the feed, which only list posts. The sitemap lists pages since D-108. A newsletter cannot be sent for a page (already so).
 - **Trash and auto-drafts** are still left out. A page that is a draft in WordPress comes in as a draft, like a post.
 - **Tests.** Some existing tests changed on purpose, because what they checked is now the opposite: in the importer tests the page is listed, not left out, and the "left out" count test uses another kind of item. In `tests/import`, the real-style export file has an "About" page, so four tests now expect 4 items (3 posts and 1 page) where they expected 3, and one summary line uses the new posts-and-pages words. One dashboard test gained the `type` field in the body it expects. Each check is as strict as before. Nothing was loosened.
 - **Not built:** pages in the sitemap, a menu or page list on the reader site, page parents (`wp:post_parent`), changing a post into a page by hand.
@@ -1312,3 +1312,12 @@ Entry format:
 - **API.** Additive: `reminders` and `run.kind` on `GET /invites`, an optional body `{ "kind" }` on `POST /invites/run`.
 - **Tests.** Two existing checks changed on purpose, because of the rule above: the one that said a person is asked again after the link ended now says that is a reminder (the count at that time is 1, not 2). Two exact-match answers gained the new fields. Nothing was loosened.
 - **Not built:** a timer or automatic reminder, a second reminder, editing the reminder text, a list of who got it.
+
+## D-108: Live pages are in the sitemap
+
+**Status:** Proposed
+**Decision:**
+- `/sitemap.xml` now lists every live page (up to 500, oldest first) next to the posts, with its `lastmod`. A page is found by search engines this way, because it is not in the home list, the tag and category pages or the feed.
+- New core function `listPublishedPageAddresses` (slug and publish date only, no text). The post list and the feed still hold posts only. A draft, a deleted page and a post never appear in it.
+- **Not built:** pages in `llms.txt` or the feed, a menu or list of pages on the reader site, page parents.
+- **Test note:** the line in `sitemap.xml.ts` that adds the pages cannot be run in a test (the file imports Astro). The function behind it is tested, including the 500 limit.

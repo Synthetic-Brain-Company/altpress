@@ -154,6 +154,26 @@ export async function listPublishedPosts(
   };
 }
 
+/**
+ * The addresses of the live pages (About, Contact), oldest first, for the sitemap. Pages are not in
+ * the home list, the tag pages or the feed, so the sitemap is how a search engine finds them.
+ * At most `limit` (500), which is far more than a site has.
+ */
+export async function listPublishedPageAddresses(
+  db: Db,
+  limit = 500,
+): Promise<{ slug: string; publishedAt: Date }[]> {
+  const rows = await db
+    .select({ slug: posts.slug, publishedAt: posts.publishedAt })
+    .from(posts)
+    .where(and(LIVE, eq(posts.kind, "page")))
+    .orderBy(posts.publishedAt, posts.id)
+    .limit(Math.min(Math.max(Math.trunc(limit), 1), 500));
+  return rows.flatMap((row) =>
+    row.publishedAt ? [{ slug: row.slug, publishedAt: row.publishedAt }] : [],
+  );
+}
+
 /** One live post or page by its slug, or null. */
 export async function getPublishedPost(db: Db, slug: string): Promise<PublicPost | null> {
   if (typeof slug !== "string" || slug.length === 0 || slug.length > MAX_SLUG_LENGTH) return null;

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { listPublicTerms, listPublishedPosts } from "@altpress/core";
+import { listPublicTerms, listPublishedPageAddresses, listPublishedPosts } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import type { APIRoute } from "astro";
 import { READER_HEADERS, sitemapXml, siteOrigin } from "../reader";
@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
   const origin = siteOrigin(env.SITE_URL);
   if (origin === "") return new Response("SITE_URL is not set.", { status: 404 });
   const db = createDb(env.DB);
-  const items: Awaited<ReturnType<typeof listPublishedPosts>>["items"] = [];
+  const items: { slug: string; publishedAt: Date }[] = [];
   let terms: Awaited<ReturnType<typeof listPublicTerms>> = { tags: [], categories: [] };
   try {
     let cursor: string | undefined;
@@ -21,6 +21,8 @@ export const GET: APIRoute = async () => {
       if (!result.nextCursor) break;
       cursor = result.nextCursor;
     }
+    // Pages are not in the post list, so they are added here.
+    items.push(...(await listPublishedPageAddresses(db)));
     terms = await listPublicTerms(db);
   } catch {
     // A site that is not set up yet has no posts table. The list is empty.
