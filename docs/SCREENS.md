@@ -250,6 +250,8 @@ There is one "Pause all agents" button in the top bar. A writer should be able t
 
 Ideas from: the Microsoft guidelines for human and AI interaction, which ask for clear limits and a global way to turn the system off.
 
+Built so far (D-112): the page at `/agents`. It has the note that agents never publish, send or delete, a card for each of the two first agents (Research and Newsletter writing) with what it does, a state with an icon and a word (On, Close to the budget, Budget used up, Paused), this month's spend against its budget with a progress bar, a box for the monthly budget in dollars, and a pause button. "Pause all agents" is in the page header, not in the top bar. When it is on, a line says all agents are paused, the button becomes "Turn all agents back on" and each agent's own switch is locked. A quiet row lists the planned agents. Both cards say "Coming soon", because no agent is built yet. Not built: "last run" on a card (there are no runs yet), the "Pause all agents" button in the top bar, and the agent settings screen (17).
+
 *Picture in the Claude Doc: Agents, light theme*
 
 *Picture in the Claude Doc: Agents, dark theme*

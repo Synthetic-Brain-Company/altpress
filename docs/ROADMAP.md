@@ -73,7 +73,7 @@ Done when: Claude, connected by MCP, makes a draft and asks to publish, and the 
 
 Newsletter writing agent, then Research agent, as in `docs/AI_AGENTS.md`. AI Gateway, budgets and the kill switch.
 
-Built so far (D-111): the shared base. A run log (`agent_runs`), a monthly cap and a pause switch for each agent, the kill switch, and one safe door to a Workers AI model (`runModel`). No agent exists yet. Next: the Research agent itself, with a search service (Exa, Parallel or Tavily, to be chosen) and a dashboard screen for the caps.
+Built so far (D-111): the shared base. A run log (`agent_runs`), a monthly cap and a pause switch for each agent, the kill switch, and one safe door to a Workers AI model (`runModel`). No agent exists yet. The dashboard screen for the caps is built (D-112). Next: the Research agent itself, with a search service (Exa, Parallel or Tavily, to be chosen).
 
 Done when: each agent makes a useful draft, stays inside its budget, and can't publish or send.
 

@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 95: Agents screen (branch `feat/agents-screen`)
+
+**Date:** 2026-12-28
+**Scope:** A dashboard screen for the agent budgets and switches built in D-111.
+**Done:** `/agents` now shows both agents with state, spend, a progress bar, a budget box in dollars and a pause button, plus "Pause all agents" and a row of planned agents. New: `lib/agents.ts`, `pages/agents.tsx`, and tests for both (23 unit tests, new files). The "coming soon" stub is gone from `app.tsx`. No API, database or config change. SCREENS.md and D-112.
+**Decisions:** D-112 (Proposed).
+**Not done:** a look in a real browser (not possible here without a sign-in), clicking tests, "last run", the top-bar pause button, screen 17.
+**Status:** Complete
+
+---
+
 ## Session 94: Shared base for the helper agents (branch `feat/agent-base`)
 
 **Date:** 2026-12-28
