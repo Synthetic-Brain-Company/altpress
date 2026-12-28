@@ -112,10 +112,14 @@ export async function call<T>(
       ...init,
       credentials: "same-origin",
       // A form sets its own content type (it has to carry the boundary). Everything else is JSON.
+      // A caller may add headers of its own (an Idempotency-Key). They are kept.
       headers:
         init.body && !(init.body instanceof FormData)
-          ? { "content-type": "application/json" }
-          : undefined,
+          ? {
+              ...(init.headers as Record<string, string> | undefined),
+              "content-type": "application/json",
+            }
+          : (init.headers as Record<string, string> | undefined),
     });
   } catch {
     throw new ApiProblem(

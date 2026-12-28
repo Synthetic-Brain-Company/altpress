@@ -28,12 +28,21 @@ export const agentsApi = {
 };
 
 /** What each agent does, in one sentence, as the owner reads it. */
-export const AGENT_INFO: Record<AgentName, { label: string; detail: string }> = {
+export interface AgentInfo {
+  label: string;
+  detail: string;
+  /** The page where the agent is used. Empty while the agent is not built. */
+  page: string;
+}
+
+export const AGENT_INFO: Record<AgentName, AgentInfo> = {
   research: {
+    page: "/agents/research",
     label: "Research",
     detail: "Finds sources for a story and hands back a short pack where every fact has a link.",
   },
   newsletter: {
+    page: "",
     label: "Newsletter writing",
     detail: "Turns your posts and notes into a newsletter draft for you to edit.",
   },
