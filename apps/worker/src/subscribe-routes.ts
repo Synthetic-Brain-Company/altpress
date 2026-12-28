@@ -2,6 +2,7 @@ import {
   CoreError,
   confirmSubscription,
   loadBotCheck,
+  loadPostalAddress,
   READING_INSIGHTS_WORDING,
   releaseSubscriptionRequest,
   requestSubscription,
@@ -17,6 +18,7 @@ import { siteInfo } from "./site";
 import { overSubscribeLimit } from "./subscribe-limit";
 import { syncSubscribers } from "./subscriber-sync";
 import { verifyTurnstile } from "./turnstile";
+import { signUnsubscribeToken } from "./unsubscribe-token";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -185,6 +187,16 @@ export function subscribeRoutes(
     }
     const { siteName } = await siteInfo(c.env);
     const link = `${origin}/confirm/${request.send.token}`;
+    // The same footer as the confirm email for imported people (D-104): a stop link and the postal
+    // address. A part that is not set up is left out, so a missing address never blocks a sign-up.
+    const postalAddress = await loadPostalAddress(createDb(c.env.DB));
+    const stop = c.env.FINGERPRINT_KEY
+      ? `${origin}/unsubscribe/${await signUnsubscribeToken(c.env.FINGERPRINT_KEY, request.send.id)}`
+      : null;
+    const footer = [
+      stop ? `Do not want it? Stop here and we will not email you again:\n${stop}` : "",
+      postalAddress ? `${siteName}\n${postalAddress}` : "",
+    ].filter((part) => part !== "");
     try {
       const gate =
         c.env.ENV === "test"
@@ -193,7 +205,15 @@ export function subscribeRoutes(
       await emailFor(c.env, gate).send({
         to: request.send.email,
         subject: `Confirm your subscription to ${siteName}`,
-        text: `Open this link to confirm your subscription to ${siteName}:\n\n${link}\n\nThe link works for 48 hours. If you did not ask for this, ignore this email and nothing will happen.`,
+        text: `Open this link to confirm your subscription to ${siteName}:\n\n${link}\n\nThe link works for 48 hours. If you did not ask for this, ignore this email and nothing will happen.${footer.length > 0 ? `\n\n${footer.join("\n\n")}` : ""}`,
+        ...(stop
+          ? {
+              headers: {
+                "List-Unsubscribe": `<${stop}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            }
+          : {}),
         idempotencyKey: `confirm-${request.send.token.slice(0, 16)}`,
       });
     } catch {

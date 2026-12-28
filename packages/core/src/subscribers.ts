@@ -56,7 +56,7 @@ export function normalizeEmail(value: unknown): string | null {
 
 /** What the caller must do after a sign-up: send this link, or nothing. The reader sees the same answer either way. */
 export interface SubscriptionRequest {
-  send: { email: string; token: string } | null;
+  send: { id: string; email: string; token: string } | null;
 }
 
 /**
@@ -106,7 +106,7 @@ export async function requestSubscription(
         { action: "subscriber.requested", targetType: "subscriber", targetId: id },
       ),
     ]);
-    return { send: { email, token } };
+    return { send: { id, email, token } };
   }
 
   if (existing.status !== "pending") return { send: null };
@@ -117,7 +117,7 @@ export async function requestSubscription(
     .update(subscribers)
     .set({ tokenHash, tokenExpiresAt, requestedAt: now })
     .where(and(eq(subscribers.id, existing.id), eq(subscribers.status, "pending")));
-  return { send: { email, token } };
+  return { send: { id: existing.id, email, token } };
 }
 
 export type ConfirmResult = "confirmed" | "expired" | "unknown";

@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 92: Footer in the sign-up confirmation email (branch `feat/signup-footer`)
+
+**Date:** 2026-12-28
+**Scope:** The confirm email after the sign-up form gets a stop link, the postal address and the one-click headers.
+**Done:** `requestSubscription` gives the person's `id`. The `/subscribe` route builds the footer, and leaves out a part that is not set up. 7 new Workers tests in a new file. D-109.
+**Decisions:** D-109 (Proposed).
+**Not done:** nothing planned.
+**Status:** Complete
+
+---
+
 ## Session 91: Pages in the sitemap (branch `feat/pages-in-sitemap`)
 
 **Date:** 2026-12-28
