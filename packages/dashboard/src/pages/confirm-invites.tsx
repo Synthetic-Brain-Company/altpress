@@ -1,8 +1,15 @@
 import { AlertTriangle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { type InviteStatus, inviteSummary, invitesApi } from "../lib/confirm-invites";
+import {
+  type InviteKind,
+  type InviteStatus,
+  inviteSummary,
+  invitesApi,
+} from "../lib/confirm-invites";
 import { ApiProblem } from "../lib/settings-api";
 
+const PLAIN_BUTTON =
+  "inline-flex h-8 items-center gap-1.5 rounded-md border border-subtle px-3 text-[13px] hover:bg-hover";
 const MAIN_BUTTON =
   "inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50";
 
@@ -47,10 +54,16 @@ export function ConfirmInvites() {
     return () => clearInterval(timer);
   }, [running, load]);
 
-  async function start() {
+  async function start(kind: InviteKind) {
     try {
-      const answer = await invitesApi.start();
-      await load(answer.started || answer.running ? null : "Nobody is waiting for an email.");
+      const answer = await invitesApi.start(kind);
+      await load(
+        answer.started || answer.running
+          ? null
+          : kind === "reminder"
+            ? "Nobody can get a reminder now."
+            : "Nobody is waiting for an email.",
+      );
     } catch (error) {
       await load(error instanceof ApiProblem ? error.message : "Something went wrong. Try again.");
     }
@@ -93,7 +106,7 @@ function Ready({
 }: {
   status: InviteStatus;
   message: string | null;
-  start: () => Promise<void>;
+  start: (kind: InviteKind) => Promise<void>;
 }) {
   const last = status.run.last;
   if (status.run.state === "running") {
@@ -101,8 +114,9 @@ function Ready({
       <div className="mt-3" aria-live="polite">
         <p className="flex items-start gap-1.5 text-[13px]">
           <Loader2 size={14} aria-hidden className="mt-0.5 shrink-0 animate-spin" />
-          Sending in the background. {people(status.waiting)} still waiting, {people(status.live)}{" "}
-          with an email and a link.
+          {status.run.kind === "reminder"
+            ? `Sending the reminder in the background. ${people(status.reminders)} can still get it, ${people(status.live)} with a working link.`
+            : `Sending in the background. ${people(status.waiting)} still waiting, ${people(status.live)} with an email and a link.`}
         </p>
         <p className="mt-1 text-xs text-muted">
           You can leave this page. Come back to see how it went.
@@ -115,11 +129,27 @@ function Ready({
       {status.waiting === 0 ? (
         <p className="text-[13px]">Nobody from an import is waiting for an email.</p>
       ) : (
-        <button type="button" className={MAIN_BUTTON} onClick={() => void start()}>
+        <button type="button" className={MAIN_BUTTON} onClick={() => void start("invite")}>
           <Mail size={14} aria-hidden />
           Send confirmation to {people(status.waiting)}
         </button>
       )}
+      {status.reminders > 0 ? (
+        <div className="mt-4">
+          <p className="text-[13px] text-muted">
+            {people(status.reminders)} got the email and did not click, and their link has ended.
+            They can get one reminder with a new link, and no more. Nobody gets a second one.
+          </p>
+          <button
+            type="button"
+            className={`${PLAIN_BUTTON} mt-2`}
+            onClick={() => void start("reminder")}
+          >
+            <Mail size={14} aria-hidden />
+            Send one reminder to {people(status.reminders)}
+          </button>
+        </div>
+      ) : null}
       {message ? (
         <p role="alert" className="mt-2 flex items-start gap-1.5 text-[13px] text-danger-ink">
           <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0" />
@@ -134,7 +164,7 @@ function Ready({
             <CheckCircle2 size={14} aria-hidden className="mt-0.5 shrink-0" />
           )}
           <span>
-            Last run:{" "}
+            Last run, {last.kind === "reminder" ? "reminder" : "first email"}:{" "}
             {inviteSummary({ sent: last.sent, waiting: 0, message: null, stopped: "none" })}
             {last.failed > 0 ? ` ${people(last.failed)} could not be sent.` : ""}
             {last.problem

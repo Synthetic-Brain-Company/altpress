@@ -103,11 +103,11 @@ describe("claimInvites", () => {
     expect(await claimInvites(db(), owner, NOW)).toEqual([]);
   });
 
-  it("asks again after the link has ended, and after a failed send", async () => {
+  it("asks again after a failed send, but not after the link has ended (that is a reminder)", async () => {
     await add(["a@example.com", "b@example.com"]);
     const [a] = await claimInvites(db(), owner, NOW, 1);
     expect(await countWaitingInvites(db(), owner, NOW)).toBe(1);
-    expect(await countWaitingInvites(db(), owner, LATER)).toBe(2);
+    expect(await countWaitingInvites(db(), owner, LATER)).toBe(1);
     await releaseInvite(db(), (await byEmail(a?.email ?? ""))?.id ?? "");
     expect(await countWaitingInvites(db(), owner, NOW)).toBe(2);
     expect((await claimInvites(db(), owner, LATER)).map((i) => i.email)).toEqual([
@@ -198,7 +198,12 @@ describe("/api/v1/invites", () => {
     const count = await call("GET", { cookie });
     expect(count.headers.get("cache-control")).toBe("no-store");
     expect(await count.json()).toEqual({
-      data: { waiting: 12, live: 0, run: { state: "idle", startedAt: null, last: null } },
+      data: {
+        waiting: 12,
+        live: 0,
+        reminders: 0,
+        run: { state: "idle", kind: null, startedAt: null, last: null },
+      },
     });
 
     const first = await call("POST", { cookie });

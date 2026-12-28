@@ -1,12 +1,15 @@
 import {
   countLiveInvites,
+  countRemindable,
   countWaitingInvites,
+  type InviteKind,
   readInviteRun,
   recordInviteRunEnded,
   recordInviteRunStarted,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { type Context, Hono } from "hono";
+import { z } from "zod";
 import { inviteSetupProblem, sendInviteBatch } from "./invite-batch";
 import { startInvitesWorkflow } from "./invites-start";
 import { type OwnerEnvironment, ownerGuard } from "./owner-guard";
@@ -18,6 +21,9 @@ function gateFor(c: Context<OwnerEnvironment>): typeof fetch | undefined {
     ? undefined
     : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
 }
+
+/** The body of `POST /run`: which email to send. Left out, it is the first email. */
+const runBody = z.object({ kind: z.enum(["invite", "reminder"]).default("invite") }).strict();
 
 function error(code: string, message: string) {
   return { error: { code, message, field: null } };
@@ -33,7 +39,7 @@ function error(code: string, message: string) {
  *   a person who has a link that works is not sent another.
  */
 export function invitesRoutes(
-  options: { start?: (params: { ownerId: string }) => Promise<boolean> } = {},
+  options: { start?: (params: { ownerId: string; kind: InviteKind }) => Promise<boolean> } = {},
 ) {
   const app = new Hono<OwnerEnvironment>();
   app.use(
@@ -51,43 +57,54 @@ export function invitesRoutes(
   app.get("/", async (c) => {
     const db = createDb(c.env.DB);
     const actor = c.get("actor");
-    const [waiting, live, run] = await Promise.all([
+    const [waiting, live, reminders, run] = await Promise.all([
       countWaitingInvites(db, actor),
       countLiveInvites(db, actor),
+      countRemindable(db, actor),
       readInviteRun(db, actor),
     ]);
-    return c.json({ data: { waiting, live, run } });
+    return c.json({ data: { waiting, live, reminders, run } });
   });
 
   /**
    * Starts the background run that sends the email to everyone who is waiting, and answers at once
    * with 202. The page then reads `GET /` to show progress. If a run is already going, or nobody
-   * is waiting, nothing starts and `started` is false.
+   * is waiting, nothing starts and `started` is false. `{ "kind": "reminder" }` sends the one
+   * reminder to people whose link ended without a click (D-107). `waiting` is the count for it.
    */
   app.post("/run", async (c) => {
     const db = createDb(c.env.DB);
     const actor = c.get("actor");
+    const text = await c.req.text();
+    const parsed = runBody.safeParse(
+      text.trim() === "" ? {} : await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(error("invalid_input", 'The kind must be "invite" or "reminder".'), 400);
+    }
+    const { kind } = parsed.data;
     const problem = await inviteSetupProblem(c.env);
     if (problem) {
       return c.json(error(problem.code, problem.message), problem.code === "conflict" ? 409 : 503);
     }
-    const waiting = await countWaitingInvites(db, actor);
+    const waiting = await (kind === "reminder" ? countRemindable : countWaitingInvites)(db, actor);
     const run = await readInviteRun(db, actor);
     if (waiting === 0 || run.state === "running") {
       return c.json({ data: { started: false, waiting, running: run.state === "running" } });
     }
     // The start is written first, so the page sees "running" at once.
-    await recordInviteRunStarted(db, actor);
-    const params = { ownerId: actor.type === "user" ? actor.id : "" };
+    await recordInviteRunStarted(db, actor, kind);
+    const params = { ownerId: actor.type === "user" ? actor.id : "", kind };
     const started = await (options.start ?? ((p) => startInvitesWorkflow(() => c.executionCtx, p)))(
       params,
     );
     if (!started) {
-      await recordInviteRunEnded(db, actor, {
-        sent: 0,
-        failed: 0,
-        problem: "The sending could not start. Try again.",
-      });
+      await recordInviteRunEnded(
+        db,
+        actor,
+        { sent: 0, failed: 0, problem: "The sending could not start. Try again." },
+        kind,
+      );
       return c.json(
         error("unavailable", "We could not start sending. Try again in a minute."),
         503,

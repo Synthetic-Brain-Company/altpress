@@ -476,6 +476,8 @@ export const subscribers = sqliteTable(
     confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
     /** When the Resend contact was made. Empty until then, so the clock can try again. */
     resendSyncedAt: integer("resend_synced_at", { mode: "timestamp_ms" }),
+    /** When the one reminder for an imported person was sent (D-107). Empty until then. */
+    remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

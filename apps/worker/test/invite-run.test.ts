@@ -80,6 +80,7 @@ describe("the run state", () => {
     const t = new Date("2026-12-26T10:00:00Z");
     expect(await readInviteRun(db(), owner, t)).toEqual({
       state: "idle",
+      kind: null,
       startedAt: null,
       last: null,
     });

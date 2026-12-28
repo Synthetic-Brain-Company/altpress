@@ -10,23 +10,35 @@ export interface InviteBatch {
 const BASE = "/api/v1/invites";
 
 /** How the page sees the sending: who waits, who has a link, and the background run. */
+export type InviteKind = "invite" | "reminder";
+
 export interface InviteStatus {
+  /** People who were never emailed. */
   waiting: number;
   live: number;
+  /** People who did not click and can get the one reminder (D-107). */
+  reminders: number;
   run: {
     state: "idle" | "running";
+    kind: InviteKind | null;
     startedAt: string | null;
-    last: { sent: number; failed: number; problem: string | null; endedAt: string } | null;
+    last: {
+      sent: number;
+      failed: number;
+      problem: string | null;
+      endedAt: string;
+      kind: InviteKind;
+    } | null;
   };
 }
 
 export const invitesApi = {
   status: () => call<{ data: InviteStatus }>("", {}, BASE).then((a) => a.data),
-  /** Starts the background run. It answers at once. */
-  start: () =>
+  /** Starts the background run: the first email, or the one reminder. It answers at once. */
+  start: (kind: InviteKind = "invite") =>
     call<{ data: { started: boolean; waiting: number; running: boolean } }>(
       "/run",
-      { method: "POST", body: "{}" },
+      { method: "POST", body: JSON.stringify({ kind }) },
       BASE,
     ).then((a) => a.data),
   send: () =>
