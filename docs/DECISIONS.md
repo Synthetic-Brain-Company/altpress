@@ -1371,3 +1371,19 @@ Entry format:
 - Teal marks the cards because they are agents (a thin teal bar and the word "Agent"). Indigo is only for the one main button. Every state has an icon and a word.
 - **Tested** by rendering the page to HTML in unit tests for each state (loading, error, calm, warning and used up, one agent paused, all paused). There is no browser test of clicking yet, and the page was not looked at in a real browser by Claude.
 - **Not built:** "last run" on a card, the pause button in the top bar, screen 17 (one agent's settings).
+
+## D-113: The Research agent, first version (Exa)
+
+**Status:** Proposed
+**Decision:**
+- **Exa is the first search service.** Mridu chose it on 28 Dec 2026 after the docs were read. The page text comes with the search at no extra cost, the free credit is $10 a month, and the terms do not say that results may not be stored. Parallel's customer terms say results must not be cached or stored and that Parallel may train on inputs and outputs, so it does not fit a product that saves packs. **Mridu has not yet read Exa's own terms** (the page is a PDF that could not be read here). This is open until Mridu has.
+- **One small interface.** The agent asks a `SearchProvider`. `exaSearch` is the first one. The key stays inside it. Another service later means one more provider.
+- **The key** is saved encrypted as the secret `exa.apiKey` (owner only, `GET`/`PUT`/`DELETE /api/v1/agents/search-key`), shown only as its last 4 characters. The Worker route decrypts it and gives it to the search client. The agent package never reads a key (a new approval test checks this). The model sees only the question and the pages.
+- **One run is one request**, not a Workflow yet: a search, one model call, one saved pack. `POST /api/v1/research` for the owner and editors, never a key. The search cost (from Exa's `costDollars`, or $0.01 if it does not say) and the model cost are both counted in `agent_runs`, also when the run fails after the search. The existing monthly cap and pause switches apply (D-111).
+- **No fact without a source, in code.** The model answers with JSON. A fact whose source numbers do not exist is saved as "could not confirm". Pages are given to the model as untrusted text, a page cannot close its own block, and the agent has no tool at all, so nothing in a page can trigger one.
+- **The pack holds no page text**, only the address, title and date of each source, because Exa's terms on storing are not read yet. "Saved copies so links never die" (R2) waits for that.
+- **Retries.** `Idempotency-Key` gives back the first pack and does not search or charge again.
+- **New table** `research_packs` (`rpk_` IDs), migration 0031, additive.
+- **New error codes** (additive): `agent_paused`, `agent_budget_reached`, `search_key_missing`, `no_sources`, `search_refused`, `search_no_credit`, `search_rate_limited`, `search_failed`, `search_bad_reply`, `model_failed`, `model_bad_reply`.
+- **Not tested against the real Exa or the real Workers AI.** The request shape follows the Exa quickstart (28 Dec 2026). The first real run may show a different field name or a model answer that is not JSON (`model_bad_reply`).
+- **Not built:** the dashboard (key box, ask box, pack view), sub-questions, saved page copies, Vectorize, the beat scan, deep levels, other search services, a daily call cap.

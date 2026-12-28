@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 96: Research agent, first version (branch `feat/research-agent`)
+
+**Date:** 2026-12-28
+**Scope:** The Research agent as an API: an Exa key, a run that searches and writes a pack with sources, and saved packs.
+**Done:** Migration 0031 (`research_packs`). Core: `deleteSecret`, the Exa key helpers, pack save/read/list with the "no fact without a source" rule. `packages/agents`: `exaSearch` and `runResearch`. Worker: `GET/PUT/DELETE /api/v1/agents/search-key`, `POST/GET /api/v1/research`, `researchGuard`. New tests for each part, plus a new approval test (the agent package never reads a key). The table name was added to 5 existing test lists (`research_packs`). `rpk_` added to CLAUDE.md. API.md, AI_AGENTS.md and D-113.
+**Decisions:** D-113 (Proposed).
+**Not done:** a dashboard screen for the key and the packs, a real run against Exa and Workers AI, saved page copies, a Workflow, other search services. Mridu must read Exa's terms.
+**Status:** Complete
+
+---
+
 ## Session 95: Agents screen (branch `feat/agents-screen`)
 
 **Date:** 2026-12-28

@@ -20,6 +20,7 @@ import { mcpRoute } from "./mcp-route";
 import { mediaFileRoute, mediaRoutes } from "./media-routes";
 import { postsRoutes } from "./posts-routes";
 import { preferencesRoutes } from "./preferences-routes";
+import { type ResearchRouteOptions, researchRoutes } from "./research-routes";
 import { gateFetch } from "./resend-gate";
 import { webhookRoutes } from "./resend-webhook";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
@@ -42,6 +43,7 @@ export function createApp(
     turnstileFetch?: typeof fetch;
     resendAdmin?: (apiKey: string) => ResendAdmin;
     importFetch?: typeof fetch;
+    research?: ResearchRouteOptions;
     /** Starts the background run for confirmation emails. Tests give a fake. */
     startInvites?: (params: { ownerId: string }) => Promise<boolean>;
   } = {},
@@ -56,6 +58,7 @@ export function createApp(
   );
   app.route("/api/v1/keys", keysRoutes());
   app.route("/api/v1/agents", agentsRoutes());
+  app.route("/api/v1/research", researchRoutes(options.research));
   app.route("/api/v1/exports", exportsRoutes());
   app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));

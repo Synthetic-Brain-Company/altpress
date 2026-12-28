@@ -17,6 +17,7 @@ const OUR_TABLES = [
   "secrets",
   "agent_keys",
   "agent_runs",
+  "research_packs",
   "post_search",
   "post_tags",
   "post_redirects",
