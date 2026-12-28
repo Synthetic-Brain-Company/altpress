@@ -20,6 +20,8 @@ export interface WordpressPostInput {
   /** The old site's address, from the export file. Pictures are copied only from this host. */
   siteUrl: string;
   sourceId: string;
+  /** `page` for a WordPress page. It comes in as a draft page, without tags or a category. */
+  type?: "post" | "page";
   title: string;
   slug: string;
   /** The old address of the post, like `/2020/05/my-post/`, or an empty text. */
@@ -112,8 +114,10 @@ export async function importWordpressPost(
     }
   }
 
+  // A page has no tags or category, whatever the caller sent.
+  const isPage = input.type === "page";
   let categoryId: string | null = null;
-  if (input.category) {
+  if (input.category && !isPage) {
     try {
       categoryId = (await createCategory(db, actor, input.category)).category.id;
     } catch {
@@ -122,11 +126,12 @@ export async function importWordpressPost(
   }
   const { post, created } = await importDraft(db, actor, {
     sourceKey,
+    kind: isPage ? "page" : "post",
     title: input.title.trim().slice(0, 200) || "Untitled",
     slug: input.slug,
     originalPublishedAt: input.publishedAt,
     content: mapDocImages(doc, (src) => copies.get(src) ?? null),
-    tags: usableTags(input.tags),
+    tags: isPage ? [] : usableTags(input.tags),
     categoryId,
   });
   return {

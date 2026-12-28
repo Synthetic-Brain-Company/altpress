@@ -33,6 +33,7 @@ describe("importWordpressPosts", () => {
     expect(sent[0]).toEqual({
       siteUrl: SITE,
       sourceId: "1",
+      type: "post",
       title: "Post 1",
       slug: "post-1",
       path: "/1/",

@@ -70,6 +70,7 @@ describe("listWordpress", () => {
     expect(found.posts).toEqual([
       {
         sourceId: "1",
+        type: "post",
         title: "First & best",
         slug: "a-post",
         path: "/2020/05/a-post/",
@@ -79,7 +80,19 @@ describe("listWordpress", () => {
         category: "News",
       },
       {
+        sourceId: "2",
+        type: "page",
+        title: "About",
+        slug: "a-post",
+        path: "/2020/05/a-post/",
+        date: "2020-05-01T08:30:00.000Z",
+        status: "publish",
+        tags: [],
+        category: null,
+      },
+      {
         sourceId: "8",
+        type: "post",
         title: "Draft idea",
         slug: "",
         path: "",
@@ -91,7 +104,6 @@ describe("listWordpress", () => {
     ]);
     expect(found.posts[0]).not.toHaveProperty("html");
     expect(found.skipped).toEqual([
-      { title: "About", reason: "It is a page. Pages are not imported yet." },
       { title: "Old", reason: "It is in the WordPress trash." },
       { title: "A product", reason: 'It is a "product", not a post.' },
     ]);
@@ -139,7 +151,7 @@ describe("listWordpress", () => {
 
   it("names the first 200 things it leaves out and counts the rest", async () => {
     const items = Array.from({ length: 205 }, (_, i) =>
-      item({ id: String(i + 1), title: `Page ${i}`, type: "page" }),
+      item({ id: String(i + 1), title: `Thing ${i}`, type: "product" }),
     );
     const found = await listWordpress(wxr(...items));
     expect(found.skipped).toHaveLength(201);
@@ -156,7 +168,7 @@ describe("wordpressPosts", () => {
     for await (const post of wordpressPosts(
       wxr(
         item({ id: "1", content: "Plain words\n\nSecond paragraph" }),
-        item({ id: "2", type: "page" }),
+        item({ id: "2", type: "product" }),
         item({ id: "3", content: "<!-- wp:paragraph --><p>Block</p><!-- /wp:paragraph -->" }),
       ),
     )) {

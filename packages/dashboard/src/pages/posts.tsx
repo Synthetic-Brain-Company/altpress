@@ -305,6 +305,9 @@ export function Posts() {
               <tr key={post.id} className="border-b border-subtle hover:bg-hover">
                 <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
                   {post.title}
+                  {post.kind === "page" ? (
+                    <span className="ml-2 text-xs font-normal text-muted">Page</span>
+                  ) : null}
                 </td>
                 <td className="py-2.5 pr-3">
                   <StatusChip post={post} />

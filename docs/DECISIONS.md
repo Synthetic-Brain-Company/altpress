@@ -1288,3 +1288,14 @@ Entry format:
 - **API.** Additive. `POST /invites` (10 people, waits) stays for scripts. `GET /invites` gets `live` and `run`.
 - **Setup command.** The config that `create-altpress` writes now has the `SendInvites` Workflow with a per-site name. A test keeps both configs in step.
 - **Not built:** a cancel button for a run, a count of how many were sent so far inside a run, the old in-browser loop (`sendInvites` in the dashboard lib is no longer used by the page).
+
+## D-106: WordPress pages come in as draft pages
+
+**Status:** Proposed
+**Decision:**
+- **Same road as posts.** The importer reads `page` items with a `type`. `POST /imports/wordpress/posts` takes `type: "post" | "page"` (default `post`, so old callers work). A page is saved as a **draft** with `kind: "page"`. Nothing is published or sent. The key is still `wordpress:{host}:{id}`, and WordPress IDs are one number space, so a page and a post never clash.
+- **What a page keeps.** Title, text, pictures (copied the same way), the date, the address, and the old address as a redirect. It has no tags and no category: the importer leaves them out, and the server ignores them for a page too.
+- **Where a published page shows.** At its address (`/about`), as the reader site already did for `kind: page`. Not in the home list, the tag and category pages, the feed or the sitemap, which only list posts. A newsletter cannot be sent for a page (already so).
+- **Trash and auto-drafts** are still left out. A page that is a draft in WordPress comes in as a draft, like a post.
+- **Tests.** Some existing tests changed on purpose, because what they checked is now the opposite: in the importer tests the page is listed, not left out, and the "left out" count test uses another kind of item. In `tests/import`, the real-style export file has an "About" page, so four tests now expect 4 items (3 posts and 1 page) where they expected 3, and one summary line uses the new posts-and-pages words. One dashboard test gained the `type` field in the body it expects. Each check is as strict as before. Nothing was loosened.
+- **Not built:** pages in the sitemap, a menu or page list on the reader site, page parents (`wp:post_parent`), changing a post into a page by hand.

@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 89: WordPress pages (branch `feat/wordpress-pages`)
+
+**Date:** 2026-12-28
+**Scope:** Import WordPress pages (About, Contact) as draft pages.
+**Done:** The importer reads `page` items next to posts, with a `type`. The route takes `type: "post" | "page"` (additive, default `post`). `createDraft` and `importDraft` take `kind`. A page gets no tags or category. Its old address is kept as a redirect. The card counts "posts and pages", and the Posts list shows the word "Page". New tests in four new files. Existing tests changed on purpose: the importer and the real-style export test now see the page (see D-106).
+**Decisions:** D-106 (Proposed).
+**Not done:** pages in the sitemap, a menu for pages, page parents, editing the kind of a post, publishing pages from the editor (a page is published like a post).
+**Status:** Complete
+
+---
+
 ## Session 88: Sending queue for the confirmation emails (branch `feat/invite-queue`)
 
 **Date:** 2026-12-26
