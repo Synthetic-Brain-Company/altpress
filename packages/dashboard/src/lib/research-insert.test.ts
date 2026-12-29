@@ -1,6 +1,7 @@
 import { getSchema } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
+import { AgentText } from "./agent-text";
 import { packToNodes, type ResearchPack } from "./research";
 
 const pack: ResearchPack = {
@@ -26,15 +27,18 @@ function textOf(node: unknown): string {
 }
 
 function links(node: unknown): string[] {
-  const n = node as { marks?: { attrs: { href: string } }[]; content?: unknown[] };
-  return [...(n.marks ?? []).map((m) => m.attrs.href), ...(n.content ?? []).flatMap(links)];
+  const n = node as { marks?: { type: string; attrs: { href: string } }[]; content?: unknown[] };
+  return [
+    ...(n.marks ?? []).filter((m) => m.type === "link").map((m) => m.attrs.href),
+    ...(n.content ?? []).flatMap(links),
+  ];
 }
 
 describe("packToNodes", () => {
   const nodes = packToNodes(pack);
 
   it("makes blocks that the editor accepts", () => {
-    const schema = getSchema([StarterKit]);
+    const schema = getSchema([StarterKit, AgentText]);
     expect(() => schema.nodeFromJSON({ type: "doc", content: nodes }).check()).not.toThrow();
   });
 

@@ -180,16 +180,27 @@ export function readLetterAnswer(answer: string, postCount: number): LetterAnswe
 
 type Node = Record<string, unknown>;
 
+/**
+ * Every word of the letter is the agent's, so every text carries the `agent` mark. The editor draws
+ * a teal bar beside it until a person edits those words (D-126). Pages, emails and Markdown ignore
+ * the mark.
+ */
+const AGENT_MARK = { type: "agent" };
+
+function plain(text: string): Node {
+  return { type: "text", text, marks: [AGENT_MARK] };
+}
+
 function paragraphs(text: string): Node[] {
   return text
     .split(/\n{2,}/)
     .map((part) => part.replace(/\s*\n\s*/g, " ").trim())
     .filter((part) => part !== "")
-    .map((part) => ({ type: "paragraph", content: [{ type: "text", text: part }] }));
+    .map((part) => ({ type: "paragraph", content: [plain(part)] }));
 }
 
 function linked(text: string, href: string): Node {
-  return { type: "text", text, marks: [{ type: "link", attrs: { href } }] };
+  return { type: "text", text, marks: [{ type: "link", attrs: { href } }, AGENT_MARK] };
 }
 
 /**

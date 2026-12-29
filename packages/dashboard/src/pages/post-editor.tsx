@@ -22,8 +22,10 @@ import {
   Quote,
   Search,
   Settings2,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AGENT_INSERT_META, AgentText, hasAgentText } from "../lib/agent-text";
 import {
   type Draft,
   defaultScheduleValue,
@@ -116,6 +118,8 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [researchOpen, setResearchOpen] = useState(false);
   const researchButton = useRef<HTMLButtonElement>(null);
   const cursorPlaced = useRef(false);
+  // True while the text holds words that an agent wrote and no person has edited yet (D-126).
+  const [agentText, setAgentText] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -123,6 +127,7 @@ function EditorBody({ post }: { post: PostDetail }) {
     extensions: [
       StarterKit,
       Picture,
+      AgentText,
       Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
     ],
     content: post.content,
@@ -146,7 +151,12 @@ function EditorBody({ post }: { post: PostDetail }) {
         return true;
       },
     },
-    onUpdate: () => changed(),
+    onCreate: ({ editor: current }) =>
+      setAgentText(hasAgentText(current.schema, current.state.doc)),
+    onUpdate: ({ editor: current }) => {
+      setAgentText(hasAgentText(current.schema, current.state.doc));
+      changed();
+    },
     // The writer has put the cursor in the text, so research facts go there and not at the end.
     onFocus: () => {
       cursorPlaced.current = true;
@@ -650,6 +660,14 @@ function EditorBody({ post }: { post: PostDetail }) {
         </div>
       ) : null}
 
+      {agentText && !unsupported ? (
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
+          <Sparkles size={12} aria-hidden className="text-agent-solid" />
+          <span className="font-medium text-agent-ink">Agent</span>
+          The teal bar marks words an agent wrote. It goes when you edit those words.
+        </p>
+      ) : null}
+
       {unsupported ? null : (
         <div className="mt-6">
           <EditorContent editor={editor} />
@@ -670,7 +688,12 @@ function EditorBody({ post }: { post: PostDetail }) {
             afterTopBlock: to.depth >= 1 ? to.after(1) : to.pos,
             docSize: editor.state.doc.content.size,
           });
-          editor.chain().insertContentAt(position, nodes).scrollIntoView().run();
+          editor
+            .chain()
+            .setMeta(AGENT_INSERT_META, true)
+            .insertContentAt(position, nodes)
+            .scrollIntoView()
+            .run();
           return at;
         }}
       />

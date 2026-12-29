@@ -1,0 +1,98 @@
+import type { MarkType, Node as ProseNode, Schema } from "@tiptap/pm/model";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { Mapping } from "@tiptap/pm/transform";
+import { Mark } from "@tiptap/react";
+
+/**
+ * Text that an agent wrote (D-126). It is a mark on the text, like bold, so no new block type is
+ * needed and a post without agent text does not change. The editor draws a teal bar beside each
+ * block that holds it. The web page, the email, the Markdown and the plain text ignore the mark
+ * (packages/editor skips a mark it does not know), so a reader never sees it.
+ */
+export const AGENT_MARK = "agent";
+
+/** Set on the transaction that puts agent text in the post, so the bar is kept. */
+export const AGENT_INSERT_META = "agentText";
+/** Set on the transaction that takes the bar off, so it does not start itself again. */
+const AGENT_CLEARED_META = "agentCleared";
+
+/** The words on hover and for the writer. Never colour alone. */
+export const AGENT_LABEL = "Agent draft";
+
+/**
+ * The text blocks that a change touched and that hold agent text. The ranges come from the steps of
+ * the change itself, so a block that only sits next to the change is never counted. A person edited
+ * those words, so they are theirs now: the caller takes the mark off. Only the touched blocks lose
+ * it, and the rest of the agent's text keeps its bar.
+ */
+export function editedAgentBlocks(
+  transactions: readonly Transaction[],
+  newDoc: ProseNode,
+  type: MarkType,
+): { from: number; to: number }[] {
+  const all = new Mapping();
+  for (const tr of transactions) for (const map of tr.mapping.maps) all.appendMap(map);
+  const touched: [number, number][] = [];
+  all.maps.forEach((map, index) => {
+    const rest = all.slice(index + 1);
+    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+      touched.push([rest.map(newStart, -1), rest.map(newEnd, 1)]);
+    });
+  });
+  const found = new Map<number, { from: number; to: number }>();
+  for (const [from, to] of touched) {
+    const end = Math.min(Math.max(to, from), newDoc.content.size);
+    newDoc.nodesBetween(Math.min(from, end), end, (node, pos) => {
+      if (!node.isTextblock) return true;
+      const range = { from: pos + 1, to: pos + node.nodeSize - 1 };
+      if (newDoc.rangeHasMark(range.from, range.to, type)) found.set(pos, range);
+      return false;
+    });
+  }
+  return [...found.values()];
+}
+
+function withoutBar(transactions: readonly Transaction[]): boolean {
+  return transactions.some(
+    (tr) => tr.getMeta(AGENT_INSERT_META) === true || tr.getMeta(AGENT_CLEARED_META) === true,
+  );
+}
+
+/** True when the text holds any agent text. The note over the editor shows only then. */
+export function hasAgentText(schema: Schema, doc: ProseNode): boolean {
+  const type = schema.marks[AGENT_MARK];
+  return type ? doc.rangeHasMark(0, doc.content.size, type) : false;
+}
+
+/** The plugin that takes the bar off the blocks a person edits. */
+export function agentTextPlugin(type: MarkType): Plugin {
+  return new Plugin({
+    key: new PluginKey("agentText"),
+    appendTransaction(transactions, _oldState, newState) {
+      if (!transactions.some((tr) => tr.docChanged) || withoutBar(transactions)) return null;
+      const ranges = editedAgentBlocks(transactions, newState.doc, type);
+      if (ranges.length === 0) return null;
+      const tr = newState.tr;
+      for (const range of ranges) tr.removeMark(range.from, range.to, type);
+      return tr.setMeta(AGENT_CLEARED_META, true);
+    },
+  });
+}
+
+export const AgentText = Mark.create({
+  name: AGENT_MARK,
+  // Words typed at the end of agent text are the person's, so the mark does not grow.
+  inclusive: false,
+
+  parseHTML() {
+    return [{ tag: "span[data-agent]" }];
+  },
+
+  renderHTML() {
+    return ["span", { "data-agent": "true", title: AGENT_LABEL }, 0];
+  },
+
+  addProseMirrorPlugins() {
+    return [agentTextPlugin(this.type)];
+  },
+});

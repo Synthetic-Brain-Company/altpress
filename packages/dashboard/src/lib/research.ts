@@ -164,11 +164,14 @@ export function packDate(iso: string): string {
 
 type Node = Record<string, unknown>;
 
+/** Text that the agent wrote. It carries the `agent` mark, which draws a teal bar in the editor (D-126). */
+const AGENT = { type: "agent" };
+
 function textNode(text: string, href = ""): Node | null {
   if (text === "") return null;
   return href === ""
-    ? { type: "text", text }
-    : { type: "text", text, marks: [{ type: "link", attrs: { href } }] };
+    ? { type: "text", text, marks: [AGENT] }
+    : { type: "text", text, marks: [{ type: "link", attrs: { href } }, AGENT] };
 }
 
 function paragraph(...parts: (Node | null)[]): Node {
@@ -207,7 +210,11 @@ export function packToNodes(pack: ResearchPack): Node[] {
     });
   return [
     { type: "bulletList", content: bullets },
-    { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Sources" }] },
+    {
+      type: "heading",
+      attrs: { level: 3 },
+      content: [{ type: "text", text: "Sources", marks: [AGENT] }],
+    },
     ...lines,
   ];
 }
