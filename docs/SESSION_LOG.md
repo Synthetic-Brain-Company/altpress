@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 114: Count of agent parts in the publish warning (branch `feat/agent-block-count`)
+
+**Date:** 2026-12-29
+**Scope:** "go with a count of agent blocks".
+**Assumption:** the offer was "a count of agent blocks, with a link to the first one". I built the count only and left the link out (D-131).
+**Done:** `countAgentBlocks` replaces `hasAgentText`. The publish warning says "N parts ...". Dashboard only. Docs: D-131, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-131 (Proposed).
+**Checked:** see the PR. New tests: `lib/agent-block-count.test.ts` (6), `pages/agent-block-count.test.ts` (4). Mutation checks: 12 changes. Survivors: the "walk into text" line (the same result), and the two lines in `post-editor.tsx` (the count in state and the count handed to the line), which need a real editor.
+**Not done:** a look in a real browser; the link to the first part.
+**Status:** Complete
+
+---
+
 ## Session 113: Empty the posts trash early (branch `feat/empty-posts-trash`)
 
 **Date:** 2026-12-29

@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { AgentTextNote } from "./agent-text-note";
 
 const html = () =>
-  renderToString(createElement(AgentTextNote, { onAccept: () => {} })).replaceAll("<!-- -->", "");
+  renderToString(createElement(AgentTextNote, { onAccept: () => {}, blocks: 2 })).replaceAll(
+    "<!-- -->",
+    "",
+  );
 
 describe("AgentTextNote", () => {
   it("says what the teal bar means, with an icon and the word Agent", () => {
@@ -27,13 +30,13 @@ describe("AgentTextNote", () => {
 describe("AgentTextNote at the last step before publishing", () => {
   const warn = () =>
     renderToString(
-      createElement(AgentTextNote, { onAccept: () => {}, publishing: true }),
+      createElement(AgentTextNote, { onAccept: () => {}, blocks: 2, publishing: true }),
     ).replaceAll("<!-- -->", "");
 
   it("warns in plain words, with the icon and the word Agent", () => {
     const out = warn();
     expect(out).toContain(
-      "This post still has words an agent wrote. Read them before you publish. Accept them if they are fine.",
+      "2 parts of this post still have words an agent wrote. Read them before you publish. Accept them if they are fine.",
     );
     expect(out).toContain("Agent");
     expect(out).toMatch(/<svg[^>]*aria-hidden="true"/);

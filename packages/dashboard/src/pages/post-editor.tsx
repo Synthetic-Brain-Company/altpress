@@ -24,7 +24,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AGENT_INSERT_META, AgentText, acceptAgentText, hasAgentText } from "../lib/agent-text";
+import { AGENT_INSERT_META, AgentText, acceptAgentText, countAgentBlocks } from "../lib/agent-text";
 import {
   type Draft,
   defaultScheduleValue,
@@ -119,7 +119,7 @@ function EditorBody({ post }: { post: PostDetail }) {
   const researchButton = useRef<HTMLButtonElement>(null);
   const cursorPlaced = useRef(false);
   // True while the text holds words that an agent wrote and no person has edited yet (D-126).
-  const [agentText, setAgentText] = useState(false);
+  const [agentBlocks, setAgentBlocks] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -152,9 +152,9 @@ function EditorBody({ post }: { post: PostDetail }) {
       },
     },
     onCreate: ({ editor: current }) =>
-      setAgentText(hasAgentText(current.schema, current.state.doc)),
+      setAgentBlocks(countAgentBlocks(current.schema, current.state.doc)),
     onUpdate: ({ editor: current }) => {
-      setAgentText(hasAgentText(current.schema, current.state.doc));
+      setAgentBlocks(countAgentBlocks(current.schema, current.state.doc));
       changed();
     },
     // The writer has put the cursor in the text, so research facts go there and not at the end.
@@ -660,8 +660,9 @@ function EditorBody({ post }: { post: PostDetail }) {
         </div>
       ) : null}
 
-      {agentText && !unsupported ? (
+      {agentBlocks > 0 && !unsupported ? (
         <AgentTextNote
+          blocks={agentBlocks}
           publishing={confirming || scheduling}
           onAccept={() => {
             const accepted = editor ? acceptAgentText(editor.state) : null;

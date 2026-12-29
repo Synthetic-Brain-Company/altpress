@@ -1605,3 +1605,14 @@ Entry format:
 - **Safe.** A post restored a moment before is kept. A second press answers 0 removed.
 - No migration. Existing tests did not change.
 - **Not built:** deleting one post for good, a count in the question, and leaving out single posts.
+
+## D-131: The publish warning says how many parts hold agent text
+
+**Status:** Proposed
+**Decision:**
+- **A count in the warning (D-128).** At the confirm and schedule steps the warning now says how many parts of the post still hold agent text: "3 parts of this post still have words an agent wrote. Read them before you publish. Accept them if they are fine." For one part it says "1 part of this post still has words an agent wrote. Read it before you publish. Accept it if it is fine."
+- **What is a part.** A text block that holds agent text, the same blocks that have a teal bar: a paragraph, a heading, a list item, a paragraph in a quote. Many pieces of agent text in one paragraph are one part. A paragraph that is partly the writer's and partly the agent's counts as one.
+- **How.** `countAgentBlocks` in `lib/agent-text.ts` replaces `hasAgentText` (the note shows when the count is above 0). The editor keeps the count in its state and updates it on every change, so it goes down as the writer edits or accepts.
+- **Dashboard only.** No API, route, database or migration change. The quiet line over the text is unchanged.
+- **Not built:** a link or button that scrolls to the first part (it was in the offer next to the count, and was left out to keep this change small), and a list of the parts.
+- Existing tests changed: `pages/agent-text-note.test.ts` (the warning now needs a count and says it), `lib/agent-text.test.ts` and `lib/agent-text-accept.test.ts` (they used `hasAgentText`, now `countAgentBlocks`). No check was weakened.

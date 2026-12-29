@@ -3,7 +3,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { getSchema } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { AgentText, acceptAgentText, agentTextPlugin, hasAgentText } from "./agent-text";
+import { AgentText, acceptAgentText, agentTextPlugin, countAgentBlocks } from "./agent-text";
 
 const schema = getSchema([StarterKit, AgentText]);
 const AGENT = { type: "agent" };
@@ -28,7 +28,7 @@ describe("acceptAgentText", () => {
     const tr = acceptAgentText(state);
     expect(tr).not.toBeNull();
     const next = state.apply(tr as NonNullable<typeof tr>);
-    expect(hasAgentText(schema, next.doc)).toBe(false);
+    expect(countAgentBlocks(schema, next.doc)).toBe(0);
     expect(next.doc.textContent).toBe("OneMineItem");
   });
 
