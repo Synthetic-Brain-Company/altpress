@@ -1629,3 +1629,15 @@ Entry format:
 - **A record.** `research.pack_removed`, `newsletter.draft_removed` and `post.removed`, each with the person's name.
 - No migration. Existing tests did not change.
 - **Not built:** choosing several rows at once, and a count in the question.
+
+## D-133: A button in the publish warning that shows the first agent part
+
+**Status:** Proposed
+**Decision:**
+- **A "Show the first one" button** in the publish warning (D-128, D-131), next to "Accept agent text". For one part it says "Show it". It selects the first part of the post that holds agent text (the whole paragraph, heading or list item, from the top) and scrolls the editor to it, so the writer can read it. It gives the editor focus.
+- **Only in the warning.** The quiet line over the text has no such button: at that time the writer is not about to publish.
+- **It changes no text.** It only moves the selection. The teal bar and the mark stay, so the count does not change. Because the selection is now in the editor, research facts the writer adds next go at the cursor (D-124).
+- **How.** `agentBlockRanges` (the blocks that hold agent text, top to bottom) is shared with the count, and `showFirstAgentBlock` makes the transaction. The editor page runs it on the click.
+- **Dashboard only.** No API, route, database or migration change.
+- Existing tests changed: `pages/agent-text-note.test.ts` and `pages/agent-block-count.test.ts` pass the new `onShowFirst` prop (the component needs it). No check was weakened.
+- **Not built:** "next" and "previous" buttons to walk through all the parts, and a list of the parts.

@@ -5,7 +5,12 @@ import { AgentTextNote, publishWarning } from "./agent-text-note";
 
 const warn = (blocks: number) =>
   renderToString(
-    createElement(AgentTextNote, { onAccept: () => {}, blocks, publishing: true }),
+    createElement(AgentTextNote, {
+      onAccept: () => {},
+      onShowFirst: () => {},
+      blocks,
+      publishing: true,
+    }),
   ).replaceAll("<!-- -->", "");
 
 describe("publishWarning", () => {
@@ -31,9 +36,34 @@ describe("the warning in the editor line", () => {
 
   it("does not show the count in the quiet line", () => {
     const quiet = renderToString(
-      createElement(AgentTextNote, { onAccept: () => {}, blocks: 3 }),
+      createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 3 }),
     ).replaceAll("<!-- -->", "");
     expect(quiet).not.toContain("3 parts");
     expect(quiet).toContain("The teal bar marks words an agent wrote.");
+  });
+});
+
+describe("the Show button in the warning", () => {
+  it("says 'Show the first one' for many parts, with an icon", () => {
+    const out = warn(3);
+    expect(out).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Show the first one</);
+  });
+
+  it("says 'Show it' for one part", () => {
+    expect(warn(1)).toContain("Show it<");
+    expect(warn(1)).not.toContain("Show the first one");
+  });
+
+  it("comes before the Accept button, which stays", () => {
+    const out = warn(2);
+    expect(out.indexOf("Show the first one")).toBeLessThan(out.indexOf("Accept agent text"));
+  });
+
+  it("is not in the quiet line", () => {
+    const quiet = renderToString(
+      createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 3 }),
+    ).replaceAll("<!-- -->", "");
+    expect(quiet).not.toContain("Show the first one");
+    expect(quiet).not.toContain("Show it<");
   });
 });
