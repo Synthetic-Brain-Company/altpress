@@ -59,6 +59,8 @@ export interface ExportPost {
   content: string;
   seoTitle: string;
   seoDescription: string;
+  emailSubject: string;
+  emailPreview: string;
   coverMediaId: string;
   scheduledAt: Date | null;
   publishedAt: Date | null;
@@ -130,6 +132,8 @@ export async function* exportPosts(db: Db, actor: Actor): AsyncGenerator<ExportP
         content: row.content,
         seoTitle: row.seoTitle,
         seoDescription: row.seoDescription,
+        emailSubject: row.emailSubject,
+        emailPreview: row.emailPreview,
         coverMediaId: row.coverMediaId ?? "",
         scheduledAt: row.scheduledAt,
         publishedAt: row.publishedAt,

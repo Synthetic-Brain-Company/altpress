@@ -25,6 +25,8 @@ function post(over: Partial<PostItem>): PostItem {
     createdBy: "person",
     seoTitle: "",
     seoDescription: "",
+    emailSubject: "",
+    emailPreview: "",
     tags: [],
     category: null,
     cover: null,

@@ -25,6 +25,10 @@ export interface SendJob {
   issueId: string;
   scheduledFor: Date | null;
   title: string;
+  /** The subject line the writer chose. Empty means use the title. */
+  emailSubject: string;
+  /** The preview text the writer chose. Empty means use the start of the post. */
+  emailPreview: string;
   slug: string;
   /** Tiptap JSON as text. */
   content: string;
@@ -54,6 +58,8 @@ export async function loadSendJob(
     .select({
       issue: issues,
       title: posts.title,
+      emailSubject: posts.emailSubject,
+      emailPreview: posts.emailPreview,
       slug: posts.slug,
       content: posts.content,
       postStatus: posts.status,
@@ -68,6 +74,8 @@ export async function loadSendJob(
   if (row.issue.attempt !== attempt) return "done";
   if (
     row.title === null ||
+    row.emailSubject === null ||
+    row.emailPreview === null ||
     row.slug === null ||
     row.content === null ||
     row.postKind !== "post" ||
@@ -84,6 +92,8 @@ export async function loadSendJob(
     issueId,
     scheduledFor: row.issue.scheduledFor,
     title: row.title,
+    emailSubject: row.emailSubject,
+    emailPreview: row.emailPreview,
     slug: row.slug,
     content: row.content,
     readers: Number(counted?.total ?? 0),

@@ -292,6 +292,10 @@ export const posts = sqliteTable(
     seoTitle: text("seo_title").notNull().default(""),
     /** What search engines and link previews show as the description. Empty uses the start of the text. */
     seoDescription: text("seo_description").notNull().default(""),
+    /** The subject line of the email for this post. Empty uses the post title. */
+    emailSubject: text("email_subject").notNull().default(""),
+    /** The short line that inboxes show next to the subject. Empty uses the start of the post. */
+    emailPreview: text("email_preview").notNull().default(""),
     /** The cover picture: a `media` ID. Empty when the post has none. packages/core checks that it exists. */
     coverMediaId: text("cover_media_id"),
     /** The agent that wrote this draft (`newsletter`), or empty for a draft a person or a key made. The list says "Agent draft". */

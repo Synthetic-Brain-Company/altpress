@@ -24,20 +24,25 @@ export const postSettingsApi = {
     ),
 };
 
-export type SeoField = "seoTitle" | "seoDescription" | "slug";
+export type SeoField = "seoTitle" | "seoDescription" | "slug" | "emailSubject" | "emailPreview";
 
 export const MAX_SLUG_LENGTH = 60;
 /** What search engines show best. These are hints, not limits. */
 export const SEO_TITLE_HINT = 60;
 export const SEO_DESCRIPTION_HINT = 160;
+/** What inboxes show best. These are hints, not limits. */
+export const EMAIL_SUBJECT_HINT = 50;
+export const EMAIL_PREVIEW_HINT = 90;
 
-/** Saves one search field. An empty title or description goes back to the default. */
+/** Saves one search or email field. An empty one goes back to the default. */
 export function saveSeoField(postId: string, field: SeoField, value: string) {
-  return call<{ seoTitle: string; seoDescription: string; slug: string }>(
-    `/${postId}`,
-    { method: "PATCH", body: JSON.stringify({ [field]: value }) },
-    "/api/v1/posts",
-  );
+  return call<{
+    seoTitle: string;
+    seoDescription: string;
+    slug: string;
+    emailSubject: string;
+    emailPreview: string;
+  }>(`/${postId}`, { method: "PATCH", body: JSON.stringify({ [field]: value }) }, "/api/v1/posts");
 }
 
 /** What the writer typed as an address, made safe: lower case, letters and numbers, single dashes. */
@@ -66,4 +71,10 @@ export function authorValue(author: AuthorItem | null): string {
 /** The ID to send for what the box says. "" means no author. */
 export function authorToSend(value: string): string | null {
   return value === "" ? null : value;
+}
+
+/** "42 characters. About 50 show best in an inbox." for the box under an email field. */
+export function emailLengthHint(length: number, best: number): string {
+  const noun = length === 1 ? "character" : "characters";
+  return `${length} ${noun}. About ${best} show best in an inbox.`;
 }

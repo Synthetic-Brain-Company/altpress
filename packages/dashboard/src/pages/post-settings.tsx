@@ -15,6 +15,9 @@ import {
   authorToSend,
   authorValue,
   cleanAddress,
+  EMAIL_PREVIEW_HINT,
+  EMAIL_SUBJECT_HINT,
+  emailLengthHint,
   lengthHint,
   postSettingsApi,
   SEO_DESCRIPTION_HINT,
@@ -56,7 +59,16 @@ export function PostSettings({
 }: {
   post: Pick<
     PostItem,
-    "id" | "tags" | "category" | "cover" | "author" | "seoTitle" | "seoDescription" | "slug"
+    | "id"
+    | "tags"
+    | "category"
+    | "cover"
+    | "author"
+    | "seoTitle"
+    | "seoDescription"
+    | "emailSubject"
+    | "emailPreview"
+    | "slug"
   >;
   /** The post's state now: a live post keeps its address. */
   status: PostItem["status"];
@@ -78,6 +90,8 @@ export function PostSettings({
   const [seo, setSeo] = useState({
     seoTitle: post.seoTitle,
     seoDescription: post.seoDescription,
+    emailSubject: post.emailSubject,
+    emailPreview: post.emailPreview,
     slug: post.slug,
   });
   const savedSeo = useRef({ ...seo });
@@ -278,6 +292,8 @@ export function PostSettings({
       savedSeo.current = {
         seoTitle: result.seoTitle,
         seoDescription: result.seoDescription,
+        emailSubject: result.emailSubject,
+        emailPreview: result.emailPreview,
         slug: result.slug,
       };
       setSeo({ ...savedSeo.current });
@@ -556,6 +572,58 @@ export function PostSettings({
                 {team.isError
                   ? "The team list did not load. Close this and open it again."
                   : "The name is shown with the date on your site."}
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="settings-email" className="flex flex-col gap-4">
+            <h3 id="settings-email" className="text-[13px] font-semibold text-ink">
+              Email
+            </h3>
+
+            <div>
+              <label htmlFor="email-subject" className="text-xs font-medium text-ink">
+                Subject line
+              </label>
+              <input
+                id="email-subject"
+                value={seo.emailSubject}
+                disabled={othersBusy}
+                maxLength={150}
+                placeholder={title.trim() === "" ? "Uses the post title" : title}
+                aria-describedby="email-subject-hint"
+                onChange={(event) =>
+                  setSeo((now) => ({ ...now, emailSubject: event.target.value }))
+                }
+                onBlur={() => void saveSeo("emailSubject")}
+                className={`mt-1 ${FIELD}`}
+              />
+              <p id="email-subject-hint" className="mt-1 text-xs text-muted">
+                {emailLengthHint(seo.emailSubject.length, EMAIL_SUBJECT_HINT)} Empty uses the post
+                title.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="email-preview" className="text-xs font-medium text-ink">
+                Preview text
+              </label>
+              <input
+                id="email-preview"
+                value={seo.emailPreview}
+                disabled={othersBusy}
+                maxLength={200}
+                placeholder="Uses the start of your text"
+                aria-describedby="email-preview-hint"
+                onChange={(event) =>
+                  setSeo((now) => ({ ...now, emailPreview: event.target.value }))
+                }
+                onBlur={() => void saveSeo("emailPreview")}
+                className={`mt-1 ${FIELD}`}
+              />
+              <p id="email-preview-hint" className="mt-1 text-xs text-muted">
+                {emailLengthHint(seo.emailPreview.length, EMAIL_PREVIEW_HINT)} Empty uses the start
+                of your text.
               </p>
             </div>
           </section>

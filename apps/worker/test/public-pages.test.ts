@@ -53,8 +53,8 @@ describe("listPublishedPageAddresses", () => {
   });
 
   it("never gives more than 500", async () => {
-    for (let i = 0; i < 84; i += 1) {
-      const rows = Array.from({ length: 6 }, () => {
+    for (let i = 0; i < 126; i += 1) {
+      const rows = Array.from({ length: 4 }, () => {
         n += 1;
         return {
           id: `pst_${String(n).padStart(24, "0")}`,

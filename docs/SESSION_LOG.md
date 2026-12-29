@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 102: Email subject line and preview text (branch `feat/email-subject`)
+
+**Date:** 2026-12-29
+**Scope:** Put a subject line (and a preview text) in the email, so the Newsletter writing agent's lines can be used.
+**Done:** Migration 0033 (two columns on `posts`, additive). `emailSubject` and `emailPreview` in the post API, the send job, the broadcast, the test email and the export. An "Email" section in the post settings drawer. "Use in the email" buttons on the Newsletter writing screen. API.md, SCREENS.md and D-119.
+**Decisions:** D-119 (Proposed).
+**Not done:** a look in a real browser, click tests (the Use button and the box saving), a real send with a subject line.
+**Status:** Complete
+
+---
+
 ## Session 101: Newsletter writing screen (branch `feat/newsletter-screen`)
 
 **Date:** 2026-12-29

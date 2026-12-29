@@ -17,6 +17,10 @@ export interface PostItem {
   createdBy: "person" | "agent";
   seoTitle: string;
   seoDescription: string;
+  /** The email subject line. Empty means the title is used. */
+  emailSubject: string;
+  /** The email preview text. Empty means the start of the post is used. */
+  emailPreview: string;
   tags: TagItem[];
   category: CategoryItem | null;
   cover: { id: string; url: string; width: number; height: number } | null;
