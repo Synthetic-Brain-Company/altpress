@@ -12,6 +12,16 @@ export {
   readModelReply,
   workersAiProvider,
 } from "./models";
+export {
+  buildLetterDoc,
+  type LetterAnswer,
+  type LetterSource,
+  MAX_LETTER_POSTS,
+  type NewsletterOutcome,
+  readLetterAnswer,
+  runNewsletter,
+  type ToneSample,
+} from "./newsletter";
 export { type ResearchOutcome, readPackAnswer, runResearch } from "./research";
 export { type ModelRun, runModel } from "./run-model";
 export {

@@ -92,6 +92,8 @@ export interface NewDraft {
   originalPublishedAt?: Date | null;
   /** `page` for an About or Contact page. Only an import sets it (`importDraft`). Defaults to `post`. */
   kind?: "post" | "page";
+  /** The agent that wrote the draft, so the list says "Agent draft". Only the Newsletter agent sets it (`saveNewsletterDraft`). A route never passes it on. */
+  madeByAgent?: "newsletter";
 }
 
 export type PostCounts = Record<"all" | PostStatus, number>;
@@ -107,7 +109,7 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     slug: row.slug,
     status: row.status,
     delivery: row.delivery,
-    createdBy: row.createdByType === "agent_key" ? "agent" : "person",
+    createdBy: row.createdByType === "agent_key" || row.madeByAgent !== "" ? "agent" : "person",
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     tags,
@@ -339,6 +341,7 @@ export async function createDraft(
     coverMediaId,
     originalPublishedAt: input.originalPublishedAt ?? null,
     kind: input.kind ?? "post",
+    madeByAgent: input.madeByAgent ?? "",
     createdByType: actor.type,
     createdById: actor.id,
     idempotencyKey: key,

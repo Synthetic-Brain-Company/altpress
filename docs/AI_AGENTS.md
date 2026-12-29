@@ -150,6 +150,8 @@ The Newsletter agent turns the writer's posts, notes and research packs into a r
 6. **Learn step**: Resend webhooks (`email.opened`, `email.clicked`, `email.bounced`, `email.complained`) land in a Worker, are checked by their signature, and stored in D1 for the Growth agent and for next time.
 7. **Models**: frontier model for writing; `gpt-oss-20b` for subject-line scoring and short blurbs.
 
+Built so far (D-117): the draft step only. A person picks 1 to 5 posts and an optional note. One call to the model on Workers AI (no key, no web) writes the intro, a blurb for each post, an outro, 5 subject lines and 3 preview texts. It reads the picked posts and the last 2 sent letters (for tone). The letter is saved as a draft post marked "Agent draft", and the suggested lines are kept next to it. Links in the letter are made by code. Not built: the voice guide, Vectorize, the checks step, the test email, the Workflow with an approval step, the send step, the learn step, a screen, picking research packs, images and the suggested send time.
+
 ### Outside tools and APIs
 
 | Tool | Used for | Login type | Free tier | Paid price | Limits to know |

@@ -18,6 +18,7 @@ import { issuesRoutes } from "./issues-routes";
 import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
 import { mediaFileRoute, mediaRoutes } from "./media-routes";
+import { type NewsletterRouteOptions, newsletterRoutes } from "./newsletter-routes";
 import { postsRoutes } from "./posts-routes";
 import { preferencesRoutes } from "./preferences-routes";
 import { type ResearchRouteOptions, researchRoutes } from "./research-routes";
@@ -44,6 +45,7 @@ export function createApp(
     resendAdmin?: (apiKey: string) => ResendAdmin;
     importFetch?: typeof fetch;
     research?: ResearchRouteOptions;
+    newsletter?: NewsletterRouteOptions;
     /** Starts the background run for confirmation emails. Tests give a fake. */
     startInvites?: (params: { ownerId: string }) => Promise<boolean>;
   } = {},
@@ -59,6 +61,7 @@ export function createApp(
   app.route("/api/v1/keys", keysRoutes());
   app.route("/api/v1/agents", agentsRoutes());
   app.route("/api/v1/research", researchRoutes(options.research));
+  app.route("/api/v1/newsletter-drafts", newsletterRoutes(options.newsletter));
   app.route("/api/v1/exports", exportsRoutes());
   app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));

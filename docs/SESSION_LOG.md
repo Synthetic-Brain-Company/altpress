@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 100: Newsletter writing agent, first version (branch `feat/newsletter-agent`)
+
+**Date:** 2026-12-29
+**Scope:** The Newsletter writing agent as an API: a letter from 1 to 5 posts, saved as an agent-marked draft post with subject lines and preview texts.
+**Done:** Migration 0032 (`posts.made_by_agent`, `newsletter_drafts`). Core: `saveNewsletterDraft`, read and list, `recentSentLetters`, and the "Agent draft" mark in the posts list. `packages/agents`: `runNewsletter`, `readLetterAnswer`, `buildLetterDoc`. Worker: `POST/GET /api/v1/newsletter-drafts`, `newsletterGuard`. New tests for each part and a new approval test. The table name was added to 4 existing test lists. `ndr_` added to CLAUDE.md. API.md, AI_AGENTS.md and D-117.
+**Decisions:** D-117 (Proposed).
+**Not done:** the dashboard screen, a voice guide, link and image checks, the test email, the Workflow with an approval step, picking research packs, a real run against Workers AI.
+**Status:** Complete
+
+---
+
 ## Session 99: Delete a research pack (branch `feat/delete-research-pack`)
 
 **Date:** 2026-12-29

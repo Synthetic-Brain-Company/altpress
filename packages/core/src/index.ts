@@ -199,6 +199,16 @@ export {
   uploadMedia,
 } from "./media";
 export {
+  checkedNote,
+  findNewsletterDraftByKey,
+  getNewsletterDraft,
+  listNewsletterDrafts,
+  type NewNewsletterDraft,
+  type NewsletterDraft,
+  recentSentLetters,
+  saveNewsletterDraft,
+} from "./newsletter-drafts";
+export {
   type Action,
   type Actor,
   assertAllowed,
