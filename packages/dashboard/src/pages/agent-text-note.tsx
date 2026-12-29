@@ -1,4 +1,7 @@
-import { Check, Sparkles } from "lucide-react";
+import { ArrowDown, Check, Sparkles } from "lucide-react";
+
+const NOTE_BUTTON =
+  "flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-control bg-raised px-2 text-xs font-medium text-ink hover:bg-hover";
 
 /** The warning before publishing. It says how many parts hold agent text (D-131). */
 export function publishWarning(blocks: number): string {
@@ -15,10 +18,13 @@ export function publishWarning(blocks: number): string {
  */
 export function AgentTextNote({
   onAccept,
+  onShowFirst,
   blocks,
   publishing = false,
 }: {
   onAccept: () => void;
+  /** Selects the first part that holds agent text and scrolls to it (D-133). */
+  onShowFirst: () => void;
   /** How many text blocks hold agent text. The warning says the number. */
   blocks: number;
   /** True while the writer is at the last step before Publish or Schedule (D-128). */
@@ -42,11 +48,13 @@ export function AgentTextNote({
           ? publishWarning(blocks)
           : "The teal bar marks words an agent wrote. It goes when you edit those words."}
       </p>
-      <button
-        type="button"
-        onClick={onAccept}
-        className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-control bg-raised px-2 text-xs font-medium text-ink hover:bg-hover"
-      >
+      {publishing ? (
+        <button type="button" onClick={onShowFirst} className={NOTE_BUTTON}>
+          <ArrowDown size={12} aria-hidden />
+          {blocks === 1 ? "Show it" : "Show the first one"}
+        </button>
+      ) : null}
+      <button type="button" onClick={onAccept} className={NOTE_BUTTON}>
         <Check size={12} aria-hidden />
         Accept agent text
       </button>

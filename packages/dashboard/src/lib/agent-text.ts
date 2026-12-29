@@ -1,5 +1,11 @@
 import type { MarkType, Node as ProseNode, Schema } from "@tiptap/pm/model";
-import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import {
+  type EditorState,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { Mark } from "@tiptap/react";
 
@@ -64,15 +70,33 @@ function withoutBar(transactions: readonly Transaction[]): boolean {
  * says the number (D-131).
  */
 export function countAgentBlocks(schema: Schema, doc: ProseNode): number {
+  return agentBlockRanges(schema, doc).length;
+}
+
+/** The text of each block that holds agent text, from the top of the post down (D-131, D-133). */
+export function agentBlockRanges(schema: Schema, doc: ProseNode): { from: number; to: number }[] {
   const type = schema.marks[AGENT_MARK];
-  if (!type) return 0;
-  let count = 0;
+  if (!type) return [];
+  const found: { from: number; to: number }[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    if (doc.rangeHasMark(pos + 1, pos + node.nodeSize - 1, type)) count += 1;
+    const range = { from: pos + 1, to: pos + node.nodeSize - 1 };
+    if (doc.rangeHasMark(range.from, range.to, type)) found.push(range);
     return false;
   });
-  return count;
+  return found;
+}
+
+/**
+ * Selects the first block that holds agent text and scrolls to it, so the writer can read it
+ * (D-133). Gives null when there is none. It only moves the selection: it changes no text.
+ */
+export function showFirstAgentBlock(state: EditorState): Transaction | null {
+  const [first] = agentBlockRanges(state.schema, state.doc);
+  if (!first) return null;
+  return state.tr
+    .setSelection(TextSelection.create(state.doc, first.from, first.to))
+    .scrollIntoView();
 }
 
 /**

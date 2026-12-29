@@ -24,7 +24,13 @@ import {
   Settings2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AGENT_INSERT_META, AgentText, acceptAgentText, countAgentBlocks } from "../lib/agent-text";
+import {
+  AGENT_INSERT_META,
+  AgentText,
+  acceptAgentText,
+  countAgentBlocks,
+  showFirstAgentBlock,
+} from "../lib/agent-text";
 import {
   type Draft,
   defaultScheduleValue,
@@ -663,6 +669,13 @@ function EditorBody({ post }: { post: PostDetail }) {
       {agentBlocks > 0 && !unsupported ? (
         <AgentTextNote
           blocks={agentBlocks}
+          onShowFirst={() => {
+            const shown = editor ? showFirstAgentBlock(editor.state) : null;
+            if (editor && shown) {
+              editor.view.dispatch(shown);
+              editor.view.focus();
+            }
+          }}
           publishing={confirming || scheduling}
           onAccept={() => {
             const accepted = editor ? acceptAgentText(editor.state) : null;

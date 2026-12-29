@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 116: Show the first agent part (branch `feat/show-first-agent-part`)
+
+**Date:** 2026-12-29
+**Scope:** "go with the link to the first agent part".
+**Assumption:** a "link" is a button in the publish warning that selects the first agent part and scrolls to it (D-133).
+**Done:** `agentBlockRanges` and `showFirstAgentBlock` in `lib/agent-text.ts`; the warning has "Show the first one" / "Show it"; the editor page runs it. Dashboard only. Docs: D-133, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-133 (Proposed).
+**Checked:** see the PR. New tests: `lib/agent-show-first.test.ts` (9) and 4 cases in `pages/agent-block-count.test.ts`. Mutation checks: 15 changes. Survivors: the click handler in the warning, and the three lines in `post-editor.tsx` (dispatch, focus, call), which run only in a real editor.
+**Not done:** a look in a real browser; next and previous buttons.
+**Status:** Complete
+
+---
+
 ## Session 115: Delete one item for good (branch `feat/delete-one-for-good`)
 
 **Date:** 2026-12-29

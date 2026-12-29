@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import { AgentTextNote } from "./agent-text-note";
 
 const html = () =>
-  renderToString(createElement(AgentTextNote, { onAccept: () => {}, blocks: 2 })).replaceAll(
-    "<!-- -->",
-    "",
-  );
+  renderToString(
+    createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 2 }),
+  ).replaceAll("<!-- -->", "");
 
 describe("AgentTextNote", () => {
   it("says what the teal bar means, with an icon and the word Agent", () => {
@@ -30,7 +29,12 @@ describe("AgentTextNote", () => {
 describe("AgentTextNote at the last step before publishing", () => {
   const warn = () =>
     renderToString(
-      createElement(AgentTextNote, { onAccept: () => {}, blocks: 2, publishing: true }),
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        blocks: 2,
+        publishing: true,
+      }),
     ).replaceAll("<!-- -->", "");
 
   it("warns in plain words, with the icon and the word Agent", () => {
