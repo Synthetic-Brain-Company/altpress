@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 106: A trash for letters (branch `feat/letter-trash`)
+
+**Date:** 2026-12-29
+**Scope:** "go with a trash for letters": restoring a post brings its letter back.
+**Done:** No migration. A letter is hidden while its post is in the trash. Deleting a letter now keeps the record, so restoring the post from the trash brings the letter and its lines back. The clock removes the letter record when it removes the post after 30 days. The Idempotency-Key is cleared on delete. New confirm text on the Newsletter screen. Docs: D-123, API.md, SCREENS.md, ROADMAP.md. Changeset added.
+**Decisions:** D-123 (Proposed). It replaces "gone for good" in D-121.
+**Checked:** see the PR. Mutation checks: 9 changes, 8 caught. The survivor is the Idempotency-Key lookup skipping a trashed post: the delete already clears the key, so the result is the same.
+**Not done:** a "Recently deleted" list for letters on the Newsletter screen. A post deleted from the posts list keeps its key, so a retry with that key gives `409` (rare, noted in D-123).
+**Status:** Complete
+
+---
+
 ## Session 105: A trash for research packs (branch `feat/research-trash`)
 
 **Date:** 2026-12-29
