@@ -1411,3 +1411,16 @@ Entry format:
 - **The agent still cannot publish.** This is a button the writer presses. Publishing still goes through the approval gate.
 - **No API change, no migration.**
 - **Not built:** choosing single facts, adding at the cursor, the teal bar, a warning in the Publish drawer for claims the agent could not confirm. Not looked at in a real browser, and no click tests.
+
+## D-116: Deleting a research pack
+
+**Status:** Proposed
+**Decision:**
+- `DELETE /api/v1/research/{id}`, owner and editor only. A key never reaches it, and the service function `deleteResearchPack` also refuses a key, an agent or the system. No agent tool and no MCP tool has it (a new approval test checks this).
+- **The person's confirm step is the approval.** On the Research page, "Delete this pack" shows a short question first ("Delete this pack for good? You cannot undo this. Words you already added to a post stay in the post.") with "Delete pack" and "Keep pack". This is how the other deletes by a person work (D-032).
+- **For good, no trash.** A pack holds no page text and no personal data, and a new migration was not worth it. A deleted pack costs money to make again, so the question says it cannot be undone.
+- **A pack that is already gone counts as deleted** on the page, so a second click or a second tab does not show an error. The route answers `404`.
+- **Activity log:** `research.pack_deleted` with the pack ID, not the question.
+- **Text in a post stays.** Facts added to a post (D-115) are plain text and do not point back to the pack.
+- No migration. The API change is additive.
+- **Not built:** deleting from the editor drawer, deleting many packs, an undo. Not looked at in a real browser, and no click tests.

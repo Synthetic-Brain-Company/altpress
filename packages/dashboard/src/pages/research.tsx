@@ -7,6 +7,7 @@ import {
   Loader,
   Search,
   Sparkles,
+  Trash2,
   TriangleAlert,
 } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
@@ -277,6 +278,75 @@ export function PackView({ pack }: { pack: ResearchPack }) {
   );
 }
 
+/**
+ * Deletes the open pack, after a second press. The delete is for good, so the writer is asked once.
+ * A pack that is already gone counts as deleted. Words that were added to a post stay in the post.
+ */
+export function DeletePack({
+  pack,
+  onDeleted,
+  startConfirming = false,
+}: {
+  pack: ResearchPack;
+  onDeleted: () => void;
+  /** Tests start with the question showing. */
+  startConfirming?: boolean;
+}) {
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(startConfirming);
+  const remove = useMutation({
+    mutationFn: async () => {
+      try {
+        await researchApi.remove(pack.id);
+      } catch (problem) {
+        if (!(problem instanceof ApiProblem && problem.code === "not_found")) throw problem;
+      }
+    },
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ["research-pack", pack.id] });
+      client.invalidateQueries({ queryKey: ["research-packs"] });
+      onDeleted();
+    },
+  });
+
+  if (!confirming) {
+    return (
+      <div>
+        <button type="button" onClick={() => setConfirming(true)} className={SECONDARY_BUTTON}>
+          <Trash2 size={14} aria-hidden />
+          Delete this pack
+        </button>
+      </div>
+    );
+  }
+  return (
+    <section
+      aria-label="Confirm delete"
+      className="rounded-md border border-danger-border bg-danger-tint p-3"
+    >
+      <p className="text-[13px] text-danger-ink">
+        Delete this pack for good? You cannot undo this. Words you already added to a post stay in
+        the post.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+          className="flex h-8 items-center gap-1.5 rounded-md border border-danger-border bg-raised px-3 text-[13px] font-medium text-danger-ink disabled:opacity-70"
+        >
+          <Trash2 size={14} aria-hidden />
+          {remove.isPending ? "Deleting…" : "Delete pack"}
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
+          Keep pack
+        </button>
+      </div>
+      {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
+    </section>
+  );
+}
+
 function Earlier({ onOpen, openId }: { onOpen: (id: string) => void; openId: string | null }) {
   const list = useInfiniteQuery({
     queryKey: ["research-packs"],
@@ -438,6 +508,15 @@ export function Research() {
         {open.isPending ? <p className="text-[13px] text-muted">Opening the pack…</p> : null}
         {open.isError ? <Problem>{problemText(open.error)}</Problem> : null}
         {shown ? <PackView pack={shown} /> : null}
+        {shown ? (
+          <DeletePack
+            pack={shown}
+            onDeleted={() => {
+              setShown(null);
+              setOpenId(null);
+            }}
+          />
+        ) : null}
 
         <Earlier onOpen={(id) => open.mutate(id)} openId={openId} />
       </div>

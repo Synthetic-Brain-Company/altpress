@@ -9,6 +9,7 @@ import {
 } from "@altpress/agents";
 import {
   CoreError,
+  deleteResearchPack,
   getResearchPack,
   listResearchPacks,
   loadSearchKey,
@@ -180,6 +181,22 @@ export function researchRoutes(options: ResearchRouteOptions = {}) {
     } catch (problem) {
       if (problem instanceof CoreError && problem.code === "not_found") {
         return c.json(error("not_found", problem.message), 404);
+      }
+      throw problem;
+    }
+  });
+
+  /** Deletes a pack for good. A person only: the guard turns a key away. */
+  app.delete("/:id", async (c) => {
+    try {
+      await deleteResearchPack(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.body(null, 204);
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
       }
       throw problem;
     }
