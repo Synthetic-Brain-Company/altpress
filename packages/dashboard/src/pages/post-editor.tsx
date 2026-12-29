@@ -28,6 +28,7 @@ import {
   type Draft,
   defaultScheduleValue,
   editorApi,
+  factsPosition,
   type PostDetail,
   publishView,
   readScheduleValue,
@@ -114,6 +115,7 @@ function EditorBody({ post }: { post: PostDetail }) {
   // The research drawer: the writer adds a pack's confirmed facts to the text.
   const [researchOpen, setResearchOpen] = useState(false);
   const researchButton = useRef<HTMLButtonElement>(null);
+  const cursorPlaced = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -145,6 +147,10 @@ function EditorBody({ post }: { post: PostDetail }) {
       },
     },
     onUpdate: () => changed(),
+    // The writer has put the cursor in the text, so research facts go there and not at the end.
+    onFocus: () => {
+      cursorPlaced.current = true;
+    },
     onSelectionUpdate: ({ editor: current }) => {
       const selected = current.state.selection;
       const node =
@@ -655,8 +661,17 @@ function EditorBody({ post }: { post: PostDetail }) {
         onClose={() => setResearchOpen(false)}
         returnFocus={researchButton}
         onInsert={(nodes) => {
-          if (!editor) return;
-          editor.chain().insertContentAt(editor.state.doc.content.size, nodes).run();
+          if (!editor) return "end";
+          const to = editor.state.selection.$to;
+          const { position, at } = factsPosition({
+            placed: cursorPlaced.current,
+            to: to.pos,
+            depth: to.depth,
+            afterTopBlock: to.depth >= 1 ? to.after(1) : to.pos,
+            docSize: editor.state.doc.content.size,
+          });
+          editor.chain().insertContentAt(position, nodes).scrollIntoView().run();
+          return at;
         }}
       />
 

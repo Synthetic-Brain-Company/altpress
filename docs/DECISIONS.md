@@ -1520,3 +1520,15 @@ Entry format:
 - **Same rules as D-121.** Person only, never a key, `409` for a live, scheduled or sent letter, no agent file touches the delete.
 - The API change is additive in shape. Tests changed because of the new behaviour: `apps/worker/test/newsletter-delete.test.ts` (the record stays; the old half-done delete case is now a hide and restore case) and `packages/dashboard/src/pages/newsletter-writing.test.ts` (the confirm text).
 - **Not built:** a "Recently deleted" list for letters on the Newsletter screen (restore is from the posts trash), and restoring a letter whose post was hard-deleted.
+
+## D-124: Research facts go in at the cursor
+
+**Status:** Proposed
+**Decision:**
+- **Where.** "Add facts to the post" (D-115) now puts the facts and sources after the top-level block that holds the cursor: after the paragraph, or after the whole list when the cursor is in a list. A paragraph is never split and a list is never cut in two. This replaces "at the end of the post" in D-115.
+- **No cursor yet.** If the writer has not clicked in the text since the page opened, the facts go at the end, as before. The editor remembers the cursor after the drawer takes the focus, but at the start it holds a default spot that the writer never chose, so a flag set by the editor's focus event tells the two apart.
+- **The screen says where it went.** Before the click: "after the paragraph where your cursor is, or at the end if you have not clicked in the text". After: "Added after the paragraph where your cursor was." or "Added at the end of your text." The editor scrolls to the new text.
+- **Same blocks, same sources.** What is added does not change (D-115). Nothing in the API changes. No migration.
+- **Code:** the choice of place is a small function, `factsPosition`, in `packages/dashboard/src/lib/editor.ts`, so it has unit tests. It was also checked against a real Tiptap schema once, by hand: a cursor in a paragraph and a cursor in a list both gave the right order of blocks. That check is not kept as a test, because `@tiptap/core` is not a direct dependency of the dashboard and adding it needs your word.
+- Existing test changed because of the new return value: `packages/dashboard/src/pages/research-drawer.test.ts` (the `onInsert` stub now returns `"end"`). No check was weakened.
+- **Not built:** adding one fact at a time, choosing the place in a picker, and a browser test of the real editor.

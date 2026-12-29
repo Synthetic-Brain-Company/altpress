@@ -17,8 +17,8 @@ function problemText(error: unknown): string {
 
 /**
  * A drawer on the right with the Research packs. The writer opens one and puts its confirmed
- * facts and sources into the post as plain text blocks. `onInsert` gets the blocks and puts them
- * in the text. It stays mounted while closed.
+ * facts and sources into the post as plain text blocks. `onInsert` gets the blocks, puts them in
+ * the text (after the cursor, or at the end) and says where they went. It stays mounted while closed.
  */
 export function ResearchDrawer({
   open,
@@ -30,10 +30,11 @@ export function ResearchDrawer({
   onClose: () => void;
   /** The button that opened the drawer. It gets the focus back on close. */
   returnFocus: RefObject<HTMLElement | null>;
-  onInsert: (nodes: Record<string, unknown>[]) => void;
+  /** Puts the blocks in the text and says where they went. */
+  onInsert: (nodes: Record<string, unknown>[]) => "cursor" | "end";
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"cursor" | "end" | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -140,7 +141,7 @@ export function ResearchDrawer({
                       <button
                         type="button"
                         onClick={() => {
-                          setDone(false);
+                          setDone(null);
                           setOpenId(item.id);
                         }}
                         className="block w-full px-3 py-2 text-left hover:bg-hover"
@@ -192,8 +193,9 @@ export function ResearchDrawer({
                   <p className="text-xs text-muted">
                     By the Research agent, {packDate(pack.data.createdAt)}. It adds{" "}
                     {pack.data.facts.length} {pack.data.facts.length === 1 ? "fact" : "facts"} and
-                    their sources at the end of your text. Claims it could not confirm are left out.
-                    Check every claim before you publish.
+                    their sources after the paragraph where your cursor is, or at the end if you
+                    have not clicked in the text. Claims it could not confirm are left out. Check
+                    every claim before you publish.
                   </p>
                   {nodes.length === 0 ? (
                     <p role="status" className="text-[13px] text-muted">
@@ -203,8 +205,7 @@ export function ResearchDrawer({
                     <button
                       type="button"
                       onClick={() => {
-                        onInsert(nodes);
-                        setDone(true);
+                        setDone(onInsert(nodes));
                       }}
                       className={BUTTON}
                     >
@@ -213,7 +214,9 @@ export function ResearchDrawer({
                   )}
                   {done ? (
                     <p role="status" className="text-xs text-muted">
-                      Added at the end of your text.
+                      {done === "cursor"
+                        ? "Added after the paragraph where your cursor was."
+                        : "Added at the end of your text."}
                     </p>
                   ) : null}
                 </div>
