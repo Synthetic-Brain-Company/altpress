@@ -1532,3 +1532,14 @@ Entry format:
 - **Code:** the choice of place is a small function, `factsPosition`, in `packages/dashboard/src/lib/editor.ts`, so it has unit tests. It was also checked against a real Tiptap schema once, by hand: a cursor in a paragraph and a cursor in a list both gave the right order of blocks. That check is not kept as a test, because `@tiptap/core` is not a direct dependency of the dashboard and adding it needs your word.
 - Existing test changed because of the new return value: `packages/dashboard/src/pages/research-drawer.test.ts` (the `onInsert` stub now returns `"end"`). No check was weakened.
 - **Not built:** adding one fact at a time, choosing the place in a picker, and a browser test of the real editor.
+
+## D-125: A "Recently deleted letters" list
+
+**Status:** Proposed
+**Decision:**
+- **Two new routes, person only (owner and editor).** `GET /api/v1/newsletter-drafts/trash` lists letters whose draft post is in the trash (D-123): the most recently deleted first, a page at a time, each as `{ id, postId, title, createdAt, deletedAt, purgeAt }`. It does not show the suggested lines. `POST /api/v1/newsletter-drafts/{id}/restore` restores the draft post with the usual `restorePost` (so it is a draft again and its own permission check applies) and so brings the letter back. It answers `200` with `{ "restored": true }`, or `404 not_found` if the letter is not in the trash, so a second restore is safe. A key never reaches either route, and the service functions also refuse a key, an agent and the system.
+- **The list is the posts trash seen from the letter's side.** A letter is "deleted" when its post is in the trash, so a letter whose post was deleted from the posts list is listed too, and restoring the post from the posts trash makes the letter leave the list. Nothing is stored twice. No migration.
+- **Same file as the delete**, `packages/core/src/newsletter-delete.ts`, apart from the agent's file. A new approval test checks that no agent file and no MCP tool names the new functions and that only the letter routes call them.
+- **Activity log:** `newsletter.draft_restored` with the letter ID (the post's own `post.restored` is written too). No text of the letter.
+- **Screen.** Under "Earlier letters": "Recently deleted letters", with the title, the day it was deleted, the day it goes for good, and a "Restore" button for each. The clock still removes the post and the letter after 30 days (D-123).
+- **Not built:** a button to empty the trash early, restoring many at once, showing the lines in the list. One existing test changed because the restore route now exists: the last case in `apps/worker/test/newsletter-trash.test.ts` used to check that `POST /newsletter-drafts/{id}/restore` answered 404. It now checks that the route brings the letter and its post back.

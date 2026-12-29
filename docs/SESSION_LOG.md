@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 108: Recently deleted letters (branch `feat/letter-recently-deleted`)
+
+**Date:** 2026-12-29
+**Scope:** "go with a recently deleted list for letters".
+**Done:** `GET /api/v1/newsletter-drafts/trash` and `POST /api/v1/newsletter-drafts/{id}/restore` (owner and editor, never a key). Core functions `listDeletedLetters` and `restoreNewsletterDraft` in `newsletter-delete.ts`. Dashboard: "Recently deleted letters" under "Earlier letters", with a Restore button. No migration. One existing test changed: the last case in `newsletter-trash.test.ts` expected 404 from the new restore route, so it now checks the restore works. Docs: D-125, API.md, SCREENS.md, ROADMAP.md. Changeset added.
+**Decisions:** D-125 (Proposed).
+**Checked:** see the PR. Mutation checks: 17 changes, 14 caught by the unit and Workers tests. The 3 survivors are click-only dashboard lines (list refresh after a delete or a restore, and the quiet 404 on restore): a server render cannot click.
+**Not done:** a button to empty the trash early.
+**Status:** Complete
+
+---
+
 ## Session 107: Research facts at the cursor (branch `feat/facts-at-cursor`)
 
 **Date:** 2026-12-29

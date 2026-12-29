@@ -204,15 +204,17 @@ describe("the trash for letters", () => {
     expect(second).not.toBe(firstId);
   });
 
-  it("is not seen or restored through the letters API: restore is the post's own route", async () => {
+  it("shows the draft post in the posts trash too, and the letter restore route brings both back (D-125)", async () => {
     const { id, postId } = await makeLetter();
     await remove(id);
-    expect(
-      (await letters("POST", { cookie: ownerCookie, body: {} }, `/${id}/restore`)).status,
-    ).toBe(404);
     const trash = (await (await call("GET", "/posts/trash", { cookie: ownerCookie })).json()) as {
       data: { id: string }[];
     };
     expect(trash.data.map((post) => post.id)).toEqual([postId]);
+    expect(
+      (await letters("POST", { cookie: ownerCookie, body: {} }, `/${id}/restore`)).status,
+    ).toBe(200);
+    expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(200);
+    expect((await call("GET", `/posts/${postId}`, { cookie: ownerCookie })).status).toBe(200);
   });
 });

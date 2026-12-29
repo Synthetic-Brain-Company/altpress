@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, Loader, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Loader, Pencil, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   canWrite,
   cleanNote,
+  type DeletedLetter,
   type LetterDraft,
   LINE_KINDS,
   type LineKind,
@@ -240,6 +241,7 @@ export function DeleteLetter({
     },
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ["newsletter-drafts"] });
+      client.invalidateQueries({ queryKey: ["newsletter-trash"] });
       client.invalidateQueries({ queryKey: ["posts"] });
       onDeleted();
     },
@@ -489,6 +491,95 @@ export function Earlier({
   );
 }
 
+/** Letters deleted in the last 30 days, with a button to bring each one back with its draft post. */
+export function RecentlyDeletedLetters() {
+  const client = useQueryClient();
+  const list = useInfiniteQuery({
+    queryKey: ["newsletter-trash"],
+    queryFn: ({ pageParam }) => newsletterWritingApi.trash(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const restore = useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await newsletterWritingApi.restore(id);
+      } catch (problem) {
+        // A letter that is no longer in the trash is only shown again on the next load.
+        if (!(problem instanceof ApiProblem && problem.code === "not_found")) throw problem;
+      }
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["newsletter-trash"] });
+      client.invalidateQueries({ queryKey: ["newsletter-drafts"] });
+      client.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+  const items: DeletedLetter[] = list.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <section aria-labelledby="deleted-letters">
+      <h2 id="deleted-letters" className="text-[13px] font-medium text-muted">
+        Recently deleted letters
+      </h2>
+      <p className="mt-1 text-xs text-muted">
+        A deleted letter stays here for 30 days with its draft post. You can bring both back until
+        then.
+      </p>
+      {list.isPending ? <p className="mt-2 text-[13px] text-muted">Loading…</p> : null}
+      {list.isError ? (
+        <Problem>
+          {problemText(list.error)}{" "}
+          <button type="button" onClick={() => list.refetch()} className="underline">
+            Try again
+          </button>
+        </Problem>
+      ) : null}
+      {list.isSuccess && items.length === 0 ? (
+        <p className="mt-2 text-[13px] text-muted">No deleted letters.</p>
+      ) : null}
+      {items.length > 0 ? (
+        <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium">
+                  {item.title || "Untitled letter"}
+                </span>
+                <span className="block text-xs text-muted">
+                  Deleted {letterDate(item.deletedAt)}. Deleted for good on{" "}
+                  {letterDate(item.purgeAt)}.
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={restore.isPending}
+                onClick={() => restore.mutate(item.id)}
+                aria-label={`Restore the letter: ${item.title || "Untitled letter"}`}
+                className={SECONDARY_BUTTON}
+              >
+                <RotateCcw size={14} aria-hidden />
+                Restore
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {restore.isError ? <Problem>{problemText(restore.error)}</Problem> : null}
+      {list.hasNextPage ? (
+        <button
+          type="button"
+          disabled={list.isFetchingNextPage}
+          onClick={() => list.fetchNextPage()}
+          className={`${SECONDARY_BUTTON} mt-2`}
+        >
+          Show more
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 /** Newsletter writing: pick posts, get a letter as a draft, copy a subject line. The agent never sends. */
 export function NewsletterWriting() {
   const client = useQueryClient();
@@ -595,6 +686,7 @@ export function NewsletterWriting() {
         {shown ? <DeleteLetter draft={shown} onDeleted={() => setShown(null)} /> : null}
 
         <Earlier onOpen={setShown} openId={shown?.id ?? null} />
+        <RecentlyDeletedLetters />
       </div>
     </div>
   );
