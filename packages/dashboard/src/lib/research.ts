@@ -133,3 +133,53 @@ export function packDate(iso: string): string {
     ? ""
     : time.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
+
+type Node = Record<string, unknown>;
+
+function textNode(text: string, href = ""): Node | null {
+  if (text === "") return null;
+  return href === ""
+    ? { type: "text", text }
+    : { type: "text", text, marks: [{ type: "link", attrs: { href } }] };
+}
+
+function paragraph(...parts: (Node | null)[]): Node {
+  return { type: "paragraph", content: parts.filter((part): part is Node => part !== null) };
+}
+
+/**
+ * The text blocks that put a pack into a post: one bullet for each confirmed fact, each ending in
+ * numbered links to its sources, then a "Sources" heading and one line for each source. They are
+ * plain blocks, so the writer edits them like any other text. Claims the agent could not confirm
+ * are left out on purpose. The summary is left out too: it is the agent's own wording, not a
+ * sourced fact. A pack with no fact gives nothing.
+ */
+export function packToNodes(pack: ResearchPack): Node[] {
+  const facts = pack.facts.filter((fact) => fact.text.trim() !== "");
+  if (facts.length === 0) return [];
+  const used = new Set<number>();
+  const bullets = facts.map((fact) => {
+    const links = factSources(fact, pack.sources).flatMap((source) => {
+      used.add(source.n);
+      return [textNode(" "), textNode(`[${source.n}]`, safeHref(source.url))];
+    });
+    return { type: "listItem", content: [paragraph(textNode(fact.text.trim()), ...links)] };
+  });
+  const lines = pack.sources
+    .filter((source) => used.has(source.n))
+    .map((source) => {
+      const host = sourceHost(source.url);
+      const date = packDate(source.publishedDate);
+      const note = [host, date].filter((part) => part !== "").join(", ");
+      return paragraph(
+        textNode(`[${source.n}] `),
+        textNode(sourceName(source), safeHref(source.url)),
+        textNode(note === "" ? "" : ` (${note})`),
+      );
+    });
+  return [
+    { type: "bulletList", content: bullets },
+    { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Sources" }] },
+    ...lines,
+  ];
+}
