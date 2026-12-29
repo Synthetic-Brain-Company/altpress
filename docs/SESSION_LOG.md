@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 110: Accept agent text (branch `feat/accept-agent-text`)
+
+**Date:** 2026-12-29
+**Scope:** "go with the accept button for agent text".
+**Done:** `acceptAgentText` in `lib/agent-text.ts` and a new `AgentTextNote` (`pages/agent-text-note.tsx`) with the button "Accept agent text", used in the editor. Dashboard only: no API, route, database or migration change. Docs: D-127, SCREENS.md, ROADMAP.md. Changeset added.
+**Decisions:** D-127 (Proposed).
+**Checked:** see the PR. Mutation checks: 7 changes, 4 caught. Survivors: the click handler, the editor dispatch (both run only in a real editor or on a click), and the `agentCleared` flag (the result is the same without it).
+**Not done:** a look in a real browser; accepting one block at a time; a warning in the Publish drawer.
+**Status:** Complete
+
+---
+
 ## Session 109: A teal bar on agent text (branch `feat/agent-text-bar`)
 
 **Date:** 2026-12-29

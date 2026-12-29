@@ -1556,3 +1556,13 @@ Entry format:
 - **No API, route or database change.** No migration. `docs/API.md` notes the mark.
 - Existing tests changed because the mark is now in the content: `packages/dashboard/src/lib/research-insert.test.ts` (the schema it checks includes the `agent` mark, and its link helper reads only link marks). No check was weakened.
 - **Not built:** a button "Accept" to take the bar off all at once, the bar for text that a key wrote through the API, and a look in a real browser. The wiring in `post-editor.tsx` (the extension, the insert flag, the note) runs only in a real editor and has no test.
+
+## D-127: Accept agent text
+
+**Status:** Proposed
+**Decision:**
+- **One button, all the text.** The line over the editor that explains the teal bar (D-126) now has a quiet button, "Accept agent text". It takes the `agent` mark off all the text of the post at once: the writer read it and it is theirs now. Words, links, bold and the rest stay as they are. The post is saved as for any edit.
+- **A person's act, in the editor only.** The button is in the dashboard, and the change is a normal edit of the post, so it is in the post's history and the usual save. No agent, key or MCP tool can call it, and there is no route for it. No activity entry is written beyond the post's own save.
+- **No undo of its own.** The editor's undo brings the bars back.
+- **Not built:** accepting one block at a time (editing a block already takes its bar off, D-126), and a warning in the Publish drawer for a post that still holds agent text.
+- No API, database or migration change. Existing tests did not change.
