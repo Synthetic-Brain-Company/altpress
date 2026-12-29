@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 104: Delete a letter (branch `feat/delete-letter`)
+
+**Date:** 2026-12-29
+**Scope:** Let a person delete a letter from the Newsletter writing screen. Mridu chose to delete the letter and its draft post.
+**Done:** `DELETE /api/v1/newsletter-drafts/{id}` (204). The letter record is deleted for good and the draft post goes to the trash. A live, scheduled or sent letter is refused with 409. The delete is in its own core file so the agent's files still have no delete (new approval test). "Delete this letter" with a confirm step on the screen. No migration. API.md, SCREENS.md and D-121.
+**Decisions:** D-121 (Proposed).
+**Not done:** a look in a real browser, click tests, a trash for letter records.
+**Status:** Complete
+
+---
+
 ## Session 103: Research pack in the Newsletter writing agent (branch `feat/newsletter-research`)
 
 **Date:** 2026-12-29

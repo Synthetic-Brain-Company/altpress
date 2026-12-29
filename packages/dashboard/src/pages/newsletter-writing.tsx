@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, Loader, Pencil, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Copy, Loader, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   canWrite,
@@ -209,6 +209,75 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
         "Use in the email" puts the line in the draft. You can change it later in the post settings,
         under Email. The post title stays as it is.
       </p>
+    </section>
+  );
+}
+
+/**
+ * Deletes the open letter, after a second press. The draft post goes to the trash for 30 days. The
+ * suggested lines are deleted for good. A letter that is already gone counts as deleted.
+ */
+export function DeleteLetter({
+  draft,
+  onDeleted,
+  startConfirming = false,
+}: {
+  draft: LetterDraft;
+  onDeleted: () => void;
+  /** Tests start with the question showing. */
+  startConfirming?: boolean;
+}) {
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(startConfirming);
+  const remove = useMutation({
+    mutationFn: async () => {
+      try {
+        await newsletterWritingApi.remove(draft.id);
+      } catch (problem) {
+        if (!(problem instanceof ApiProblem && problem.code === "not_found")) throw problem;
+      }
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["newsletter-drafts"] });
+      client.invalidateQueries({ queryKey: ["posts"] });
+      onDeleted();
+    },
+  });
+
+  if (!confirming) {
+    return (
+      <div>
+        <button type="button" onClick={() => setConfirming(true)} className={SECONDARY_BUTTON}>
+          <Trash2 size={14} aria-hidden />
+          Delete this letter
+        </button>
+      </div>
+    );
+  }
+  return (
+    <section
+      aria-label="Confirm delete"
+      className="rounded-md border border-danger-border bg-danger-tint p-3"
+    >
+      <p className="text-[13px] text-danger-ink">
+        Delete this letter and its draft post? The draft post goes to the trash for 30 days. The
+        subject lines and preview texts are deleted for good.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+          className="flex h-8 items-center gap-1.5 rounded-md border border-danger-border bg-raised px-3 text-[13px] font-medium text-danger-ink disabled:opacity-70"
+        >
+          <Trash2 size={14} aria-hidden />
+          {remove.isPending ? "Deleting…" : "Delete letter"}
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
+          Keep letter
+        </button>
+      </div>
+      {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
     </section>
   );
 }
@@ -521,6 +590,7 @@ export function NewsletterWriting() {
         </section>
 
         {shown ? <DraftView draft={shown} /> : null}
+        {shown ? <DeleteLetter draft={shown} onDeleted={() => setShown(null)} /> : null}
 
         <Earlier onOpen={setShown} openId={shown?.id ?? null} />
       </div>

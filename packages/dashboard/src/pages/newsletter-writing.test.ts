@@ -7,6 +7,7 @@ import type { PostItem, PostPage } from "../lib/posts";
 import type { PackPage } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 import {
+  DeleteLetter,
   DraftView,
   Earlier,
   NewsletterWriting,
@@ -330,5 +331,40 @@ describe("PackPicker", () => {
     const html = page();
     expect(html.indexOf('id="letter-pack"')).toBeGreaterThan(-1);
     expect(html.indexOf('id="letter-pack"')).toBeLessThan(html.indexOf('id="letter-note"'));
+  });
+});
+
+describe("DeleteLetter", () => {
+  const view = (startConfirming: boolean) =>
+    render(() =>
+      createElement(DeleteLetter, { draft: draft(), onDeleted: () => {}, startConfirming }),
+    );
+
+  it("shows one quiet button first, and no question yet", () => {
+    const html = view(false);
+    expect(html).toContain("Delete this letter");
+    expect(html).not.toContain("30 days");
+    expect(html).not.toContain("Keep letter");
+    expect(html).not.toContain("bg-accent ");
+  });
+
+  it("asks once before it deletes, and says what happens to the draft and the lines", () => {
+    const html = view(true);
+    expect(html).toContain("Delete this letter and its draft post?");
+    expect(html).toContain("The draft post goes to the trash for 30 days.");
+    expect(html).toContain("The subject lines and preview texts are deleted for good.");
+    expect(html).toContain("Delete letter");
+    expect(html).toContain("Keep letter");
+    expect(html).not.toContain("Delete this letter<");
+  });
+
+  it("is a labelled group and the delete button has an icon and a word", () => {
+    const html = view(true);
+    expect(html).toContain('aria-label="Confirm delete"');
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Delete letter/);
+  });
+
+  it("is on the page only when a letter is open", () => {
+    expect(page(letters([draft()]))).not.toContain("Delete this letter");
   });
 });

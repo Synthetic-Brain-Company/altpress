@@ -198,6 +198,7 @@ export {
   mediaPath,
   uploadMedia,
 } from "./media";
+export { deleteNewsletterDraft } from "./newsletter-delete";
 export {
   checkedNote,
   findNewsletterDraftByKey,
