@@ -1493,3 +1493,17 @@ Entry format:
 - **A half-done delete finishes on retry.** The post is deleted first, then the record. If the second step fails, a second try finds the post in the trash and only removes the record.
 - **Screen.** Under an open letter: "Delete this letter". One press shows "Delete this letter and its draft post? The draft post goes to the trash for 30 days. The subject lines and preview texts are deleted for good." with "Delete letter" and "Keep letter". A letter that is already gone counts as deleted.
 - **Not built:** a trash for letters (restoring a post does not bring the letter record back), deleting several letters at once, deleting a letter from the Earlier letters list without opening it.
+
+## D-122: A trash for research packs
+
+**Status:** Proposed
+**Decision:**
+- **Delete now means trash.** `DELETE /api/v1/research/{id}` still answers `204`, but the pack is only marked as deleted (`research_packs.deleted_at`, migration 0035, additive). It stays for 30 days, the same `TRASH_DAYS` as posts (D-032), then the clock removes it for good. This replaces the "for good, no trash" part of D-116. A pack costs money to make again, so an undo is worth one column.
+- **Hidden everywhere while in the trash.** The list, `GET /research/{id}` and the Newsletter writing agent (`researchPackId`) do not see it: they answer `404 not_found`, as for a pack that is gone. Restoring brings it back with its first date.
+- **New routes, person only (owner and editor).** `GET /research/trash` (the most recently deleted first, a page at a time, each with `deletedAt` and `purgeAt`) and `POST /research/{id}/restore` (`404` if the pack is not in the trash, so a second restore is safe). A key never reaches them. The service functions also refuse a key, an agent and the system.
+- **The code is in its own file**, `packages/core/src/research-trash.ts`. A new approval test checks that no agent file and no MCP tool names it, and that only the research routes and the clock call it.
+- **The clock removes old packs.** `purgeResearchTrash` runs in the existing 5-minute clock after `purgeTrash`, as the system. It takes at most 50 packs a run, checks `deleted_at is not null` again before it deletes (a pack restored a moment ago is kept), and is safe to run twice.
+- **Activity log:** `research.pack_deleted` (kept), `research.pack_restored` and `research.pack_purged`, each with the pack ID and never the question.
+- **Screen.** Under "Earlier packs": "Recently deleted", with the question, the day it was deleted, the day it goes for good, and a "Restore" button. The confirm text now says the pack goes to the trash for 30 days.
+- The API change is additive. Existing tests changed because of the new behaviour: `apps/worker/test/research-delete.test.ts` (a deleted pack is still a row, so it counts rows that are not in the trash) and `packages/dashboard/src/pages/research-delete.test.ts` (the confirm text).
+- **Not built:** emptying the trash by hand, restoring from the editor drawer, a trash for letters.

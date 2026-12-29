@@ -1,4 +1,4 @@
-import { and, type Db, desc, eq, researchPacks, sql } from "@altpress/db";
+import { and, type Db, desc, eq, isNull, researchPacks, sql } from "@altpress/db";
 import { activityInsert } from "./activity";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
@@ -154,7 +154,11 @@ export async function saveResearchPack(
 /** One pack. A pack that is not there gives `not_found`. */
 export async function getResearchPack(db: Db, actor: Actor, id: string): Promise<ResearchPack> {
   assertAllowed(actor, "agents.run");
-  const [row] = await db.select().from(researchPacks).where(eq(researchPacks.id, id)).limit(1);
+  const [row] = await db
+    .select()
+    .from(researchPacks)
+    .where(and(eq(researchPacks.id, id), isNull(researchPacks.deletedAt)))
+    .limit(1);
   if (!row) throw new CoreError("not_found", "This research pack does not exist.");
   return pack(row);
 }
@@ -183,9 +187,12 @@ export async function listResearchPacks(
     })
     .from(researchPacks)
     .where(
-      after
-        ? sql`(${researchPacks.createdAt} < ${after.at} or (${researchPacks.createdAt} = ${after.at} and ${researchPacks.id} < ${after.id}))`
-        : undefined,
+      and(
+        isNull(researchPacks.deletedAt),
+        after
+          ? sql`(${researchPacks.createdAt} < ${after.at} or (${researchPacks.createdAt} = ${after.at} and ${researchPacks.id} < ${after.id}))`
+          : undefined,
+      ),
     )
     .orderBy(desc(researchPacks.createdAt), desc(researchPacks.id))
     .limit(limit + 1);
@@ -198,9 +205,12 @@ export async function listResearchPacks(
 }
 
 /**
- * Deletes a pack for good. Only a person can do it, never a key or an agent. Words the writer
- * already copied into a post stay there, because they are plain text. A pack that is not there
- * gives `not_found`, so a second delete is safe. The activity log keeps the ID, not the question.
+ * Moves a pack to the trash. It stays there for 30 days and can be restored, then the clock removes
+ * it for good (D-122). Only a person can do it, never a key or an agent. Words the writer already
+ * copied into a post stay there, because they are plain text. A pack that is not there, or is
+ * already in the trash, gives `not_found`, so a second delete is safe. A pack in the trash is
+ * hidden from the list, from `getResearchPack` and so from the Newsletter writing agent. The
+ * activity log keeps the ID, not the question.
  */
 export async function deleteResearchPack(db: Db, actor: Actor, id: string): Promise<void> {
   assertAllowed(actor, "agents.run");
@@ -208,11 +218,14 @@ export async function deleteResearchPack(db: Db, actor: Actor, id: string): Prom
   const [row] = await db
     .select({ id: researchPacks.id })
     .from(researchPacks)
-    .where(eq(researchPacks.id, id))
+    .where(and(eq(researchPacks.id, id), isNull(researchPacks.deletedAt)))
     .limit(1);
   if (!row) throw new CoreError("not_found", "This research pack does not exist.");
   await db.batch([
-    db.delete(researchPacks).where(eq(researchPacks.id, id)),
+    db
+      .update(researchPacks)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(researchPacks.id, id), isNull(researchPacks.deletedAt))),
     activityInsert(db, actor, {
       action: "research.pack_deleted",
       targetType: "agent",

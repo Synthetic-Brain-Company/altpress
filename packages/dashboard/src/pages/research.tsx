@@ -5,6 +5,7 @@ import {
   CircleCheck,
   ExternalLink,
   Loader,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -24,6 +25,7 @@ import {
   safeHref,
   sourceHost,
   sourceName,
+  type TrashItem,
 } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 
@@ -279,8 +281,9 @@ export function PackView({ pack }: { pack: ResearchPack }) {
 }
 
 /**
- * Deletes the open pack, after a second press. The delete is for good, so the writer is asked once.
- * A pack that is already gone counts as deleted. Words that were added to a post stay in the post.
+ * Deletes the open pack, after a second press. The pack goes to the trash for 30 days (D-122), and
+ * the writer is asked once. A pack that is already gone counts as deleted. Words that were added to
+ * a post stay in the post.
  */
 export function DeletePack({
   pack,
@@ -305,6 +308,7 @@ export function DeletePack({
     onSuccess: () => {
       client.removeQueries({ queryKey: ["research-pack", pack.id] });
       client.invalidateQueries({ queryKey: ["research-packs"] });
+      client.invalidateQueries({ queryKey: ["research-trash"] });
       onDeleted();
     },
   });
@@ -325,8 +329,8 @@ export function DeletePack({
       className="rounded-md border border-danger-border bg-danger-tint p-3"
     >
       <p className="text-[13px] text-danger-ink">
-        Delete this pack for good? You cannot undo this. Words you already added to a post stay in
-        the post.
+        Delete this pack? It goes to the trash for 30 days. After that it is deleted for good. Words
+        you already added to a post stay in the post.
       </p>
       <div className="mt-2 flex gap-2">
         <button
@@ -392,6 +396,90 @@ function Earlier({ onOpen, openId }: { onOpen: (id: string) => void; openId: str
           ))}
         </ul>
       ) : null}
+      {list.hasNextPage ? (
+        <button
+          type="button"
+          disabled={list.isFetchingNextPage}
+          onClick={() => list.fetchNextPage()}
+          className={`${SECONDARY_BUTTON} mt-2`}
+        >
+          Show more
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+/** Packs deleted in the last 30 days, with a button to bring each one back. */
+export function ResearchTrash() {
+  const client = useQueryClient();
+  const list = useInfiniteQuery({
+    queryKey: ["research-trash"],
+    queryFn: ({ pageParam }) => researchApi.trash(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const restore = useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await researchApi.restore(id);
+      } catch (problem) {
+        // A pack that is no longer in the trash is only shown again on the next load.
+        if (!(problem instanceof ApiProblem && problem.code === "not_found")) throw problem;
+      }
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["research-trash"] });
+      client.invalidateQueries({ queryKey: ["research-packs"] });
+    },
+  });
+  const items: TrashItem[] = list.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <section aria-labelledby="deleted-packs">
+      <h2 id="deleted-packs" className="text-[13px] font-medium text-muted">
+        Recently deleted
+      </h2>
+      <p className="mt-1 text-xs text-muted">
+        A deleted pack stays here for 30 days. You can bring it back until then.
+      </p>
+      {list.isPending ? <p className="mt-2 text-[13px] text-muted">Loading…</p> : null}
+      {list.isError ? (
+        <Problem>
+          {problemText(list.error)}{" "}
+          <button type="button" onClick={() => list.refetch()} className="underline">
+            Try again
+          </button>
+        </Problem>
+      ) : null}
+      {list.isSuccess && items.length === 0 ? (
+        <p className="mt-2 text-[13px] text-muted">No deleted packs.</p>
+      ) : null}
+      {items.length > 0 ? (
+        <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium">{item.question}</span>
+                <span className="block text-xs text-muted">
+                  Deleted {packDate(item.deletedAt)}. Deleted for good on {packDate(item.purgeAt)}.
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={restore.isPending}
+                onClick={() => restore.mutate(item.id)}
+                aria-label={`Restore the pack: ${item.question}`}
+                className={SECONDARY_BUTTON}
+              >
+                <RotateCcw size={14} aria-hidden />
+                Restore
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {restore.isError ? <Problem>{problemText(restore.error)}</Problem> : null}
       {list.hasNextPage ? (
         <button
           type="button"
@@ -519,6 +607,7 @@ export function Research() {
         ) : null}
 
         <Earlier onOpen={(id) => open.mutate(id)} openId={openId} />
+        <ResearchTrash />
       </div>
     </div>
   );

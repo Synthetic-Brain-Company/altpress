@@ -12,8 +12,10 @@ import {
   deleteResearchPack,
   getResearchPack,
   listResearchPacks,
+  listResearchTrash,
   loadSearchKey,
   type ResearchPack,
+  restoreResearchPack,
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
@@ -174,6 +176,49 @@ export function researchRoutes(options: ResearchRouteOptions = {}) {
     }
   });
 
+  /** The trash: packs deleted in the last 30 days, the most recent first, with the day each goes for good. */
+  app.get("/trash", async (c) => {
+    const limit = Number(c.req.query("limit") ?? "");
+    try {
+      const page = await listResearchTrash(createDb(c.env.DB), c.get("actor"), {
+        limit: Number.isFinite(limit) && limit > 0 ? limit : undefined,
+        cursor: c.req.query("cursor") ?? undefined,
+      });
+      return c.json({
+        items: page.items.map((item) => ({
+          id: item.id,
+          question: item.question,
+          summary: item.summary,
+          createdAt: item.createdAt.toISOString(),
+          deletedAt: item.deletedAt.toISOString(),
+          purgeAt: item.purgeAt.toISOString(),
+        })),
+        nextCursor: page.nextCursor,
+      });
+    } catch (problem) {
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 400);
+      }
+      throw problem;
+    }
+  });
+
+  /** Takes a pack out of the trash. A person only. A pack that is not in the trash is 404. */
+  app.post("/:id/restore", async (c) => {
+    try {
+      await restoreResearchPack(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.json({ restored: true });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
+      }
+      throw problem;
+    }
+  });
+
   app.get("/:id", async (c) => {
     try {
       const pack = await getResearchPack(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
@@ -186,7 +231,7 @@ export function researchRoutes(options: ResearchRouteOptions = {}) {
     }
   });
 
-  /** Deletes a pack for good. A person only: the guard turns a key away. */
+  /** Moves a pack to the trash for 30 days. A person only: the guard turns a key away. */
   app.delete("/:id", async (c) => {
     try {
       await deleteResearchPack(createDb(c.env.DB), c.get("actor"), c.req.param("id"));

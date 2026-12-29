@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import type { ModelProvider } from "@altpress/agents";
 import { createAuth } from "@altpress/auth";
 import { createAgentKey, deleteResearchPack } from "@altpress/core";
-import { activityEntries, createDb, researchPacks, user } from "@altpress/db";
+import { activityEntries, createDb, isNull, researchPacks, user } from "@altpress/db";
 import { createTestOutbox } from "@altpress/email";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
@@ -97,6 +97,9 @@ beforeEach(async () => {
   expect(saved.status).toBe(200);
 });
 
+/** The packs that are not in the trash. A deleted pack stays as a row for 30 days (D-122). */
+const live = () => db().select().from(researchPacks).where(isNull(researchPacks.deletedAt));
+
 async function make(question: string) {
   const res = await call("POST", { cookie: ownerCookie, body: { question } });
   expect(res.status).toBe(201);
@@ -104,7 +107,7 @@ async function make(question: string) {
 }
 
 describe("DELETE /api/v1/research/{id}", () => {
-  it("deletes one pack for good and leaves the others", async () => {
+  it("deletes one pack, hides it, and leaves the others", async () => {
     const first = await make("First question");
     const second = await make("Second question");
     const res = await call("DELETE", { cookie: ownerCookie, path: `/${first}` });
@@ -114,7 +117,7 @@ describe("DELETE /api/v1/research/{id}", () => {
       items: { id: string }[];
     };
     expect(list.items.map((item) => item.id)).toEqual([second]);
-    expect(await db().select().from(researchPacks)).toHaveLength(1);
+    expect(await live()).toHaveLength(1);
   });
 
   it("lets an editor delete, and refuses an author, no sign-in and an agent key", async () => {
@@ -127,9 +130,9 @@ describe("DELETE /api/v1/research/{id}", () => {
     expect((await call("DELETE", { cookie: authorCookie, path: `/${id}` })).status).toBe(403);
     expect((await call("DELETE", { path: `/${id}` })).status).toBe(401);
     expect((await call("DELETE", { bearer: key.secret, path: `/${id}` })).status).toBe(401);
-    expect(await db().select().from(researchPacks)).toHaveLength(1);
+    expect(await live()).toHaveLength(1);
     expect((await call("DELETE", { cookie: editorCookie, path: `/${id}` })).status).toBe(204);
-    expect(await db().select().from(researchPacks)).toHaveLength(0);
+    expect(await live()).toHaveLength(0);
   });
 
   it("answers 404 for a pack that is not there, also on a second delete", async () => {
