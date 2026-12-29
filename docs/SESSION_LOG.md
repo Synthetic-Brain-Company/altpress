@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 99: Delete a research pack (branch `feat/delete-research-pack`)
+
+**Date:** 2026-12-29
+**Scope:** Let a person delete a research pack.
+**Done:** `deleteResearchPack` in core, `DELETE /api/v1/research/{id}`, a "Delete this pack" button with a confirm step on the Research page, `researchApi.remove`. New tests: Workers (`research-delete.test.ts`), approval (`research-delete.test.ts`), dashboard (two files). API.md, SCREENS.md and D-116.
+**Decisions:** D-116 (Proposed).
+**Not done:** a look in a real browser, click tests, an undo or trash, deleting from the editor drawer, a real run against Exa and Workers AI.
+**Status:** Complete
+
+---
+
 ## Session 98: Research pack into a post (branch `feat/research-into-post`)
 
 **Date:** 2026-12-28

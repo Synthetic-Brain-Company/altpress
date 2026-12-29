@@ -57,6 +57,9 @@ export const researchApi = {
     call<PackPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, RESEARCH),
   get: async (id: string) =>
     (await call<{ pack: ResearchPack }>(`/${encodeURIComponent(id)}`, {}, RESEARCH)).pack,
+  /** Deletes a pack for good. A pack that is already gone answers 404. */
+  remove: (id: string) =>
+    call<undefined>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, RESEARCH),
   keyStatus: () => call<SearchKeyStatus>("/search-key", {}, AGENTS),
   saveKey: (apiKey: string) =>
     call<SearchKeyStatus>(

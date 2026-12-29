@@ -247,6 +247,7 @@ export {
 } from "./redirects";
 export {
   checkFacts,
+  deleteResearchPack,
   findPackByKey,
   getResearchPack,
   listResearchPacks,

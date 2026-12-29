@@ -196,3 +196,28 @@ export async function listResearchPacks(
     nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null,
   };
 }
+
+/**
+ * Deletes a pack for good. Only a person can do it, never a key or an agent. Words the writer
+ * already copied into a post stay there, because they are plain text. A pack that is not there
+ * gives `not_found`, so a second delete is safe. The activity log keeps the ID, not the question.
+ */
+export async function deleteResearchPack(db: Db, actor: Actor, id: string): Promise<void> {
+  assertAllowed(actor, "agents.run");
+  if (actor.type !== "user") throw new CoreError("not_allowed", "Only a person can delete a pack.");
+  const [row] = await db
+    .select({ id: researchPacks.id })
+    .from(researchPacks)
+    .where(eq(researchPacks.id, id))
+    .limit(1);
+  if (!row) throw new CoreError("not_found", "This research pack does not exist.");
+  await db.batch([
+    db.delete(researchPacks).where(eq(researchPacks.id, id)),
+    activityInsert(db, actor, {
+      action: "research.pack_deleted",
+      targetType: "agent",
+      targetId: "research",
+      details: { packId: id },
+    }),
+  ]);
+}
