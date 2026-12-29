@@ -2,6 +2,7 @@ import {
   CoreError,
   createDraft,
   deletePost,
+  emptyTrash,
   getPost,
   listPosts,
   listTrash,
@@ -140,6 +141,14 @@ export function postsRoutes() {
     if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
     const { items, nextCursor } = await listTrash(createDb(c.env.DB), c.get("actor"), parsed.data);
     return c.json({ data: items.map(presentTrashed), nextCursor });
+  });
+
+  /**
+   * Deletes every post in the trash for good, now (D-130). Owner or Editor, never a key. At most
+   * 100 a time: `more` says if some are left. It cannot be undone.
+   */
+  app.post("/trash/empty", async (c) => {
+    return c.json(await emptyTrash(createDb(c.env.DB), c.get("actor")));
   });
 
   /** Makes a draft, never a live post. `Idempotency-Key` makes a retry safe: 200 with the first draft. */

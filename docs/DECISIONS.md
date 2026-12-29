@@ -1592,3 +1592,16 @@ Entry format:
 - **The screen.** A quiet button under each list, only when the list has items, with an icon and a word. It becomes a red question with "Delete for good" first and "Keep them" next. After it works, a line says how many were deleted. It has no indigo button, because the page already has its own.
 - **API and migration.** Two new routes (additive). No migration. Existing tests did not change.
 - **Not built:** emptying the posts trash, a count in the question, deleting one item for good, and a way to leave out single items.
+
+## D-130: Empty the posts trash early
+
+**Status:** Proposed
+**Decision:**
+- **Same idea as D-129, for posts.** The Trash page gets the "Empty the trash" button, shown only when the page has posts. It asks first, in red ("Delete all deleted posts for good? You cannot bring them back."), then deletes every post in the trash now, instead of waiting for the 30 days. The same `EmptyTrash` component is used.
+- **All posts in the trash.** This includes the draft posts of deleted letters. It is the same removal the clock does (`purgeTrash`): tags and a letter's record go with the post. Tags themselves stay.
+- **Who.** Only an Owner or Editor, the same right as delete and restore. An Author and a key get `403`, and agents and the MCP server have no way to call it (a new approval test checks the code). The person who clicks is the approval, after the red question.
+- **API, additive:** `POST /api/v1/posts/trash/empty`, body `{}`, answers `{ removed, more }`. At most 100 a time (`EMPTY_TRASH_LIMIT`, moved to `trash.ts` so the three emptiers share it). If `more` is true, the message says "Press the button again."
+- **A record.** Each post removed writes `post.emptied` with the person's name and its status. The clock keeps `post.purged`.
+- **Safe.** A post restored a moment before is kept. A second press answers 0 removed.
+- No migration. Existing tests did not change.
+- **Not built:** deleting one post for good, a count in the question, and leaving out single posts.
