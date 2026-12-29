@@ -208,3 +208,38 @@ export async function emptyLetterTrash(
     .limit(1);
   return { removed, more: left !== undefined };
 }
+
+/**
+ * Deletes one deleted letter and its draft post for good, now (D-132). Only a person with the
+ * right to delete posts, and never a key or an agent. A letter that is not in the trash gives
+ * `not_found`, so a second press is safe and a live letter can never be removed here. The removal
+ * is written to the activity log with the person's name.
+ */
+export async function deleteLetterForGood(db: Db, actor: Actor, id: string): Promise<void> {
+  assertAllowed(actor, "agents.run");
+  if (actor.type !== "user" || decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "Only a person can delete a letter for good.");
+  }
+  const [row] = await db
+    .select({ postId: newsletterDrafts.postId, status: posts.status })
+    .from(newsletterDrafts)
+    .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNotNull(posts.deletedAt)))
+    .where(eq(newsletterDrafts.id, id))
+    .limit(1);
+  if (!row) throw new CoreError("not_found", "This letter is not in the trash.");
+  // `deleted_at is not null` again: a letter restored a moment ago must never be removed.
+  const [gone] = await db.batch([
+    db
+      .delete(posts)
+      .where(and(eq(posts.id, row.postId), sql`${posts.deletedAt} is not null`))
+      .returning({ id: posts.id }),
+  ]);
+  if (gone.length === 0) throw new CoreError("not_found", "This letter is not in the trash.");
+  await db.delete(newsletterDrafts).where(eq(newsletterDrafts.postId, row.postId));
+  await activityInsert(db, actor, {
+    action: "newsletter.draft_removed",
+    targetType: "post",
+    targetId: row.postId,
+    details: { draftId: id, status: row.status },
+  });
+}

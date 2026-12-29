@@ -200,6 +200,7 @@ export {
 } from "./media";
 export {
   type DeletedLetter,
+  deleteLetterForGood,
   deleteNewsletterDraft,
   emptyLetterTrash,
   listDeletedLetters,
@@ -275,6 +276,7 @@ export {
   saveResearchPack,
 } from "./research-packs";
 export {
+  deleteResearchPackForGood,
   emptyResearchTrash,
   listResearchTrash,
   purgeResearchTrash,
@@ -374,6 +376,7 @@ export {
   type TopicItem,
 } from "./topics";
 export {
+  deletePostForGood,
   EMPTY_TRASH_LIMIT,
   emptyTrash,
   purgeTime,

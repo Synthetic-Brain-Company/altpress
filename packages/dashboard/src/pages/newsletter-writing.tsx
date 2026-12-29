@@ -21,6 +21,7 @@ import { saveSeoField } from "../lib/post-settings";
 import { dateLabel, postsApi } from "../lib/posts";
 import { packDate, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
+import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
 import { StatusChip } from "./posts";
 
@@ -562,16 +563,26 @@ export function RecentlyDeletedLetters() {
                   {letterDate(item.purgeAt)}.
                 </span>
               </span>
-              <button
-                type="button"
-                disabled={restore.isPending}
-                onClick={() => restore.mutate(item.id)}
-                aria-label={`Restore the letter: ${item.title || "Untitled letter"}`}
-                className={SECONDARY_BUTTON}
-              >
-                <RotateCcw size={14} aria-hidden />
-                Restore
-              </button>
+              <span className="flex shrink-0 flex-wrap items-start justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={restore.isPending}
+                  onClick={() => restore.mutate(item.id)}
+                  aria-label={`Restore the letter: ${item.title || "Untitled letter"}`}
+                  className={SECONDARY_BUTTON}
+                >
+                  <RotateCcw size={14} aria-hidden />
+                  Restore
+                </button>
+                <DeleteForGood
+                  name={item.title || "Untitled letter"}
+                  remove={() => newsletterWritingApi.purge(item.id)}
+                  onRemoved={() => {
+                    client.invalidateQueries({ queryKey: ["newsletter-trash"] });
+                    client.invalidateQueries({ queryKey: ["posts"] });
+                  }}
+                />
+              </span>
             </li>
           ))}
         </ul>

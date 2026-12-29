@@ -189,3 +189,30 @@ export async function emptyResearchTrash(
     .limit(1);
   return { removed, more: left !== undefined };
 }
+
+/**
+ * Deletes one pack in the trash for good, now (D-132). This cannot be undone, so only a person can
+ * do it: the dashboard asks first, and that is the approval. A pack that is not in the trash
+ * (gone, restored, or never deleted) gives `not_found`, so a second press is safe and a live pack
+ * can never be removed here. The removal is written to the activity log with the person's name.
+ */
+export async function deleteResearchPackForGood(db: Db, actor: Actor, id: string): Promise<void> {
+  assertAllowed(actor, "agents.run");
+  if (actor.type !== "user") {
+    throw new CoreError("not_allowed", "Only a person can delete a pack for good.");
+  }
+  const [gone] = await db.batch([
+    db
+      .delete(researchPacks)
+      .where(and(eq(researchPacks.id, id), sql`${researchPacks.deletedAt} is not null`))
+      .returning({ id: researchPacks.id }),
+  ]);
+  if (gone.length === 0)
+    throw new CoreError("not_found", "This research pack is not in the trash.");
+  await activityInsert(db, actor, {
+    action: "research.pack_removed",
+    targetType: "agent",
+    targetId: "research",
+    details: { packId: id },
+  });
+}

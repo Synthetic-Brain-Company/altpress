@@ -85,6 +85,13 @@ export const researchApi = {
       { method: "POST", body: JSON.stringify({}) },
       RESEARCH,
     ),
+  /** Deletes one pack in the trash for good (D-132). A pack that is not in the trash answers 404. */
+  purge: (id: string) =>
+    call<{ removed: boolean }>(
+      `/${encodeURIComponent(id)}/purge`,
+      { method: "POST", body: JSON.stringify({}) },
+      RESEARCH,
+    ),
   /** Deletes every pack in the trash for good (D-129). At most 100 at a time: `more` says if some are left. */
   emptyTrash: () =>
     call<{ removed: number; more: boolean }>(

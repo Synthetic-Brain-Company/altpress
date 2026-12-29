@@ -73,6 +73,13 @@ export const newsletterWritingApi = {
       { method: "POST", body: JSON.stringify({}) },
       LETTERS,
     ),
+  /** Deletes one deleted letter and its draft post for good (D-132). A letter that is not in the trash answers 404. */
+  purge: (id: string) =>
+    call<{ removed: boolean }>(
+      `/${encodeURIComponent(id)}/purge`,
+      { method: "POST", body: JSON.stringify({}) },
+      LETTERS,
+    ),
   /** Deletes every deleted letter and its draft post for good (D-129). At most 100 at a time. */
   emptyTrash: () =>
     call<{ removed: number; more: boolean }>(
