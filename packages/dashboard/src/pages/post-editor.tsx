@@ -662,6 +662,7 @@ function EditorBody({ post }: { post: PostDetail }) {
 
       {agentText && !unsupported ? (
         <AgentTextNote
+          publishing={confirming || scheduling}
           onAccept={() => {
             const accepted = editor ? acceptAgentText(editor.state) : null;
             if (editor && accepted) editor.view.dispatch(accepted);

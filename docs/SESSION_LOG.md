@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 111: Warning before publishing agent text (branch `feat/publish-agent-warning`)
+
+**Date:** 2026-12-29
+**Scope:** "go with the warning in the publish drawer".
+**Assumption:** the drawer is not built, so the warning shows at the confirm and schedule steps in the editor bar (said in D-128).
+**Done:** `AgentTextNote` has a `publishing` mode (box, text, `status` role, Accept button kept). `post-editor.tsx` turns it on while confirming or scheduling. New CSS token `--color-agent-tint`. Dashboard only. Docs: D-128, SCREENS.md, ROADMAP.md. Changeset added.
+**Checked:** see the PR. Mutation checks: 7 changes, 4 caught. Survivors: the text colour class, and the two wiring lines in `post-editor.tsx` (`confirming`, `scheduling`), which need a real editor.
+**Not done:** a look in a real browser; a count or link to the first agent block.
+**Status:** Complete
+
+---
+
 ## Session 110: Accept agent text (branch `feat/accept-agent-text`)
 
 **Date:** 2026-12-29
