@@ -34,6 +34,17 @@ export interface PackPage {
   nextCursor: string | null;
 }
 
+/** A pack in the trash. It goes for good on `purgeAt`. */
+export interface TrashItem extends PackListItem {
+  deletedAt: string;
+  purgeAt: string;
+}
+
+export interface TrashPage {
+  items: TrashItem[];
+  nextCursor: string | null;
+}
+
 export type SearchKeyStatus = { saved: boolean; lastFour: string };
 
 const RESEARCH = "/api/v1/research";
@@ -57,9 +68,23 @@ export const researchApi = {
     call<PackPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, RESEARCH),
   get: async (id: string) =>
     (await call<{ pack: ResearchPack }>(`/${encodeURIComponent(id)}`, {}, RESEARCH)).pack,
-  /** Deletes a pack for good. A pack that is already gone answers 404. */
+  /** Moves a pack to the trash for 30 days. A pack that is already gone answers 404. */
   remove: (id: string) =>
     call<undefined>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, RESEARCH),
+  /** The packs in the trash, the most recently deleted first. */
+  trash: (cursor?: string) =>
+    call<TrashPage>(
+      cursor ? `/trash?cursor=${encodeURIComponent(cursor)}` : "/trash",
+      {},
+      RESEARCH,
+    ),
+  /** Takes a pack out of the trash. A pack that is not in the trash answers 404. */
+  restore: (id: string) =>
+    call<{ restored: boolean }>(
+      `/${encodeURIComponent(id)}/restore`,
+      { method: "POST", body: JSON.stringify({}) },
+      RESEARCH,
+    ),
   keyStatus: () => call<SearchKeyStatus>("/search-key", {}, AGENTS),
   saveKey: (apiKey: string) =>
     call<SearchKeyStatus>(

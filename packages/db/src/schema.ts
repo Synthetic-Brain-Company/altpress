@@ -734,11 +734,15 @@ export const researchPacks = sqliteTable(
     createdById: text("created_by_id").notNull(),
     /** The Idempotency-Key the run was asked with, so a retry gets the same pack and costs nothing. */
     idempotencyKey: text("idempotency_key"),
+    /** Set when the pack is in the trash. The clock removes it for good after 30 days (D-122). */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (table) => [
     // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
     index("research_packs_created_at_idx").on(table.createdAt, table.id),
+    // The trash reads the most recently deleted first. It also finds packs that are due to go.
+    index("research_packs_deleted_at_idx").on(table.deletedAt, table.id),
     uniqueIndex("research_packs_idempotency_idx").on(table.createdById, table.idempotencyKey),
   ],
 );

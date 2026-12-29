@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 105: A trash for research packs (branch `feat/research-trash`)
+
+**Date:** 2026-12-29
+**Scope:** "go with a trash for research packs": 30 days to undo a delete.
+**Done:** Migration 0035 adds `research_packs.deleted_at` and an index (additive). Delete is now a move to the trash. List, read and the Newsletter writing agent do not see a trashed pack. New `GET /api/v1/research/trash` and `POST /api/v1/research/{id}/restore` (owner and editor, never a key). New core file `research-trash.ts` (list, restore, purge). The 5-minute clock removes packs after 30 days. Dashboard: a "Recently deleted" list with Restore under "Earlier packs", and a new confirm text. Docs: D-122, API.md, SCREENS.md, ROADMAP.md. Changeset added.
+**Decisions:** D-122 (Proposed). It replaces "no trash" in D-116.
+**Checked:** biome, lint, typecheck 20/20, unit, Workers, db:check, licences, privacy, access, approval, dry-run build, test-integrity (see the PR). Mutation checks: 27 changes, all caught except two: the second check of `deleted_at is not null` in the purge (a safety net for a race that one test run cannot make), and the `actor.type` line in restore (the permission check above it already refuses a key). Two dashboard changes that only run on a click (refresh of the lists after a delete or restore, and the quiet 404 on restore) cannot be tested in a server render.
+**Not done:** a real run with Exa and Workers AI; emptying the trash by hand; a trash for letters. Mridu: run `altpress update` (migration 0035) after the release.
+**Status:** Complete
+
+---
+
 ## Session 104: Delete a letter (branch `feat/delete-letter`)
 
 **Date:** 2026-12-29

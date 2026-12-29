@@ -35,7 +35,8 @@ describe("DeletePack", () => {
 
   it("asks once before it deletes, and says what stays", () => {
     const html = render(true);
-    expect(html).toContain("Delete this pack for good? You cannot undo this.");
+    expect(html).toContain("Delete this pack? It goes to the trash for 30 days.");
+    expect(html).toContain("After that it is deleted for good.");
     expect(html).toContain("Words you already added to a post stay in the post.");
     expect(html).toContain("Delete pack");
     expect(html).toContain("Keep pack");

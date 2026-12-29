@@ -269,6 +269,12 @@ export {
   saveResearchPack,
 } from "./research-packs";
 export {
+  listResearchTrash,
+  purgeResearchTrash,
+  restoreResearchPack,
+  type TrashedPack,
+} from "./research-trash";
+export {
   healSearch,
   MAX_SEARCH_QUERY_LENGTH,
   searchMatch,
