@@ -1,0 +1,184 @@
+import {
+  type AiRun,
+  type LetterSource,
+  MAX_LETTER_POSTS,
+  type ModelProvider,
+  runNewsletter,
+  type ToneSample,
+  workersAiProvider,
+} from "@altpress/agents";
+import {
+  CoreError,
+  getNewsletterDraft,
+  getPost,
+  listNewsletterDrafts,
+  type NewsletterDraft,
+  recentSentLetters,
+} from "@altpress/core";
+import { createDb } from "@altpress/db";
+import { renderText } from "@altpress/editor";
+import { Hono } from "hono";
+import { z } from "zod";
+import { newsletterGuard, type OwnerEnvironment } from "./owner-guard";
+
+function error(code: string, message: string, field: string | null = null) {
+  return { error: { code, message, field } };
+}
+
+const runBody = z
+  .object({
+    postIds: z.array(z.string().min(1).max(64)).min(1).max(MAX_LETTER_POSTS),
+    note: z.string().max(2000).optional(),
+  })
+  .strict();
+
+/** How much of a post or a past letter the model reads. */
+const POST_CHARACTERS = 4000;
+const TONE_CHARACTERS = 2000;
+const TONE_LETTERS = 2;
+
+export interface NewsletterRouteOptions {
+  /** Tests give a fake model. The real one is Workers AI through AI Gateway. */
+  model?: (env: Env) => ModelProvider;
+}
+
+function draftBody(draft: NewsletterDraft) {
+  return {
+    id: draft.id,
+    postId: draft.postId,
+    title: draft.title,
+    note: draft.note,
+    subjects: draft.subjects,
+    previews: draft.previews,
+    sourcePostIds: draft.sourcePostIds,
+    createdAt: draft.createdAt.toISOString(),
+  };
+}
+
+const REFUSALS = {
+  paused: {
+    code: "agent_paused",
+    status: 409,
+    message: "The Newsletter writing agent is paused. Turn it on in Agents, then try again.",
+  },
+  budget_reached: {
+    code: "agent_budget_reached",
+    status: 409,
+    message:
+      "The Newsletter writing agent used its budget for this month. Raise it in Agents, then try again.",
+  },
+  model_failed: {
+    code: "model_failed",
+    status: 502,
+    message: "The writing step did not work. Try again in a minute.",
+  },
+  model_bad_reply: {
+    code: "model_bad_reply",
+    status: 502,
+    message: "The writing step gave an answer we could not read. Try again.",
+  },
+} as const;
+
+/**
+ * The Newsletter writing agent at /api/v1/newsletter-drafts (D-117). Owner and editor, never a key.
+ * It reads posts that are already in AltPress and writes a draft post. It cannot publish, send or
+ * delete, it has no key, and it does not read the web.
+ */
+export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
+  const app = new Hono<OwnerEnvironment>();
+  app.use("*", newsletterGuard());
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("cache-control", "no-store");
+  });
+
+  /** Writes a letter from 1 to 5 posts. `Idempotency-Key` makes a retry safe: the first draft comes back. */
+  app.post("/", async (c) => {
+    const parsed = runBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json(
+        error("invalid_input", `Send 1 to ${MAX_LETTER_POSTS} post IDs as postIds.`, "postIds"),
+        400,
+      );
+    }
+    const db = createDb(c.env.DB);
+    const actor = c.get("actor");
+    try {
+      const ids = [...new Set(parsed.data.postIds)];
+      const sources: LetterSource[] = [];
+      for (const id of ids) {
+        const post = await getPost(db, actor, id);
+        sources.push({
+          id: post.id,
+          title: post.title,
+          subtitle: post.subtitle,
+          slug: post.slug,
+          text: renderText(post.content).trim().slice(0, POST_CHARACTERS),
+        });
+      }
+      const tone: ToneSample[] = (await recentSentLetters(db, actor, TONE_LETTERS + ids.length))
+        .filter((letter) => !ids.includes(letter.id))
+        .slice(0, TONE_LETTERS)
+        .map((letter) => ({
+          title: letter.title,
+          text: renderText(letter.content).trim().slice(0, TONE_CHARACTERS),
+        }));
+      const run: AiRun = (model, input, extra) =>
+        (c.env.AI as unknown as { run: AiRun }).run(model, input, extra);
+      const outcome = await runNewsletter(
+        db,
+        actor,
+        { model: options.model ? options.model(c.env) : workersAiProvider(run) },
+        {
+          sources,
+          tone,
+          note: parsed.data.note,
+          idempotencyKey: c.req.header("idempotency-key") ?? undefined,
+        },
+      );
+      if (!outcome.ok) {
+        const refusal = REFUSALS[outcome.reason];
+        return c.json(error(refusal.code, refusal.message), refusal.status);
+      }
+      return c.json({ draft: draftBody(outcome.draft) }, outcome.repeated ? 200 : 201);
+    } catch (problem) {
+      if (problem instanceof CoreError) {
+        const status =
+          problem.code === "invalid_input" ? 400 : problem.code === "not_found" ? 404 : 403;
+        return c.json(error(problem.code, problem.message, problem.field), status);
+      }
+      throw problem;
+    }
+  });
+
+  /** Drafts, newest first, a page at a time. */
+  app.get("/", async (c) => {
+    const limit = Number(c.req.query("limit") ?? "");
+    try {
+      const page = await listNewsletterDrafts(createDb(c.env.DB), c.get("actor"), {
+        limit: Number.isFinite(limit) && limit > 0 ? limit : undefined,
+        cursor: c.req.query("cursor") ?? undefined,
+      });
+      return c.json({ items: page.items.map(draftBody), nextCursor: page.nextCursor });
+    } catch (problem) {
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 400);
+      }
+      throw problem;
+    }
+  });
+
+  app.get("/:id", async (c) => {
+    try {
+      const draft = await getNewsletterDraft(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.json({ draft: draftBody(draft) });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      throw problem;
+    }
+  });
+
+  return app;
+}

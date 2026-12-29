@@ -80,6 +80,15 @@ export function researchGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/** The Newsletter writing agent: owner and editor, never a key. Only a person starts an agent. */
+export function newsletterGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to use the Newsletter writing agent.",
+    "Only the owner or an editor can use the Newsletter writing agent.",
+  );
+}
+
 const ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /** The secret in `Authorization: Bearer …`, or null when the header is missing or not a Bearer one. */

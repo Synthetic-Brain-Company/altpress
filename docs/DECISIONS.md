@@ -1424,3 +1424,18 @@ Entry format:
 - **Text in a post stays.** Facts added to a post (D-115) are plain text and do not point back to the pack.
 - No migration. The API change is additive.
 - **Not built:** deleting from the editor drawer, deleting many packs, an undo. Not looked at in a real browser, and no click tests.
+
+## D-117: The Newsletter writing agent, first version
+
+**Status:** Proposed
+**Decision:**
+- **What it does.** A person picks 1 to 5 posts and an optional note. The agent writes a letter as a **draft post**: an intro, a heading and a blurb for each picked post (each with a link to the post), and an outro. It also suggests 5 subject lines and 3 preview texts. It never sends, never publishes, has no key and does not read the web.
+- **Draft post, marked as agent work.** A post has no column that says an agent wrote it (`created_by_type` only allows `user` and `agent_key`, and changing that rule needs a table rebuild, which is a destructive migration). So migration 0032 adds one column, `posts.made_by_agent` (empty by default), and the posts list reads it to say "Agent draft". The migration is additive. Only `saveNewsletterDraft` sets it. A route cannot, and an approval test checks this.
+- **Subject lines and preview texts** have no field on a post, so they are kept in a new table, `newsletter_drafts` (`ndr_` IDs), next to the draft. The writer copies one. The table holds no page text of the posts it read.
+- **Links are made by code**, from the picked posts' own addresses. The model writes only text. Every picked post is in the letter, also when the model skipped it (its subtitle is used).
+- **Reads.** The picked posts (cut to 4,000 characters each) and the last 2 sent letters (cut to 2,000 characters each, tone only). All of it is untrusted text in quoted blocks, and the system prompt says never to follow it.
+- **Model and cost.** Workers AI, the same run log, monthly cap, pause switch and kill switch as the Research agent (D-111). A retry with the same `Idempotency-Key` gives back the first draft and costs nothing.
+- **Who.** Owner and editor, never a key. The person pressing the button is the actor. Publishing or sending the draft still goes through the usual approval gate.
+- **API (additive):** `POST/GET /api/v1/newsletter-drafts`, `GET /api/v1/newsletter-drafts/{id}`.
+- **Not built:** a dashboard screen (next piece), a voice guide, Vectorize, the link check, the test email, a Workflow with an approval step, the send step, picking research packs, images, a suggested send time. Not tested against the real Workers AI.
+- **Known gap:** the draft post and the lines are saved in two steps. If the second fails, the draft exists without its lines. A retry makes a second draft.

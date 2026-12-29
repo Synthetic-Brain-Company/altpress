@@ -294,6 +294,8 @@ export const posts = sqliteTable(
     seoDescription: text("seo_description").notNull().default(""),
     /** The cover picture: a `media` ID. Empty when the post has none. packages/core checks that it exists. */
     coverMediaId: text("cover_media_id"),
+    /** The agent that wrote this draft (`newsletter`), or empty for a draft a person or a key made. The list says "Agent draft". */
+    madeByAgent: text("made_by_agent").notNull().default(""),
     /** The staff member shown as the author on the reader site. Empty shows no name. packages/core checks the person. */
     authorId: text("author_id"),
     /** The post's one category: a `categories` ID. Empty means none. packages/core checks that it exists. */
@@ -734,5 +736,39 @@ export const researchPacks = sqliteTable(
     // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
     index("research_packs_created_at_idx").on(table.createdAt, table.id),
     uniqueIndex("research_packs_idempotency_idx").on(table.createdById, table.idempotencyKey),
+  ],
+);
+
+/**
+ * A draft that the Newsletter writing agent made, with the lines it suggests. The draft itself is a
+ * post (`post_id`). The subject lines and preview texts have no field on a post, so they are kept
+ * here for the writer to read and copy. The page text of the posts it read is never kept.
+ */
+export const newsletterDrafts = sqliteTable(
+  "newsletter_drafts",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => generateId("ndr")),
+    postId: text("post_id").notNull().unique(),
+    /** The run that made it (`run_…`), so its cost can be traced. */
+    runId: text("run_id").notNull(),
+    /** What the writer asked for, up to 500 characters. */
+    note: text("note").notNull().default(""),
+    /** JSON list of the 5 subject lines. */
+    subjectsJson: text("subjects_json").notNull(),
+    /** JSON list of the 3 preview texts. */
+    previewsJson: text("previews_json").notNull(),
+    /** JSON list of the post IDs it read. */
+    sourcePostIdsJson: text("source_post_ids_json").notNull(),
+    createdById: text("created_by_id").notNull(),
+    /** The Idempotency-Key the run was asked with, so a retry gets the same draft and costs nothing. */
+    idempotencyKey: text("idempotency_key"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // The list reads newest first, a page at a time. `id` breaks ties for cursor paging.
+    index("newsletter_drafts_created_at_idx").on(table.createdAt, table.id),
+    uniqueIndex("newsletter_drafts_idempotency_idx").on(table.createdById, table.idempotencyKey),
   ],
 );
