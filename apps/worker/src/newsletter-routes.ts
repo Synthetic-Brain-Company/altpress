@@ -10,6 +10,7 @@ import {
 } from "@altpress/agents";
 import {
   CoreError,
+  deleteLetterForGood,
   deleteNewsletterDraft,
   emptyLetterTrash,
   getNewsletterDraft,
@@ -255,6 +256,22 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
       const result = await emptyLetterTrash(createDb(c.env.DB), c.get("actor"));
       return c.json(result);
     } catch (problem) {
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
+      }
+      throw problem;
+    }
+  });
+
+  /** Deletes one deleted letter and its draft post for good. A person only, and it cannot be undone. Not in the trash is 404. */
+  app.post("/:id/purge", async (c) => {
+    try {
+      await deleteLetterForGood(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.json({ removed: true });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
       if (problem instanceof CoreError) {
         return c.json(error(problem.code, problem.message, problem.field), 403);
       }

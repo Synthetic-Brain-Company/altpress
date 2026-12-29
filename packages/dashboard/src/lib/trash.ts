@@ -23,6 +23,9 @@ export const trashApi = {
   // The body is an empty JSON object: the API needs a JSON body on every write.
   restore: (id: string) =>
     call<PostItem>(`/${id}/restore`, { method: "POST", body: "{}" }, "/api/v1/posts"),
+  /** Deletes one post in the trash for good (D-132). A post that is not in the trash answers 404. */
+  purge: (id: string) =>
+    call<{ removed: boolean }>(`/${id}/purge`, { method: "POST", body: "{}" }, "/api/v1/posts"),
   /** Deletes every post in the trash for good (D-130). At most 100 at a time: `more` says if some are left. */
   empty: () =>
     call<{ removed: number; more: boolean }>(

@@ -113,3 +113,36 @@ export async function emptyTrash(
     .limit(1);
   return { removed, more: left !== undefined };
 }
+
+/**
+ * Deletes one post in the trash for good, now (D-132). Same removal as the clock and as
+ * `emptyTrash`, for one post. Only an Owner or Editor can do it. A post that is not in the trash
+ * gives `not_found`, so a second press is safe and a live post can never be removed here. The
+ * removal is written to the activity log with the person's name.
+ */
+export async function deletePostForGood(db: Db, actor: Actor, id: string): Promise<void> {
+  if (actor.type !== "user" || decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  const [row] = await db
+    .select({ status: posts.status })
+    .from(posts)
+    .where(and(eq(posts.id, id), isNotNull(posts.deletedAt)))
+    .limit(1);
+  if (!row) throw new CoreError("not_found", "No post in the trash has this ID.");
+  // `deleted_at is not null` again: a post restored a moment ago must never be removed.
+  const [gone] = await db.batch([
+    db
+      .delete(posts)
+      .where(and(eq(posts.id, id), sql`${posts.deletedAt} is not null`))
+      .returning({ id: posts.id }),
+  ]);
+  if (gone.length === 0) throw new CoreError("not_found", "No post in the trash has this ID.");
+  await db.delete(newsletterDrafts).where(eq(newsletterDrafts.postId, id));
+  await activityInsert(db, actor, {
+    action: "post.removed",
+    targetType: "post",
+    targetId: id,
+    details: { status: row.status },
+  });
+}

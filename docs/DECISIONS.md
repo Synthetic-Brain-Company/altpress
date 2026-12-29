@@ -1616,3 +1616,16 @@ Entry format:
 - **Dashboard only.** No API, route, database or migration change. The quiet line over the text is unchanged.
 - **Not built:** a link or button that scrolls to the first part (it was in the offer next to the count, and was left out to keep this change small), and a list of the parts.
 - Existing tests changed: `pages/agent-text-note.test.ts` (the warning now needs a count and says it), `lib/agent-text.test.ts` and `lib/agent-text-accept.test.ts` (they used `hasAgentText`, now `countAgentBlocks`). No check was weakened.
+
+## D-132: Delete one item for good from a trash list
+
+**Status:** Proposed
+**Decision:**
+- **A button on each row.** Each row of the three trash lists (research packs, deleted letters, posts) has "Delete for good" next to "Restore". It asks first, inside the row, in red ("Delete this for good? You cannot bring it back."), with "Delete for good" first and "Keep it" next. It uses one shared component, `DeleteForGood`. No indigo button.
+- **Three lists, not one.** The offer said "deleting one item for good from a trash list". The "Empty the trash" buttons are on all three lists (D-129, D-130), so this is too. Say so if only some should have it.
+- **API, additive:** `POST /api/v1/research/{id}/purge`, `POST /api/v1/newsletter-drafts/{id}/purge` (the letter ID) and `POST /api/v1/posts/{id}/purge`. Body `{}`, answer `{ removed: true }`. A live item, or one already gone, is `404`, so a second press is safe and a live item can never be removed this way. The dashboard counts a 404 as done.
+- **Who.** Same as the "Empty the trash" buttons: packs need a person; letters and posts need an Owner or Editor. A key and an agent are turned away, and the agents and MCP code never name it (a new approval test checks that). The person who clicks is the approval, after the red question.
+- **Same removal as the clock.** For a post (and a letter's draft post) the tags and the letter record go with it, like `purgeTrash`.
+- **A record.** `research.pack_removed`, `newsletter.draft_removed` and `post.removed`, each with the person's name.
+- No migration. Existing tests did not change.
+- **Not built:** choosing several rows at once, and a count in the question.

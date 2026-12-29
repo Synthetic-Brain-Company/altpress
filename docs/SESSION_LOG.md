@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 115: Delete one item for good (branch `feat/delete-one-for-good`)
+
+**Date:** 2026-12-29
+**Scope:** "go with deleting one item for good".
+**Assumption:** all three trash lists get it (packs, letters, posts), like the "Empty the trash" buttons (D-132).
+**Done:** `deleteResearchPackForGood`, `deleteLetterForGood`, `deletePostForGood` in core. Routes `POST .../{id}/purge` on research, newsletter-drafts and posts. Dashboard: `DeleteForGood` on each row. Docs: D-132, API.md, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-132 (Proposed).
+**Checked:** see the PR. New tests: 3 Workers files, 1 approval file, 1 dashboard file. Mutation checks: 24 changes. Survivors: two "is it in the trash" lookups before the delete (the delete itself checks the same, so the result is the same), the role line for letters (the first check refuses the same people), and three lines that run only on a click: the 404-is-fine rule and the id passed to the call from the pack and post rows.
+**Not done:** a look in a real browser.
+**Status:** Complete
+
+---
+
 ## Session 114: Count of agent parts in the publish warning (branch `feat/agent-block-count`)
 
 **Date:** 2026-12-29

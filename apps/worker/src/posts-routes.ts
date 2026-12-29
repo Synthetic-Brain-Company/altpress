@@ -2,6 +2,7 @@ import {
   CoreError,
   createDraft,
   deletePost,
+  deletePostForGood,
   emptyTrash,
   getPost,
   listPosts,
@@ -192,6 +193,12 @@ export function postsRoutes() {
     return c.json(
       present(await restorePost(createDb(c.env.DB), c.get("actor"), c.req.param("id"))),
     );
+  });
+
+  /** Deletes one post in the trash for good (D-132). Owner or Editor, never a key. Not in the trash is 404. */
+  app.post("/:id/purge", async (c) => {
+    await deletePostForGood(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    return c.json({ removed: true });
   });
 
   /**

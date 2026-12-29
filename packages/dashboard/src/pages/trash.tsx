@@ -4,6 +4,7 @@ import { useState } from "react";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { deletedLabel, purgeLabel, restoredNote, TRASH_PAGE_SIZE, trashApi } from "../lib/trash";
+import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
 
 const PAGE_BUTTON =
@@ -128,7 +129,7 @@ export function Trash({ onBack }: { onBack: () => void }) {
               <th scope="col" className="w-52 py-2 pr-3 font-medium">
                 Time left
               </th>
-              <th scope="col" className="w-32 py-2 text-right font-medium">
+              <th scope="col" className="w-72 py-2 text-right font-medium">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -146,19 +147,29 @@ export function Trash({ onBack }: { onBack: () => void }) {
                   {purgeLabel(post.purgeAt)}
                 </td>
                 <td className="py-2.5 text-right">
-                  <button
-                    type="button"
-                    className={`${PAGE_BUTTON} ml-auto`}
-                    aria-label={`Restore ${post.title}`}
-                    disabled={restore.isPending}
-                    onClick={() => {
-                      setRestored(null);
-                      restore.mutate(post.id);
-                    }}
-                  >
-                    <RotateCcw size={13} aria-hidden />
-                    Restore
-                  </button>
+                  <span className="flex flex-wrap items-start justify-end gap-2">
+                    <button
+                      type="button"
+                      className={PAGE_BUTTON}
+                      aria-label={`Restore ${post.title}`}
+                      disabled={restore.isPending}
+                      onClick={() => {
+                        setRestored(null);
+                        restore.mutate(post.id);
+                      }}
+                    >
+                      <RotateCcw size={13} aria-hidden />
+                      Restore
+                    </button>
+                    <DeleteForGood
+                      name={post.title}
+                      remove={() => trashApi.purge(post.id)}
+                      onRemoved={() => {
+                        setRestored(null);
+                        void queryClient.invalidateQueries({ queryKey: ["posts"] });
+                      }}
+                    />
+                  </span>
                 </td>
               </tr>
             ))}
