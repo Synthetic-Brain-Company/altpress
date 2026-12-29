@@ -85,6 +85,13 @@ export const researchApi = {
       { method: "POST", body: JSON.stringify({}) },
       RESEARCH,
     ),
+  /** Deletes every pack in the trash for good (D-129). At most 100 at a time: `more` says if some are left. */
+  emptyTrash: () =>
+    call<{ removed: number; more: boolean }>(
+      "/trash/empty",
+      { method: "POST", body: JSON.stringify({}) },
+      RESEARCH,
+    ),
   keyStatus: () => call<SearchKeyStatus>("/search-key", {}, AGENTS),
   saveKey: (apiKey: string) =>
     call<SearchKeyStatus>(

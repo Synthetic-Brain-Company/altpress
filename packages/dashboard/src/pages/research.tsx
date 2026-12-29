@@ -28,6 +28,7 @@ import {
   type TrashItem,
 } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
+import { EmptyTrash } from "./empty-trash";
 
 const FIELD =
   "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
@@ -454,6 +455,13 @@ export function ResearchTrash() {
       ) : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="mt-2 text-[13px] text-muted">No deleted packs.</p>
+      ) : null}
+      {items.length > 0 ? (
+        <EmptyTrash
+          what="packs"
+          empty={() => researchApi.emptyTrash()}
+          onEmptied={() => client.invalidateQueries({ queryKey: ["research-trash"] })}
+        />
       ) : null}
       {items.length > 0 ? (
         <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">

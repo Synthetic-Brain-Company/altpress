@@ -1578,3 +1578,17 @@ Entry format:
 - **When the drawer is built,** this warning moves into its checks list (`docs/SCREENS.md`, screen 8).
 - **Not built:** a count of agent blocks, a link that scrolls to the first one, and a warning for claims the agent could not confirm (D-115).
 - No existing test changed.
+
+## D-129: Empty the trash early, for research packs and letters
+
+**Status:** Proposed
+**Decision:**
+- **Scope.** Two lists have a button "Empty the trash": the research packs trash (D-122) and the deleted letters (D-125). The posts trash is not changed. A pick of "packs and letters" was in the offer, so this is what was built. Say so if posts should have it too.
+- **What it does.** It deletes everything in that list for good, now, instead of waiting for the 30 days. For letters that means the letter record and its draft post, the same removal the clock does (`purgeTrash`). Other posts in the trash are not touched.
+- **A person asks, after a question.** Deleting data for good goes through the one approval gate: here the person who clicks is the approval, after a red question that says "You cannot bring them back." Only a person can call it. `POST /research/trash/empty` and `POST /newsletter-drafts/trash/empty` turn a key away (401), and in `packages/core` an agent, a key or the system is refused again. Letters also need the right to delete posts (Owner or Editor), like restore. The Research and Newsletter writing agents and the MCP server have no way to call it, and a new approval test checks the code for it.
+- **A limit.** One call removes at most 100 and answers `{ removed, more }`. If `more` is true, the message says "Some are still left. Press the button again." This keeps one request inside the D1 limit of queries per request.
+- **A record.** Each pack or letter removed writes `research.pack_emptied` or `newsletter.draft_emptied` with the person's name. The clock keeps `research.pack_purged` and `post.purged` for the 30-day removal.
+- **Safe.** A pack or letter that is restored a moment before is kept (the delete checks `deleted_at is not null` again). A second press answers 0 removed.
+- **The screen.** A quiet button under each list, only when the list has items, with an icon and a word. It becomes a red question with "Delete for good" first and "Keep them" next. After it works, a line says how many were deleted. It has no indigo button, because the page already has its own.
+- **API and migration.** Two new routes (additive). No migration. Existing tests did not change.
+- **Not built:** emptying the posts trash, a count in the question, deleting one item for good, and a way to leave out single items.

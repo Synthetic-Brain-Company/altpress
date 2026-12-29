@@ -138,3 +138,56 @@ export async function purgeResearchTrash(db: Db, now: Date = new Date()): Promis
   }
   return removed;
 }
+
+/** The most packs one "empty the trash" call removes. A bigger trash needs a second press. */
+export const EMPTY_TRASH_LIMIT = 100;
+const EMPTY_STEP = 50;
+
+/**
+ * Removes every pack in the trash now, instead of waiting for the 30 days (D-129). This cannot be
+ * undone, so only a person can do it: the dashboard asks first, and that is the approval. A key and
+ * an agent are turned away. Each pack removed is written to the activity log with the person's
+ * name. A pack restored a moment ago is kept. Safe to run twice. Returns how many it removed and
+ * whether more are left (the call stops at `EMPTY_TRASH_LIMIT`).
+ */
+export async function emptyResearchTrash(
+  db: Db,
+  actor: Actor,
+): Promise<{ removed: number; more: boolean }> {
+  assertAllowed(actor, "agents.run");
+  if (actor.type !== "user") {
+    throw new CoreError("not_allowed", "Only a person can empty the trash.");
+  }
+  let removed = 0;
+  while (removed < EMPTY_TRASH_LIMIT) {
+    const batch = await db
+      .select({ id: researchPacks.id })
+      .from(researchPacks)
+      .where(isNotNull(researchPacks.deletedAt))
+      .orderBy(researchPacks.deletedAt)
+      .limit(Math.min(EMPTY_STEP, EMPTY_TRASH_LIMIT - removed));
+    if (batch.length === 0) return { removed, more: false };
+    for (const row of batch) {
+      const [gone] = await db.batch([
+        db
+          .delete(researchPacks)
+          .where(and(eq(researchPacks.id, row.id), sql`${researchPacks.deletedAt} is not null`))
+          .returning({ id: researchPacks.id }),
+      ]);
+      if (gone.length === 0) continue;
+      await activityInsert(db, actor, {
+        action: "research.pack_emptied",
+        targetType: "agent",
+        targetId: "research",
+        details: { packId: row.id },
+      });
+      removed += 1;
+    }
+  }
+  const [left] = await db
+    .select({ id: researchPacks.id })
+    .from(researchPacks)
+    .where(isNotNull(researchPacks.deletedAt))
+    .limit(1);
+  return { removed, more: left !== undefined };
+}

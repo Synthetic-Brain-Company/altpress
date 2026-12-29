@@ -73,6 +73,13 @@ export const newsletterWritingApi = {
       { method: "POST", body: JSON.stringify({}) },
       LETTERS,
     ),
+  /** Deletes every deleted letter and its draft post for good (D-129). At most 100 at a time. */
+  emptyTrash: () =>
+    call<{ removed: number; more: boolean }>(
+      "/trash/empty",
+      { method: "POST", body: JSON.stringify({}) },
+      LETTERS,
+    ),
   list: (cursor?: string) =>
     call<LetterPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, LETTERS),
 };

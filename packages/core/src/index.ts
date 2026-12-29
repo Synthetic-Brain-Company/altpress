@@ -201,6 +201,7 @@ export {
 export {
   type DeletedLetter,
   deleteNewsletterDraft,
+  emptyLetterTrash,
   listDeletedLetters,
   restoreNewsletterDraft,
 } from "./newsletter-delete";
@@ -274,6 +275,8 @@ export {
   saveResearchPack,
 } from "./research-packs";
 export {
+  EMPTY_TRASH_LIMIT,
+  emptyResearchTrash,
   listResearchTrash,
   purgeResearchTrash,
   restoreResearchPack,

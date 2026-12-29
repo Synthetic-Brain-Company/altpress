@@ -11,6 +11,7 @@ import {
 import {
   CoreError,
   deleteNewsletterDraft,
+  emptyLetterTrash,
   getNewsletterDraft,
   getPost,
   getResearchPack,
@@ -241,6 +242,19 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
       if (problem instanceof CoreError && problem.code === "not_found") {
         return c.json(error("not_found", problem.message), 404);
       }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
+      }
+      throw problem;
+    }
+  });
+
+  /** Removes every deleted letter and its draft post now. A person only, and it cannot be undone. Answers how many it removed and whether more are left. */
+  app.post("/trash/empty", async (c) => {
+    try {
+      const result = await emptyLetterTrash(createDb(c.env.DB), c.get("actor"));
+      return c.json(result);
+    } catch (problem) {
       if (problem instanceof CoreError) {
         return c.json(error(problem.code, problem.message, problem.field), 403);
       }

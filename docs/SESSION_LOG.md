@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 112: Empty the trash early (branch `feat/empty-trash`)
+
+**Date:** 2026-12-29
+**Scope:** "go with a button to empty the trash".
+**Assumption:** I offered it for "packs and letters", so the posts trash is not changed (D-129).
+**Done:** `emptyResearchTrash` and `emptyLetterTrash` in core (person only, at most 100 a time, written to the activity log). Routes `POST /api/v1/research/trash/empty` and `POST /api/v1/newsletter-drafts/trash/empty`. Dashboard: `EmptyTrash` component under both lists, with a red question. Docs: D-129, API.md, SCREENS.md, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-129 (Proposed).
+**Checked:** see the PR. New tests: 2 Workers files, 1 approval file, 3 dashboard files. Mutation checks: 24 changes. Caught: all that change behaviour. Survivors: the second `actor.type !== "user"` / role check in core (the first check already refuses the same people, and the approval test checks that both lines exist), and the `deleted_at is not null` in the delete itself (it guards a click race that one test run cannot make).
+**Not done:** a look in a real browser; emptying the posts trash.
+**Status:** Complete
+
+---
+
 ## Session 111: Warning before publishing agent text (branch `feat/publish-agent-warning`)
 
 **Date:** 2026-12-29
