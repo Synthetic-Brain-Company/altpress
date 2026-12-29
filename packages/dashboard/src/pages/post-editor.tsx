@@ -22,10 +22,9 @@ import {
   Quote,
   Search,
   Settings2,
-  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AGENT_INSERT_META, AgentText, hasAgentText } from "../lib/agent-text";
+import { AGENT_INSERT_META, AgentText, acceptAgentText, hasAgentText } from "../lib/agent-text";
 import {
   type Draft,
   defaultScheduleValue,
@@ -52,6 +51,7 @@ import {
 } from "../lib/images";
 import { originalDateLabel, postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { AgentTextNote } from "./agent-text-note";
 import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
 import { ResearchDrawer } from "./research-drawer";
@@ -661,11 +661,12 @@ function EditorBody({ post }: { post: PostDetail }) {
       ) : null}
 
       {agentText && !unsupported ? (
-        <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
-          <Sparkles size={12} aria-hidden className="text-agent-solid" />
-          <span className="font-medium text-agent-ink">Agent</span>
-          The teal bar marks words an agent wrote. It goes when you edit those words.
-        </p>
+        <AgentTextNote
+          onAccept={() => {
+            const accepted = editor ? acceptAgentText(editor.state) : null;
+            if (editor && accepted) editor.view.dispatch(accepted);
+          }}
+        />
       ) : null}
 
       {unsupported ? null : (

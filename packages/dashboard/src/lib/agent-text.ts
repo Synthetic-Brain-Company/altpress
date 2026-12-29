@@ -1,5 +1,5 @@
 import type { MarkType, Node as ProseNode, Schema } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { Mark } from "@tiptap/react";
 
@@ -62,6 +62,17 @@ function withoutBar(transactions: readonly Transaction[]): boolean {
 export function hasAgentText(schema: Schema, doc: ProseNode): boolean {
   const type = schema.marks[AGENT_MARK];
   return type ? doc.rangeHasMark(0, doc.content.size, type) : false;
+}
+
+/**
+ * A transaction that takes the agent mark off all the text: the writer read it and accepts it as
+ * their own (D-127). Null when there is none. It is a change to the post, so it saves like any
+ * other edit.
+ */
+export function acceptAgentText(state: EditorState): Transaction | null {
+  const type = state.schema.marks[AGENT_MARK];
+  if (!type || !state.doc.rangeHasMark(0, state.doc.content.size, type)) return null;
+  return state.tr.removeMark(0, state.doc.content.size, type).setMeta(AGENT_CLEARED_META, true);
 }
 
 /** The plugin that takes the bar off the blocks a person edits. */
