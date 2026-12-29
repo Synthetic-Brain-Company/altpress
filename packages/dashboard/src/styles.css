@@ -123,6 +123,7 @@
   --color-accent-ink: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-agent-solid: var(--agent-solid);
+  --color-agent-ink: var(--agent-text);
   --color-on-agent: var(--on-agent);
   --color-success-tint: var(--success-tint);
   --color-success-border: var(--success-border);
@@ -190,6 +191,21 @@ html {
 .post-text ol {
   list-style: decimal;
   padding-left: 1.5rem;
+}
+/* A teal bar in the left margin of each block that holds agent text (D-126). The bar is on the
+   block, so it also marks a list item or a heading. It shows only in the editor. */
+.post-text :is(p, h2, h3):has(> [data-agent]) {
+  position: relative;
+}
+.post-text :is(p, h2, h3):has(> [data-agent])::before {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  bottom: 0.125rem;
+  left: -0.875rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--agent-solid);
 }
 .post-text blockquote {
   border-left: 3px solid var(--border-control);

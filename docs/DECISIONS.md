@@ -1543,3 +1543,16 @@ Entry format:
 - **Activity log:** `newsletter.draft_restored` with the letter ID (the post's own `post.restored` is written too). No text of the letter.
 - **Screen.** Under "Earlier letters": "Recently deleted letters", with the title, the day it was deleted, the day it goes for good, and a "Restore" button for each. The clock still removes the post and the letter after 30 days (D-123).
 - **Not built:** a button to empty the trash early, restoring many at once, showing the lines in the list. One existing test changed because the restore route now exists: the last case in `apps/worker/test/newsletter-trash.test.ts` used to check that `POST /newsletter-drafts/{id}/restore` answered 404. It now checks that the route brings the letter and its post back.
+
+## D-126: A teal bar on agent text in the editor
+
+**Status:** Proposed
+**Decision:**
+- **A mark, not a block.** Agent text carries a text mark called `agent` (like `bold`), stored in the post's Tiptap JSON as `{ "type": "agent" }` on the text. D-115 said the bar needed a new block type. A mark needs none: a post with no agent text does not change at all, and nothing changes for headings, lists or links. The mark is additive to the content shape.
+- **Readers never see it.** The editor package already skips a mark it does not know, so the web page, the email, `/slug.md`, `llms.txt` and the search text come out the same with or without it. A test proves it for the page, the email, Markdown and plain text.
+- **Who sets it.** (1) Research facts that a person adds to a post (D-115): the dashboard puts the mark on all that text, the "Sources" heading too. (2) The Newsletter writing agent's letter (D-117): `buildLetterDoc` puts the mark on every piece of text, links included, and the draft post is saved with it. Posts that an agent writes over the API or MCP with a key are not marked: a key sends its own JSON, and marking it was not asked for.
+- **How the bar looks.** The editor shows a 2 px teal bar in the left margin of each paragraph, heading or list item that holds agent text (`DESIGN.md`: agent content marker), and "Agent draft" on hover. Above the text a short line with the agent icon and the word "Agent" says what the bar means, only while the post holds agent text, so colour is never the only signal.
+- **It goes when a person edits.** A small editor plugin takes the mark off each text block that a change touched. It reads the steps of the change, so a block that only sits next to the change keeps its bar. Typing, deleting, pasting and splitting count. Only the touched blocks lose it. Bold, italic and link changes do not count as an edit of the words. The facts insert itself is flagged, so it keeps the bar.
+- **No API, route or database change.** No migration. `docs/API.md` notes the mark.
+- Existing tests changed because the mark is now in the content: `packages/dashboard/src/lib/research-insert.test.ts` (the schema it checks includes the `agent` mark, and its link helper reads only link marks). No check was weakened.
+- **Not built:** a button "Accept" to take the bar off all at once, the bar for text that a key wrote through the API, and a look in a real browser. The wiring in `post-editor.tsx` (the extension, the insert flag, the note) runs only in a real editor and has no test.

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 109: A teal bar on agent text (branch `feat/agent-text-bar`)
+
+**Date:** 2026-12-29
+**Scope:** "go with the teal bar on agent text".
+**Done:** An `agent` text mark (`lib/agent-text.ts`) with an editor plugin that takes it off the blocks a person edits. Research facts and the Newsletter agent's letter carry the mark. Editor CSS draws the bar; a line over the text says what it means. No migration, no API or route change. Docs: D-126, SCREENS.md, API.md, ROADMAP.md. Changeset added.
+**Decisions:** D-126 (Proposed). It replaces "needs a new block type" in D-115.
+**Checked:** see the PR. New tests: `agent-text.test.ts` (13, real ProseMirror state with the real schema), mark tests for the facts and the letter, and `packages/editor/src/agent-mark.test.ts` (page, Markdown, text and email ignore the mark). Mutation checks: 19 changes. Caught: all that change behaviour. Survivors: the `docChanged` guard, `inclusive: false` and the loop flag (the result is the same without them), and the two lines in `post-editor.tsx` (the extension and the insert flag), which run only in a real editor.
+**Not done:** a look in a real browser; an "Accept" button; marking text that a key wrote over the API.
+**Status:** Complete
+
+---
+
 ## Session 108: Recently deleted letters (branch `feat/letter-recently-deleted`)
 
 **Date:** 2026-12-29
