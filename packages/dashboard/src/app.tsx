@@ -27,6 +27,7 @@ import { Home } from "./pages/home";
 import { Labels } from "./pages/labels";
 import { Media } from "./pages/media";
 import { Newsletter } from "./pages/newsletter";
+import { NewsletterWriting } from "./pages/newsletter-writing";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
 import { Research } from "./pages/research";
@@ -54,6 +55,7 @@ const TITLES = {
   "/analytics": "Analytics",
   "/agents": "Agents",
   "/agents/research": "Agents › Research",
+  "/agents/newsletter": "Agents › Newsletter writing",
   "/agents/activity": "Agents › Activity log",
   "/approvals": "Approvals",
   "/data": "Import and export",
@@ -255,6 +257,7 @@ const routeTree = rootRoute.addChildren([
     soon("/analytics"),
     page("/agents", Agents),
     page("/agents/research", Research),
+    page("/agents/newsletter", NewsletterWriting),
     page("/agents/activity", ActivityLog),
     page("/approvals", Approvals),
     page("/data", DataPage),

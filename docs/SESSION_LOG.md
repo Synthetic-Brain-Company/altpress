@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 101: Newsletter writing screen (branch `feat/newsletter-screen`)
+
+**Date:** 2026-12-29
+**Scope:** The dashboard page for the Newsletter writing agent built in D-117.
+**Done:** `/agents/newsletter`: the post picker (at most 5), the note, "Write the letter", the letter with copy buttons for the 5 subject lines and 3 preview texts, and the list of earlier letters. New `lib/newsletter-writing.ts` and `pages/newsletter-writing.tsx` with tests. The Newsletter card on `/agents` links to it. `StatusChip` is now exported from `pages/posts.tsx`. SCREENS.md and D-118.
+**Decisions:** D-118 (Proposed).
+**Not done:** a look in a real browser, click tests, a real run against Workers AI, putting the lines into the email, picking research packs.
+**Status:** Complete
+
+---
+
 ## Session 100: Newsletter writing agent, first version (branch `feat/newsletter-agent`)
 
 **Date:** 2026-12-29
