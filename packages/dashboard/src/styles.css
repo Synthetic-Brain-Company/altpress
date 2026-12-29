@@ -124,6 +124,7 @@
   --color-on-accent: var(--on-accent);
   --color-agent-solid: var(--agent-solid);
   --color-agent-ink: var(--agent-text);
+  --color-agent-tint: var(--agent-tint);
   --color-on-agent: var(--on-agent);
   --color-success-tint: var(--success-tint);
   --color-success-border: var(--success-border);

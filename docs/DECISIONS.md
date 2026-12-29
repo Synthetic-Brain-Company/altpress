@@ -1566,3 +1566,15 @@ Entry format:
 - **No undo of its own.** The editor's undo brings the bars back.
 - **Not built:** accepting one block at a time (editing a block already takes its bar off, D-126), and a warning in the Publish drawer for a post that still holds agent text.
 - No API, database or migration change. Existing tests did not change.
+
+## D-128: A warning before publishing agent text
+
+**Status:** Proposed
+**Decision:**
+- **Where.** The Publish drawer is not built yet. The last step before the post goes out is the confirm step ("Publish" then the named button) and the "Schedule" time box. When the post still holds agent text (D-126), the line over the editor that explains the teal bar turns into a warning at those two steps: "This post still has words an agent wrote. Read them before you publish. Accept them if they are fine." It keeps the "Accept agent text" button (D-127), so the writer can act right there. When the writer cancels, the line goes back to the quiet version.
+- **A warning, not a block.** The writer decides. Publish and Schedule work as before. The post may be the writer's own after they read it, and a hard stop would force a click on every post that has a research fact.
+- **Not colour alone.** The warning is a box with a teal border and tint, the agent icon, the word "Agent" and a `status` role for screen readers.
+- **Dashboard only.** No API, route, database or migration change. The approval rules for publishing do not change: an agent still cannot publish without a person's approval.
+- **When the drawer is built,** this warning moves into its checks list (`docs/SCREENS.md`, screen 8).
+- **Not built:** a count of agent blocks, a link that scrolls to the first one, and a warning for claims the agent could not confirm (D-115).
+- No existing test changed.
