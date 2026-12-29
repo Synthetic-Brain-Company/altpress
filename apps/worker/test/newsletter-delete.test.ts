@@ -130,7 +130,8 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
     const { id, postId, source } = await makeLetter();
     const res = await remove(id, { cookie: ownerCookie });
     expect(res.status).toBe(204);
-    expect(await db().select().from(newsletterDrafts)).toHaveLength(0);
+    // The record is kept, hidden, while its post is in the trash (D-123).
+    expect(await db().select().from(newsletterDrafts)).toHaveLength(1);
     expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(404);
     // The post is hidden at once and sits in the trash, where it can be restored.
     expect((await call("GET", `/posts/${postId}`, { cookie: ownerCookie })).status).toBe(404);
@@ -142,7 +143,7 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
     expect((await call("GET", `/posts/${source}`, { cookie: ownerCookie })).status).toBe(200);
   });
 
-  it("lets the person restore the draft post, which then has no letter record", async () => {
+  it("brings the letter back, with its lines, when the draft post is restored", async () => {
     const { id, postId } = await makeLetter();
     await remove(id, { cookie: ownerCookie });
     const restored = await call("POST", `/posts/${postId}/restore`, {
@@ -150,7 +151,16 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
       body: {},
     });
     expect(restored.status).toBe(200);
-    expect(await db().select().from(newsletterDrafts)).toHaveLength(0);
+    const back = (await (await letters("GET", { cookie: ownerCookie }, `/${id}`)).json()) as {
+      draft: { id: string; subjects: string[]; previews: string[] };
+    };
+    expect(back.draft.id).toBe(id);
+    expect(back.draft.subjects).toEqual(["One", "Two", "Three", "Four", "Five"]);
+    expect(back.draft.previews).toEqual(["Preview one", "Preview two", "Preview three"]);
+    const list = (await (await letters("GET", { cookie: ownerCookie })).json()) as {
+      items: { id: string }[];
+    };
+    expect(list.items.map((item) => item.id)).toEqual([id]);
   });
 
   it("leaves other letters and their posts alone", async () => {
@@ -191,15 +201,13 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
     expect(post?.deletedAt).toBeNull();
   });
 
-  it("removes only the record when the post is already in the trash, and finishes a half-done delete", async () => {
+  it("hides the letter when its post is deleted from the posts list, and brings it back on restore", async () => {
     const { id, postId } = await makeLetter();
     expect((await call("DELETE", `/posts/${postId}`, { cookie: ownerCookie })).status).toBe(204);
-    expect((await remove(id, { cookie: ownerCookie })).status).toBe(204);
-    expect(await db().select().from(newsletterDrafts)).toHaveLength(0);
-    const entry = (await db().select().from(activityEntries)).find(
-      (row) => row.action === "newsletter.draft_deleted",
-    );
-    expect(JSON.parse(entry?.details ?? "{}")).toMatchObject({ draftId: id, postDeleted: false });
+    expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(404);
+    expect((await remove(id, { cookie: ownerCookie })).status).toBe(404);
+    await call("POST", `/posts/${postId}/restore`, { cookie: ownerCookie, body: {} });
+    expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(200);
   });
 
   it("answers 404 for a letter that is not there, also on a second delete", async () => {
@@ -219,9 +227,9 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
     expect((await remove(id, { cookie: authorCookie })).status).toBe(403);
     expect((await remove(id, {})).status).toBe(401);
     expect((await remove(id, { bearer: key.secret })).status).toBe(401);
-    expect(await db().select().from(newsletterDrafts)).toHaveLength(1);
+    expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(200);
     expect((await remove(id, { cookie: editorCookie })).status).toBe(204);
-    expect(await db().select().from(newsletterDrafts)).toHaveLength(0);
+    expect((await letters("GET", { cookie: ownerCookie }, `/${id}`)).status).toBe(404);
   });
 
   it("refuses a key and the system in the service layer too, whatever route calls it", async () => {
@@ -245,7 +253,7 @@ describe("DELETE /api/v1/newsletter-drafts/{id}", () => {
     const rows = await db().select().from(activityEntries);
     const letter = rows.find((row) => row.action === "newsletter.draft_deleted");
     expect(letter?.targetId).toBe(postId);
-    expect(JSON.parse(letter?.details ?? "{}")).toMatchObject({ draftId: id, postDeleted: true });
+    expect(JSON.parse(letter?.details ?? "{}")).toMatchObject({ draftId: id });
     expect(rows.some((row) => row.action === "post.deleted" && row.targetId === postId)).toBe(true);
     expect(JSON.stringify(letter)).not.toContain("Preview one");
   });

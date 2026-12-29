@@ -352,7 +352,10 @@ describe("DeleteLetter", () => {
     const html = view(true);
     expect(html).toContain("Delete this letter and its draft post?");
     expect(html).toContain("The draft post goes to the trash for 30 days.");
-    expect(html).toContain("The subject lines and preview texts are deleted for good.");
+    expect(html).toContain(
+      "If you restore the post from the trash, the letter and its lines come back.",
+    );
+    expect(html).toContain("After 30 days both are deleted for good.");
     expect(html).toContain("Delete letter");
     expect(html).toContain("Keep letter");
     expect(html).not.toContain("Delete this letter<");

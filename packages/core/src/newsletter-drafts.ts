@@ -105,12 +105,12 @@ export async function findNewsletterDraftByKey(
   const [row] = await db
     .select({ draft: newsletterDrafts, title: posts.title })
     .from(newsletterDrafts)
-    .leftJoin(posts, eq(posts.id, newsletterDrafts.postId))
+    .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNull(posts.deletedAt)))
     .where(
       and(eq(newsletterDrafts.createdById, actor.id), eq(newsletterDrafts.idempotencyKey, checked)),
     )
     .limit(1);
-  return row ? draftOf(row.draft, row.title ?? "") : null;
+  return row ? draftOf(row.draft, row.title) : null;
 }
 
 /**
@@ -163,7 +163,10 @@ export async function saveNewsletterDraft(
   return { draft: draftOf(row, post.title), post };
 }
 
-/** One draft. A draft that is not there gives `not_found`. */
+/**
+ * One draft. A draft that is not there gives `not_found`. So does a draft whose post is in the
+ * trash: it comes back when the post is restored (D-123).
+ */
 export async function getNewsletterDraft(
   db: Db,
   actor: Actor,
@@ -173,14 +176,14 @@ export async function getNewsletterDraft(
   const [row] = await db
     .select({ draft: newsletterDrafts, title: posts.title })
     .from(newsletterDrafts)
-    .leftJoin(posts, eq(posts.id, newsletterDrafts.postId))
+    .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNull(posts.deletedAt)))
     .where(eq(newsletterDrafts.id, id))
     .limit(1);
   if (!row) throw new CoreError("not_found", "This newsletter draft does not exist.");
-  return draftOf(row.draft, row.title ?? "");
+  return draftOf(row.draft, row.title);
 }
 
-/** Drafts, newest first, a page at a time. */
+/** Drafts, newest first, a page at a time. A draft whose post is in the trash is not listed. */
 export async function listNewsletterDrafts(
   db: Db,
   actor: Actor,
@@ -195,7 +198,7 @@ export async function listNewsletterDrafts(
   const rows = await db
     .select({ draft: newsletterDrafts, title: posts.title })
     .from(newsletterDrafts)
-    .leftJoin(posts, eq(posts.id, newsletterDrafts.postId))
+    .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNull(posts.deletedAt)))
     .where(
       after
         ? sql`(${newsletterDrafts.createdAt} < ${after.at} or (${newsletterDrafts.createdAt} = ${after.at} and ${newsletterDrafts.id} < ${after.id}))`
@@ -206,7 +209,7 @@ export async function listNewsletterDrafts(
   const items = rows.slice(0, limit);
   const last = items[items.length - 1];
   return {
-    items: items.map((row) => draftOf(row.draft, row.title ?? "")),
+    items: items.map((row) => draftOf(row.draft, row.title)),
     nextCursor:
       rows.length > limit && last ? encodeCursor(last.draft.createdAt, last.draft.id) : null,
   };

@@ -214,8 +214,9 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
 }
 
 /**
- * Deletes the open letter, after a second press. The draft post goes to the trash for 30 days. The
- * suggested lines are deleted for good. A letter that is already gone counts as deleted.
+ * Deletes the open letter, after a second press. The draft post goes to the trash for 30 days and
+ * the letter waits there with it: restoring the post brings the letter back (D-123). A letter that
+ * is already gone counts as deleted.
  */
 export function DeleteLetter({
   draft,
@@ -260,8 +261,9 @@ export function DeleteLetter({
       className="rounded-md border border-danger-border bg-danger-tint p-3"
     >
       <p className="text-[13px] text-danger-ink">
-        Delete this letter and its draft post? The draft post goes to the trash for 30 days. The
-        subject lines and preview texts are deleted for good.
+        Delete this letter and its draft post? The draft post goes to the trash for 30 days. If you
+        restore the post from the trash, the letter and its lines come back. After 30 days both are
+        deleted for good.
       </p>
       <div className="mt-2 flex gap-2">
         <button

@@ -1507,3 +1507,16 @@ Entry format:
 - **Screen.** Under "Earlier packs": "Recently deleted", with the question, the day it was deleted, the day it goes for good, and a "Restore" button. The confirm text now says the pack goes to the trash for 30 days.
 - The API change is additive. Existing tests changed because of the new behaviour: `apps/worker/test/research-delete.test.ts` (a deleted pack is still a row, so it counts rows that are not in the trash) and `packages/dashboard/src/pages/research-delete.test.ts` (the confirm text).
 - **Not built:** emptying the trash by hand, restoring from the editor drawer, a trash for letters.
+
+## D-123: A trash for letters
+
+**Status:** Proposed
+**Decision:**
+- **Delete a letter keeps the letter.** `DELETE /api/v1/newsletter-drafts/{id}` still answers `204` and still moves the draft post to the trash for 30 days (D-121). It no longer deletes the letter record. The record, with its 5 subject lines and 3 preview texts, waits hidden until its post is removed for good. This replaces the "gone for good" part of D-121.
+- **No migration, no new column.** A letter is hidden when its post is in the trash. The list, `GET /newsletter-drafts/{id}` and the Idempotency-Key retry all join the post and skip a post that has a `deleted_at`. So restoring the post with `POST /posts/{id}/restore` brings the letter back with no new route. A post deleted from the posts list hides its letter in the same way (before, the letter stayed in the list with no title).
+- **The clock removes the record with the post.** `purgeTrash` (D-032) now also deletes the letter record for a post it removes after 30 days. It does this after the post is gone, so a post restored a moment before is never touched.
+- **Idempotency-Key.** Deleting a letter clears its key. If it kept it, a retry with the same key could neither find the hidden letter nor insert a new one (the key is unique). A post deleted from the posts list keeps its key, so a retry with that same key, which is only sent while one screen attempt is still open, gets `409 conflict`. This is rare and was left alone.
+- **Second delete.** A letter that is hidden answers `404 not_found`, as a letter that is gone did. The `postDeleted` detail in the activity log is gone: the post is always deleted by this route now. The log entry is `newsletter.draft_deleted` with the letter ID.
+- **Same rules as D-121.** Person only, never a key, `409` for a live, scheduled or sent letter, no agent file touches the delete.
+- The API change is additive in shape. Tests changed because of the new behaviour: `apps/worker/test/newsletter-delete.test.ts` (the record stays; the old half-done delete case is now a hide and restore case) and `packages/dashboard/src/pages/newsletter-writing.test.ts` (the confirm text).
+- **Not built:** a "Recently deleted" list for letters on the Newsletter screen (restore is from the posts trash), and restoring a letter whose post was hard-deleted.
