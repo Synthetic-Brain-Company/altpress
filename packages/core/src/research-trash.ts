@@ -3,7 +3,7 @@ import { activityInsert } from "./activity";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed } from "./permissions";
-import { purgeTime, TRASH_DAYS } from "./trash";
+import { EMPTY_TRASH_LIMIT, purgeTime, TRASH_DAYS } from "./trash";
 
 // The trash for research packs (D-122). It is for a person's own delete, so it is apart from the
 // code that the Research and Newsletter writing agents use.
@@ -139,8 +139,6 @@ export async function purgeResearchTrash(db: Db, now: Date = new Date()): Promis
   return removed;
 }
 
-/** The most packs one "empty the trash" call removes. A bigger trash needs a second press. */
-export const EMPTY_TRASH_LIMIT = 100;
 const EMPTY_STEP = 50;
 
 /**

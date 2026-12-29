@@ -4,6 +4,7 @@ import { useState } from "react";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { deletedLabel, purgeLabel, restoredNote, TRASH_PAGE_SIZE, trashApi } from "../lib/trash";
+import { EmptyTrash } from "./empty-trash";
 
 const PAGE_BUTTON =
   "flex h-8 items-center gap-1.5 rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
@@ -75,6 +76,18 @@ export function Trash({ onBack }: { onBack: () => void }) {
       <p className="mt-2 text-[13px] text-muted">
         Deleted posts stay here for 30 days. After that they are gone for good.
       </p>
+
+      {items.length > 0 ? (
+        <EmptyTrash
+          what="posts"
+          empty={() => trashApi.empty()}
+          onEmptied={() => {
+            setCursors([null]);
+            setRestored(null);
+            void queryClient.invalidateQueries({ queryKey: ["posts"] });
+          }}
+        />
+      ) : null}
 
       {restored ? (
         <p role="status" className="mt-3 text-[13px] text-success-ink">

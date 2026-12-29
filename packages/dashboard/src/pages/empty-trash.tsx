@@ -11,9 +11,11 @@ export interface EmptyResult {
   more: boolean;
 }
 
+const NOUNS = { packs: "pack", letters: "letter", posts: "post" } as const;
+
 /** What to tell the writer after the trash was emptied. Says how many, and if one more press is needed. */
-export function emptiedMessage(what: "packs" | "letters", result: EmptyResult): string {
-  const noun = what === "packs" ? "pack" : "letter";
+export function emptiedMessage(what: keyof typeof NOUNS, result: EmptyResult): string {
+  const noun = NOUNS[what];
   if (result.removed === 0) return `There was nothing to delete.`;
   const done = `${result.removed} ${result.removed === 1 ? noun : what} deleted for good.`;
   return result.more ? `${done} Some are still left. Press the button again.` : done;
@@ -30,7 +32,7 @@ export function EmptyTrash({
   onEmptied,
   startConfirming = false,
 }: {
-  what: "packs" | "letters";
+  what: keyof typeof NOUNS;
   empty: () => Promise<EmptyResult>;
   /** Refresh the lists. */
   onEmptied: () => void;

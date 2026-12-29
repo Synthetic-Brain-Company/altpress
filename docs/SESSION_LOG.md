@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 113: Empty the posts trash early (branch `feat/empty-posts-trash`)
+
+**Date:** 2026-12-29
+**Scope:** "go with emptying the posts trash early too".
+**Done:** `emptyTrash` in `packages/core/src/trash.ts` (Owner or Editor, at most 100 a time, `post.emptied` in the activity log). Route `POST /api/v1/posts/trash/empty`. The Trash page uses the `EmptyTrash` component from D-129 (now also for posts). `EMPTY_TRASH_LIMIT` moved to `trash.ts` so the three emptiers share it. Docs: D-130, API.md, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-130 (Proposed).
+**Checked:** see the PR. New tests: Workers `posts-empty-trash.test.ts` (9), approval `empty-posts-trash-person-only.test.ts`, dashboard `trash-empty.test.ts`. Mutation checks: 15 changes. Survivors: the `actor.type !== "user"` check (the role check refuses the same people, and the approval test checks that the line exists), and the page reset after emptying (it runs only on a click).
+**Not done:** a look in a real browser.
+**Status:** Complete
+
+---
+
 ## Session 112: Empty the trash early (branch `feat/empty-trash`)
 
 **Date:** 2026-12-29

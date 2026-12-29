@@ -15,8 +15,7 @@ import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { deletePost, restorePost } from "./posts";
-import { EMPTY_TRASH_LIMIT } from "./research-trash";
-import { purgeTime } from "./trash";
+import { EMPTY_TRASH_LIMIT, purgeTime } from "./trash";
 
 // This file is for a person's delete only. It is apart from `newsletter-drafts.ts` on purpose: that
 // file is what the Newsletter writing agent uses, and it must have no way to delete (D-117, D-121).
