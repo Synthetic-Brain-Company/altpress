@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 103: Research pack in the Newsletter writing agent (branch `feat/newsletter-research`)
+
+**Date:** 2026-12-29
+**Scope:** Let a person add one research pack as an extra input for the Newsletter writing agent.
+**Done:** Migration 0034 (one column on `newsletter_drafts`, additive). `researchPackId` in `POST /api/v1/newsletter-drafts` and in every draft answer. The prompt reads only the confirmed facts with source names, as untrusted text. A pack list on the Newsletter writing screen. API.md, SCREENS.md and D-120.
+**Decisions:** D-120 (Proposed).
+**Not done:** a look in a real browser, click tests, a real Workers AI run, more than one pack, source links in the letter.
+**Status:** Complete
+
+---
+
 ## Session 102: Email subject line and preview text (branch `feat/email-subject`)
 
 **Date:** 2026-12-29

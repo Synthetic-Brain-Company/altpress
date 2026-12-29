@@ -26,6 +26,8 @@ export interface NewsletterDraft {
   previews: string[];
   /** The posts it read. */
   sourcePostIds: string[];
+  /** The research pack it also read, or empty. The pack may have been deleted since. */
+  researchPackId: string;
   createdAt: Date;
 }
 
@@ -39,6 +41,8 @@ export interface NewNewsletterDraft {
   subjects: string[];
   previews: string[];
   sourcePostIds: string[];
+  /** The research pack that was read too, if any. */
+  researchPackId?: string;
   idempotencyKey?: string;
 }
 
@@ -63,6 +67,7 @@ function draftOf(row: typeof newsletterDrafts.$inferSelect, title: string): News
     subjects: readList(row.subjectsJson),
     previews: readList(row.previewsJson),
     sourcePostIds: readList(row.sourcePostIdsJson),
+    researchPackId: row.researchPackId,
     createdAt: row.createdAt,
   };
 }
@@ -137,6 +142,7 @@ export async function saveNewsletterDraft(
         subjectsJson: JSON.stringify(input.subjects),
         previewsJson: JSON.stringify(input.previews),
         sourcePostIdsJson: JSON.stringify(input.sourcePostIds),
+        researchPackId: input.researchPackId ?? "",
         createdById: actor.id,
         idempotencyKey: key,
       })
@@ -145,7 +151,11 @@ export async function saveNewsletterDraft(
       action: "newsletter.draft_saved",
       targetType: "post",
       targetId: post.id,
-      details: { runId: input.runId, posts: input.sourcePostIds.length },
+      details: {
+        runId: input.runId,
+        posts: input.sourcePostIds.length,
+        research: (input.researchPackId ?? "") !== "",
+      },
     }),
   ]);
   const row = saved[0];

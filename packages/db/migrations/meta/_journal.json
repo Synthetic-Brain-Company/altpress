@@ -239,6 +239,13 @@
       "when": 1798517826566,
       "tag": "0033_free_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798518933473,
+      "tag": "0034_fearless_vulture",
+      "breakpoints": true
     }
   ]
 }

@@ -15,6 +15,7 @@ export {
 export {
   buildLetterDoc,
   type LetterAnswer,
+  type LetterResearch,
   type LetterSource,
   MAX_LETTER_POSTS,
   type NewsletterOutcome,

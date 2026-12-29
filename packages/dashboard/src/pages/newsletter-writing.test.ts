@@ -4,8 +4,15 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { LetterDraft, LetterPage } from "../lib/newsletter-writing";
 import type { PostItem, PostPage } from "../lib/posts";
+import type { PackPage } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
-import { DraftView, Earlier, NewsletterWriting, PostPicker } from "./newsletter-writing";
+import {
+  DraftView,
+  Earlier,
+  NewsletterWriting,
+  PackPicker,
+  PostPicker,
+} from "./newsletter-writing";
 
 // The page links to other pages. A link needs the router, which these tests do not start.
 vi.mock("@tanstack/react-router", async () => {
@@ -86,6 +93,7 @@ const draft = (over: Partial<LetterDraft> = {}): LetterDraft => ({
   subjects: ["Subject A", "Subject B", "Subject C", "Subject D", "Subject E"],
   previews: ["Preview one", "Preview two", "Preview three"],
   sourcePostIds: ["pst_one"],
+  researchPackId: "",
   createdAt: "2026-12-15T10:00:00Z",
   ...over,
 });
@@ -110,7 +118,7 @@ describe("the Newsletter writing page", () => {
     const html = page();
     expect(html).toContain("Newsletter writing");
     expect(html).toContain(
-      "It only reads your posts. It never sends, publishes or deletes anything.",
+      "It only reads what is already in AltPress: your posts and, if you pick one, a research pack. It never sends, publishes or deletes anything.",
     );
     expect(html).toContain('href="/agents"');
   });
@@ -218,6 +226,16 @@ describe("DraftView", () => {
     expect(html).not.toContain("bg-accent ");
   });
 
+  it("says a research pack was used, only when one was", () => {
+    const used = render(() =>
+      createElement(DraftView, { draft: draft({ researchPackId: "rpk_one" }) }),
+    );
+    expect(used).toContain(
+      "It also used a research pack. Check each fact in the letter against the pack.",
+    );
+    expect(html).not.toContain("It also used a research pack");
+  });
+
   it("leaves out the note line when there is no note, and names an untitled letter", () => {
     const plain = render(() => createElement(DraftView, { draft: draft({ title: "" }) }));
     expect(plain).not.toContain("Your note");
@@ -256,5 +274,61 @@ describe("PostPicker and Earlier with a state set from outside", () => {
     );
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
     expect(html.indexOf('aria-current="true"')).toBeGreaterThan(html.indexOf("Older letter") - 200);
+  });
+});
+
+describe("PackPicker", () => {
+  const packs = (items: PackPage["items"]) => (c: QueryClient) =>
+    c.setQueryData<PackPage>(["research-packs", "letter"], { items, nextCursor: null });
+  const list = [
+    {
+      id: "rpk_one",
+      question: "What is the UPI fee?",
+      summary: "S",
+      createdAt: "2026-12-15T10:00:00Z",
+    },
+    { id: "rpk_two", question: "Who pays it?", summary: "S", createdAt: "2026-12-10T10:00:00Z" },
+  ];
+  const view = (value: string, seed: (c: QueryClient) => void) =>
+    render(() => createElement(PackPicker, { value, onChange: () => {} }), seed);
+
+  it("has a labelled list with a no-pack choice first, and each pack by question and date", () => {
+    const html = view("", packs(list));
+    expect(html).toContain('for="letter-pack"');
+    expect(html).toContain("A research pack (optional)");
+    expect(html.indexOf("No research pack")).toBeLessThan(html.indexOf("What is the UPI fee?"));
+    expect(html).toContain("What is the UPI fee? (15 Dec 2026)");
+    expect(html).toContain("Who pays it? (10 Dec 2026)");
+    expect(html).toContain("The agent reads only the facts that have a source");
+    expect(html).not.toMatch(/<select[^>]*disabled/);
+  });
+
+  it("shows the picked pack as selected, and no pack when the picked one is not in the list", () => {
+    const picked = view("rpk_two", packs(list));
+    expect(picked).toMatch(/<option value="rpk_two" selected/);
+    const gone = view("rpk_deleted", packs(list));
+    expect(gone).toMatch(/<option value="" selected/);
+    expect(gone).not.toMatch(/<option value="rpk_two" selected/);
+  });
+
+  it("has loading, empty and error states, and the list is off in each", () => {
+    const loading = view("", () => {});
+    expect(loading).toContain("Loading packs…");
+    expect(loading).toMatch(/<select[^>]*disabled/);
+    const empty = view("", packs([]));
+    expect(empty).toContain(
+      "You have no research packs yet. Ask the Research agent a question first.",
+    );
+    expect(empty).toMatch(/<select[^>]*disabled/);
+    const broken = view("", (c) =>
+      failQuery(c, ["research-packs", "letter"], new ApiProblem("x", "Down.", null)),
+    );
+    expect(broken).toContain("The packs did not load. You can still write the letter without one.");
+  });
+
+  it("sits in the Write a letter form before the note", () => {
+    const html = page();
+    expect(html.indexOf('id="letter-pack"')).toBeGreaterThan(-1);
+    expect(html.indexOf('id="letter-pack"')).toBeLessThan(html.indexOf('id="letter-note"'));
   });
 });
