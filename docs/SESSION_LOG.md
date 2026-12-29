@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 107: Research facts at the cursor (branch `feat/facts-at-cursor`)
+
+**Date:** 2026-12-29
+**Scope:** "go with research facts at the cursor": put the facts where the writer is working, not at the end.
+**Done:** `factsPosition` in `lib/editor.ts` picks the place. The editor sets a flag on focus. `post-editor.tsx` inserts after the top-level block that holds the cursor and scrolls to it, or at the end when the cursor was never placed. The drawer says where it will go and where it went. No API, database or migration change. Docs: D-124, SCREENS.md, ROADMAP.md. Changeset added.
+**Decisions:** D-124 (Proposed). It replaces "at the end" in D-115.
+**Checked:** see the PR. Mutation checks on `factsPosition`: 5 changes, all caught. The wiring in `post-editor.tsx` (the focus flag, the insert call) runs only in a real editor and has no test. I checked the block order once with a real Tiptap schema outside the test suite (cursor in a paragraph and in a list).
+**Not done:** a browser test of the editor; adding one fact at a time.
+**Status:** Complete
+
+---
+
 ## Session 106: A trash for letters (branch `feat/letter-trash`)
 
 **Date:** 2026-12-29

@@ -44,6 +44,28 @@ export function sameDraft(a: Draft, b: Draft): boolean {
   return a.title === b.title && a.subtitle === b.subtitle && a.content === b.content;
 }
 
+/**
+ * Where research facts go in the text (D-124). After the top-level block that holds the cursor, so a
+ * paragraph is never split and a list is never cut in two. When the writer has not put a cursor in
+ * the text yet, or the cursor is not inside a block, they go where it is, or at the end.
+ */
+export function factsPosition(input: {
+  /** True once the writer has put the cursor in the text. */
+  placed: boolean;
+  /** The end of the selection. */
+  to: number;
+  /** How deep the selection is. 0 is between top-level blocks. */
+  depth: number;
+  /** The position after the top-level block that holds the selection. Only used when depth is 1 or more. */
+  afterTopBlock: number;
+  /** The size of the whole text. */
+  docSize: number;
+}): { position: number; at: "cursor" | "end" } {
+  if (!input.placed) return { position: input.docSize, at: "end" };
+  const position = input.depth === 0 ? input.to : input.afterTopBlock;
+  return { position: Math.min(position, input.docSize), at: "cursor" };
+}
+
 export type SaveState = "saved" | "unsaved" | "saving" | "failed";
 
 /** The words next to the Publish button. Every state has an icon and a word, never colour alone. */

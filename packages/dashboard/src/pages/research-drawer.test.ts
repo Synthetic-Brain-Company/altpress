@@ -18,7 +18,7 @@ function render(open: boolean, seed: (c: QueryClient) => void = () => {}) {
         open,
         onClose: () => {},
         returnFocus: { current: null },
-        onInsert: () => {},
+        onInsert: () => "end" as const,
       }),
     ),
   ).replaceAll("<!-- -->", "");
