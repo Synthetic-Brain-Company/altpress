@@ -1,0 +1,1 @@
+ALTER TABLE `newsletter_drafts` ADD `research_pack_id` text DEFAULT '' NOT NULL;

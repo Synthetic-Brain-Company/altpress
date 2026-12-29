@@ -1466,3 +1466,17 @@ Entry format:
 - **Activity log.** The change is logged by field name (`emailSubject`), never the text, like the other post fields.
 - **Existing tests changed:** `lib/home.test.ts` only got the two new fields in its made-up post, because the post type now has them. No test was loosened.
 - **Not built:** subject lines in a test of A/B sending, per-reader subjects, a check for words that land in spam, the agent filling the fields by itself.
+
+## D-120: A research pack in the Newsletter writing agent
+
+**Status:** Proposed
+**Decision:**
+- `POST /api/v1/newsletter-drafts` takes one optional `researchPackId`. Drafts answer with `researchPackId` (`""` when none). Additive. Migration 0034: `newsletter_drafts.research_pack_id`, text, empty by default.
+- **What the model reads.** The confirmed facts only, at most 20, each cut to 600 characters, each with the names of its sources (the title, or else the site). It never reads the pack's summary or the claims it could not confirm, so it cannot turn an unconfirmed claim into text. The prompt says to use a fact only where it fits a post, to say where it comes from in words, and never to make up a link.
+- **Links stay code-made.** The letter still links only to the picked posts. Source links from the pack are not put in the letter. The writer checks each fact against the pack, and the screen says so.
+- **Untrusted text.** A pack came from the open web, so it goes in the prompt as untrusted text, in its own tag with `<` escaped, like the posts. The agent has no tools, so nothing in it can trigger one.
+- **Errors.** A pack that is not there is `404`. A pack with no confirmed fact is `400` (field `researchPackId`) and the model is not called, so nothing is spent.
+- **Kept on the draft.** The pack ID is stored on the draft and the activity entry says `research: true`, with no question or fact. A deleted pack leaves the ID, and the draft still opens.
+- **Screen.** A list "A research pack (optional)" in the Write a letter card, newest 20 packs, with "No research pack" first. It is off while loading, empty or on error, and the page says why. The retry key now includes the pack. A finished letter says "It also used a research pack. Check each fact in the letter against the pack."
+- **Existing test changed:** `pages/newsletter-writing.test.ts`, "says what the agent does and what it never does": the intro now says the agent reads "your posts and, if you pick one, a research pack", because "It only reads your posts" was no longer true.
+- **Not built:** more than one pack, source links in the letter, a check that a fact in the letter is in the pack, a pack with no facts shown as such in the list.

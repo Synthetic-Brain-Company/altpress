@@ -11,6 +11,8 @@ export interface LetterDraft {
   /** The 3 preview texts it suggests. */
   previews: string[];
   sourcePostIds: string[];
+  /** The research pack it also read. Empty when none. The pack may be deleted since. */
+  researchPackId: string;
   createdAt: string;
 }
 
@@ -23,13 +25,17 @@ const LETTERS = "/api/v1/newsletter-drafts";
 
 export const newsletterWritingApi = {
   /** Writes a letter. The same `idempotencyKey` again gives back the first draft and costs nothing. */
-  ask: async (postIds: string[], note: string, idempotencyKey: string) =>
+  ask: async (postIds: string[], note: string, idempotencyKey: string, researchPackId = "") =>
     (
       await call<{ draft: LetterDraft }>(
         "",
         {
           method: "POST",
-          body: JSON.stringify(note === "" ? { postIds } : { postIds, note }),
+          body: JSON.stringify({
+            postIds,
+            ...(note === "" ? {} : { note }),
+            ...(researchPackId === "" ? {} : { researchPackId }),
+          }),
           headers: { "idempotency-key": idempotencyKey },
         },
         LETTERS,
@@ -75,15 +81,16 @@ interface Attempt {
 /**
  * The key that makes a retry safe. The same posts in the same order with the same note get the
  * same key until a run works, so a second click after a lost connection gives back the first draft
- * and costs nothing. Any change gets a new key.
+ * and costs nothing. Any change gets a new key, a different research pack too.
  */
 export function nextAttempt(
   previous: Attempt | null,
   picked: string[],
   note: string,
   makeKey: () => string,
+  researchPackId = "",
 ): Attempt {
-  const signature = JSON.stringify([picked, cleanNote(note)]);
+  const signature = JSON.stringify([picked, cleanNote(note), researchPackId]);
   return previous && previous.signature === signature ? previous : { signature, key: makeKey() };
 }
 

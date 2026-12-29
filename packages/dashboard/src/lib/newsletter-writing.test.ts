@@ -33,6 +33,7 @@ const draft = {
   subjects: ["A", "B", "C", "D", "E"],
   previews: ["P1", "P2", "P3"],
   sourcePostIds: ["pst_a"],
+  researchPackId: "",
   createdAt: "2026-12-15T10:00:00Z",
 };
 
@@ -49,6 +50,17 @@ describe("newsletterWritingApi", () => {
     });
     const headers = (calls[0]?.init.headers ?? {}) as Record<string, string>;
     expect(headers["idempotency-key"]).toBe("key-1");
+  });
+
+  it("sends the research pack ID when one is picked, and leaves it out when not", async () => {
+    const calls = fake({ draft }, 201);
+    await newsletterWritingApi.ask(["pst_a"], "", "key-3", "rpk_one");
+    await newsletterWritingApi.ask(["pst_a"], "", "key-4");
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+      postIds: ["pst_a"],
+      researchPackId: "rpk_one",
+    });
+    expect(JSON.parse(String(calls[1]?.init.body))).toEqual({ postIds: ["pst_a"] });
   });
 
   it("leaves the note out when it is empty", async () => {
@@ -107,6 +119,10 @@ describe("nextAttempt", () => {
     expect(nextAttempt(first, ["b", "a"], "note", make).key).not.toBe(first.key);
     expect(nextAttempt(first, ["a"], "note", make).key).not.toBe(first.key);
     expect(nextAttempt(first, ["a", "b"], "other", make).key).not.toBe(first.key);
+    expect(nextAttempt(first, ["a", "b"], "note", make, "rpk_one").key).not.toBe(first.key);
+    const withPack = nextAttempt(null, ["a"], "", make, "rpk_one");
+    expect(nextAttempt(withPack, ["a"], "", make, "rpk_one")).toBe(withPack);
+    expect(nextAttempt(withPack, ["a"], "", make, "rpk_two").key).not.toBe(withPack.key);
   });
 });
 

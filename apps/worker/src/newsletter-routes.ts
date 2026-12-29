@@ -1,5 +1,6 @@
 import {
   type AiRun,
+  type LetterResearch,
   type LetterSource,
   MAX_LETTER_POSTS,
   type ModelProvider,
@@ -11,6 +12,7 @@ import {
   CoreError,
   getNewsletterDraft,
   getPost,
+  getResearchPack,
   listNewsletterDrafts,
   type NewsletterDraft,
   recentSentLetters,
@@ -29,6 +31,7 @@ const runBody = z
   .object({
     postIds: z.array(z.string().min(1).max(64)).min(1).max(MAX_LETTER_POSTS),
     note: z.string().max(2000).optional(),
+    researchPackId: z.string().min(1).max(64).optional(),
   })
   .strict();
 
@@ -36,6 +39,20 @@ const runBody = z
 const POST_CHARACTERS = 4000;
 const TONE_CHARACTERS = 2000;
 const TONE_LETTERS = 2;
+/** How much of a research pack the model reads. */
+const MAX_RESEARCH_FACTS = 20;
+const FACT_CHARACTERS = 600;
+
+/** The name a source goes by: its title, or else its site. */
+function sourceName(source: { title: string; url: string; n: number }): string {
+  const title = source.title.trim();
+  if (title !== "") return title.slice(0, 120);
+  try {
+    return new URL(source.url).hostname.replace(/^www\./, "");
+  } catch {
+    return `Source ${source.n}`;
+  }
+}
 
 export interface NewsletterRouteOptions {
   /** Tests give a fake model. The real one is Workers AI through AI Gateway. */
@@ -51,6 +68,7 @@ function draftBody(draft: NewsletterDraft) {
     subjects: draft.subjects,
     previews: draft.previews,
     sourcePostIds: draft.sourcePostIds,
+    researchPackId: draft.researchPackId,
     createdAt: draft.createdAt.toISOString(),
   };
 }
@@ -116,6 +134,21 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
           text: renderText(post.content).trim().slice(0, POST_CHARACTERS),
         });
       }
+      let research: LetterResearch | undefined;
+      if (parsed.data.researchPackId !== undefined) {
+        const pack = await getResearchPack(db, actor, parsed.data.researchPackId);
+        research = {
+          packId: pack.id,
+          question: pack.question,
+          facts: pack.facts.slice(0, MAX_RESEARCH_FACTS).map((fact) => ({
+            text: fact.text.slice(0, FACT_CHARACTERS),
+            sources: fact.sources
+              .map((n) => pack.sources.find((source) => source.n === n))
+              .filter((source) => source !== undefined)
+              .map((source) => sourceName(source)),
+          })),
+        };
+      }
       const tone: ToneSample[] = (await recentSentLetters(db, actor, TONE_LETTERS + ids.length))
         .filter((letter) => !ids.includes(letter.id))
         .slice(0, TONE_LETTERS)
@@ -133,6 +166,7 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
           sources,
           tone,
           note: parsed.data.note,
+          research,
           idempotencyKey: c.req.header("idempotency-key") ?? undefined,
         },
       );

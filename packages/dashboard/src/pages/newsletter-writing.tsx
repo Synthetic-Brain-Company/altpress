@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Copy, Loader, Pencil, Sparkles } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import {
 } from "../lib/newsletter-writing";
 import { saveSeoField } from "../lib/post-settings";
 import { dateLabel, postsApi } from "../lib/posts";
+import { packDate, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 import { StatusChip } from "./posts";
 
@@ -175,6 +176,11 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
       {draft.note !== "" ? (
         <p className="mt-3 text-xs text-muted">Your note: {draft.note}</p>
       ) : null}
+      {draft.researchPackId !== "" ? (
+        <p className="mt-1 text-xs text-muted">
+          It also used a research pack. Check each fact in the letter against the pack.
+        </p>
+      ) : null}
       <div className="mt-3">
         <Link
           to="/posts/$id"
@@ -204,6 +210,47 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
         under Email. The post title stays as it is.
       </p>
     </section>
+  );
+}
+
+/** A list of the writer's research packs to add to the letter, or none. */
+export function PackPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const packs = useQuery({
+    queryKey: ["research-packs", "letter"],
+    queryFn: () => researchApi.list(),
+  });
+  const items = packs.data?.items ?? [];
+  const known = items.some((item) => item.id === value);
+  return (
+    <div className="mt-3">
+      <label htmlFor="letter-pack" className="mb-1 block text-xs font-medium">
+        A research pack (optional)
+      </label>
+      <select
+        id="letter-pack"
+        value={known ? value : ""}
+        disabled={packs.isPending || items.length === 0}
+        aria-describedby="letter-pack-help"
+        onChange={(event) => onChange(event.target.value)}
+        className={FIELD}
+      >
+        <option value="">No research pack</option>
+        {items.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.question} ({packDate(item.createdAt)})
+          </option>
+        ))}
+      </select>
+      <p id="letter-pack-help" className="mt-1 text-xs text-muted">
+        {packs.isPending
+          ? "Loading packs…"
+          : packs.isError
+            ? "The packs did not load. You can still write the letter without one."
+            : items.length === 0
+              ? "You have no research packs yet. Ask the Research agent a question first."
+              : "The agent reads only the facts that have a source, and says where each one comes from."}
+      </p>
+    </div>
   );
 }
 
@@ -376,20 +423,22 @@ export function NewsletterWriting() {
   const client = useQueryClient();
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
+  const [pack, setPack] = useState("");
   const [shown, setShown] = useState<LetterDraft | null>(null);
   // Kept until a run works, so a second click after a lost connection costs nothing.
   const attempt = useRef<{ signature: string; key: string } | null>(null);
 
   const write = useMutation({
     mutationFn: () => {
-      attempt.current = nextAttempt(attempt.current, picked, note, () => crypto.randomUUID());
-      return newsletterWritingApi.ask(picked, cleanNote(note), attempt.current.key);
+      attempt.current = nextAttempt(attempt.current, picked, note, () => crypto.randomUUID(), pack);
+      return newsletterWritingApi.ask(picked, cleanNote(note), attempt.current.key, pack);
     },
     onSuccess: (draft) => {
       attempt.current = null;
       setShown(draft);
       setPicked([]);
       setNote("");
+      setPack("");
       client.invalidateQueries({ queryKey: ["newsletter-drafts"] });
       client.invalidateQueries({ queryKey: ["posts"] });
     },
@@ -414,8 +463,9 @@ export function NewsletterWriting() {
       </h1>
       <p className="mt-1 max-w-xl text-[13px] text-muted">
         Pick up to {MAX_LETTER_POSTS} posts and the Newsletter writing agent writes a letter from
-        them as a draft, with subject lines and preview texts. It only reads your posts. It never
-        sends, publishes or deletes anything. You edit the draft and send it yourself.
+        them as a draft, with subject lines and preview texts. It only reads what is already in
+        AltPress: your posts and, if you pick one, a research pack. It never sends, publishes or
+        deletes anything. You edit the draft and send it yourself.
       </p>
 
       <div className="mt-4 grid gap-4">
@@ -428,6 +478,7 @@ export function NewsletterWriting() {
               picked={picked}
               onToggle={(id) => setPicked((now) => togglePost(now, id))}
             />
+            <PackPicker value={pack} onChange={setPack} />
             <label htmlFor="letter-note" className="mt-3 mb-1 block text-xs font-medium">
               A note for the agent (optional)
             </label>

@@ -765,6 +765,8 @@ export const newsletterDrafts = sqliteTable(
     previewsJson: text("previews_json").notNull(),
     /** JSON list of the post IDs it read. */
     sourcePostIdsJson: text("source_post_ids_json").notNull(),
+    /** The research pack (`rpk_…`) it also read. Empty when none. The pack may be deleted later. */
+    researchPackId: text("research_pack_id").notNull().default(""),
     createdById: text("created_by_id").notNull(),
     /** The Idempotency-Key the run was asked with, so a retry gets the same draft and costs nothing. */
     idempotencyKey: text("idempotency_key"),
