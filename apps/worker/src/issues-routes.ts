@@ -160,6 +160,7 @@ export function issuesRoutes(
         }
         const email = renderEmail({
           title: job.title,
+          preview: job.emailPreview,
           doc,
           siteName,
           origin,
@@ -175,7 +176,7 @@ export function issuesRoutes(
             : gateFetch(c.executionCtx.exports.ResendGate.getByName("resend"));
         await emailFor(c.env, gate).send({
           to: job.to,
-          subject: `[Test] ${job.title}`,
+          subject: `[Test] ${job.emailSubject || job.title}`,
           text: email.text.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
           html: email.html.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
           idempotencyKey: `test-${crypto.randomUUID()}`,

@@ -51,6 +51,8 @@ const post = (over: Partial<PostItem> = {}): PostItem => ({
   createdBy: "person",
   seoTitle: "",
   seoDescription: "",
+  emailSubject: "",
+  emailPreview: "",
   tags: [],
   category: null,
   cover: null,
@@ -197,6 +199,17 @@ describe("DraftView", () => {
     expect(html.match(/>Copy</g)).toHaveLength(8);
     expect(html).toContain("Subject E");
     expect(html).toContain("Preview three");
+  });
+
+  it("has a Use in the email button for each subject line and preview text", () => {
+    for (let n = 1; n <= 5; n++) {
+      expect(html).toContain(`aria-label="Use subject line ${n} in the email"`);
+    }
+    for (let n = 1; n <= 3; n++) {
+      expect(html).toContain(`aria-label="Use preview text ${n} in the email"`);
+    }
+    expect(html.match(/>Use in the email</g)).toHaveLength(8);
+    expect(html).toContain("The post title stays as it is.");
   });
 
   it("opens the draft post in the editor with a quiet button", () => {

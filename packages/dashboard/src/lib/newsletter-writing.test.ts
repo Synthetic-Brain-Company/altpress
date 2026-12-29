@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canWrite,
   cleanNote,
+  LINE_KINDS,
   letterDate,
   NOTE_MAX,
   newsletterWritingApi,
@@ -113,5 +114,12 @@ describe("letterDate", () => {
   it("writes a day, a short month and a year, and nothing for a bad date", () => {
     expect(letterDate("2026-12-15T10:00:00Z")).toBe("15 Dec 2026");
     expect(letterDate("not a date")).toBe("");
+  });
+});
+
+describe("LINE_KINDS", () => {
+  it("fills the subject line from the subject and the preview text from the preview", () => {
+    expect(LINE_KINDS.subject).toEqual({ noun: "subject line", field: "emailSubject" });
+    expect(LINE_KINDS.preview).toEqual({ noun: "preview text", field: "emailPreview" });
   });
 });

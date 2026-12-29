@@ -52,6 +52,8 @@ const changeBody = z
     categoryId: z.string().max(60).nullable().optional(),
     seoTitle: z.string().max(500).optional(),
     seoDescription: z.string().max(1000).optional(),
+    emailSubject: z.string().max(500).optional(),
+    emailPreview: z.string().max(1000).optional(),
     slug: z.string().max(200).optional(),
   })
   .strict();
@@ -81,6 +83,8 @@ function present(post: PostSummary) {
     createdBy: post.createdBy,
     seoTitle: post.seoTitle,
     seoDescription: post.seoDescription,
+    emailSubject: post.emailSubject,
+    emailPreview: post.emailPreview,
     tags: post.tags.map(({ id, name, slug }) => ({ id, name, slug })),
     cover: post.cover,
     category: post.category,

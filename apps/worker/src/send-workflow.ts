@@ -149,6 +149,7 @@ export async function runSendIssue(
       try {
         email = renderEmail({
           title: job.title,
+          preview: job.emailPreview,
           doc,
           siteName: (await siteInfo(env)).siteName,
           origin,
@@ -166,7 +167,7 @@ export async function runSendIssue(
           segmentId: contact.segmentId,
           topicId: resendTopicId,
           from: sendingConfig.from,
-          subject: job.title,
+          subject: job.emailSubject || job.title,
           html: email.html,
           text: email.text,
           name: `Issue ${issueId}`,

@@ -6,6 +6,8 @@ import {
   canWrite,
   cleanNote,
   type LetterDraft,
+  LINE_KINDS,
+  type LineKind,
   letterDate,
   MAX_LETTER_POSTS,
   NOTE_MAX,
@@ -14,6 +16,7 @@ import {
   pickedLabel,
   togglePost,
 } from "../lib/newsletter-writing";
+import { saveSeoField } from "../lib/post-settings";
 import { dateLabel, postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { StatusChip } from "./posts";
@@ -45,9 +48,31 @@ function Problem({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** One suggested line with a button that copies it. */
-function CopyLine({ text, label }: { text: string; label: string }) {
+/** One suggested line with a button that copies it, and one that puts it in the email. */
+function CopyLine({
+  text,
+  label,
+  useLabel,
+  postId,
+  field,
+}: {
+  text: string;
+  label: string;
+  useLabel: string;
+  postId: string;
+  field: "emailSubject" | "emailPreview";
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const [use, setUse] = useState<"idle" | "saving" | "used" | "failed">("idle");
+  async function useIt() {
+    setUse("saving");
+    try {
+      await saveSeoField(postId, field, text);
+      setUse("used");
+    } catch {
+      setUse("failed");
+    }
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -60,10 +85,27 @@ function CopyLine({ text, label }: { text: string; label: string }) {
     <li className="flex items-start justify-between gap-3 py-2">
       <span className="text-[13px] text-ink">{text}</span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        <button type="button" onClick={copy} aria-label={label} className={SECONDARY_BUTTON}>
-          {state === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-          {state === "copied" ? "Copied" : "Copy"}
-        </button>
+        <span className="flex gap-2">
+          <button type="button" onClick={copy} aria-label={label} className={SECONDARY_BUTTON}>
+            {state === "copied" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+            {state === "copied" ? "Copied" : "Copy"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void useIt()}
+            disabled={use === "saving"}
+            aria-label={useLabel}
+            className={SECONDARY_BUTTON}
+          >
+            {use === "used" ? <Check size={14} aria-hidden /> : null}
+            {use === "used" ? "In the email" : use === "saving" ? "Saving" : "Use in the email"}
+          </button>
+        </span>
+        {use === "failed" ? (
+          <span role="alert" className="text-xs text-danger-ink">
+            Could not save the line. Try again.
+          </span>
+        ) : null}
         {state === "failed" ? (
           <span role="alert" className="text-xs text-danger-ink">
             Could not copy. Select the words and copy them.
@@ -78,13 +120,16 @@ function Lines({
   id,
   heading,
   lines,
-  noun,
+  kind,
+  postId,
 }: {
   id: string;
   heading: string;
   lines: string[];
-  noun: string;
+  kind: LineKind;
+  postId: string;
 }) {
+  const { noun, field } = LINE_KINDS[kind];
   return (
     <section aria-labelledby={id} className="mt-4">
       <h3 id={id} className="text-[13px] font-semibold text-ink">
@@ -92,7 +137,14 @@ function Lines({
       </h3>
       <ul className="mt-1 divide-y divide-subtle">
         {lines.map((line, index) => (
-          <CopyLine key={line} text={line} label={`Copy ${noun} ${index + 1}`} />
+          <CopyLine
+            key={line}
+            text={line}
+            label={`Copy ${noun} ${index + 1}`}
+            useLabel={`Use ${noun} ${index + 1} in the email`}
+            postId={postId}
+            field={field}
+          />
         ))}
       </ul>
     </section>
@@ -137,16 +189,19 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
         id="subject-lines"
         heading="Subject lines"
         lines={draft.subjects}
-        noun="subject line"
+        kind="subject"
+        postId={draft.postId}
       />
       <Lines
         id="preview-texts"
         heading="Preview texts"
         lines={draft.previews}
-        noun="preview text"
+        kind="preview"
+        postId={draft.postId}
       />
       <p className="mt-3 text-xs text-muted">
-        A post has no box for these yet. Copy the one you like into the email subject when you send.
+        "Use in the email" puts the line in the draft. You can change it later in the post settings,
+        under Email. The post title stays as it is.
       </p>
     </section>
   );

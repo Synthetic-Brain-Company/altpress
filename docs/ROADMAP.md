@@ -73,7 +73,7 @@ Done when: Claude, connected by MCP, makes a draft and asks to publish, and the 
 
 Newsletter writing agent, then Research agent, as in `docs/AI_AGENTS.md`. AI Gateway, budgets and the kill switch.
 
-Built so far (D-111): the shared base. A run log (`agent_runs`), a monthly cap and a pause switch for each agent, the kill switch, and one safe door to a Workers AI model (`runModel`). No agent exists yet. The dashboard screen for the caps is built (D-112). The Research agent works through the API with Exa (D-113). The screen for the key, questions and packs is built (D-114). A research pack can be added to a post from the editor (D-115) and deleted (D-116). The Newsletter writing agent works through the API (D-117); its screen is built (D-118). Next: a real run to check Exa and Workers AI. Next: a real run to check Exa and Workers AI.
+Built so far (D-111): the shared base. A run log (`agent_runs`), a monthly cap and a pause switch for each agent, the kill switch, and one safe door to a Workers AI model (`runModel`). No agent exists yet. The dashboard screen for the caps is built (D-112). The Research agent works through the API with Exa (D-113). The screen for the key, questions and packs is built (D-114). A research pack can be added to a post from the editor (D-115) and deleted (D-116). The Newsletter writing agent works through the API (D-117); its screen is built (D-118). A post has a subject line and a preview text for its email (D-119). Next: a real run to check Exa and Workers AI.
 
 Done when: each agent makes a useful draft, stays inside its budget, and can't publish or send.
 

@@ -86,6 +86,8 @@ export function postMarkdown(post: ExportPost, files: Map<string, string>): stri
     ...(cover ? [`cover: ${quote(`../${cover}`)}`] : []),
     ...(post.seoTitle ? [`seo_title: ${quote(post.seoTitle)}`] : []),
     ...(post.seoDescription ? [`seo_description: ${quote(post.seoDescription)}`] : []),
+    ...(post.emailSubject ? [`email_subject: ${quote(post.emailSubject)}`] : []),
+    ...(post.emailPreview ? [`email_preview: ${quote(post.emailPreview)}`] : []),
     "---",
     "",
   ];
@@ -126,6 +128,8 @@ export function postJson(post: ExportPost): string {
       coverMediaId: post.coverMediaId || null,
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
+      emailSubject: post.emailSubject,
+      emailPreview: post.emailPreview,
       content,
     },
     null,

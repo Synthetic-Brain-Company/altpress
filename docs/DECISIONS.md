@@ -1453,3 +1453,16 @@ Entry format:
 - **The posts list** shows the new draft with "Agent draft" (the mark from D-117).
 - **Existing test changed:** in `pages/agents.test.ts`, the test that said Newsletter writing is "coming soon" now says no agent is, and that both built agents have an "Open" link. It follows from the feature and is as strict as before.
 - **Not built:** sending the lines to the email (a post has no field for them), picking research packs, deleting a letter, a voice guide. Not looked at in a real browser, and no click tests.
+
+## D-119: The subject line and preview text of an email
+
+**Status:** Proposed
+**Decision:**
+- A post gets two plain text fields, `emailSubject` and `emailPreview` (migration 0033, two columns with an empty default, so it is additive). They are in every post answer and `PATCH /posts/{id}` takes them (API.md). Limits: 150 and 200 characters. `POST /posts` does not take them, like the search fields.
+- **When an issue is sent**, the broadcast subject is `emailSubject`, or the post title when it is empty. The preview text is `emailPreview`, or the start of the post when it is empty (the email renderer already did this). The same goes for a test email (`[Test] ` first). A post with no value sends exactly what it sent before.
+- **They are read when the send job is made**, from the post, like the title. They are not copied onto the issue. If the writer edits them after pressing send but before the run makes the broadcast, the new text is used. After the broadcast is made, nothing changes it.
+- **Dashboard.** A new "Email" section in the post settings drawer, above SEO: "Subject line" and "Preview text", saved when the writer leaves the box (the same way as the search fields), with a length hint ("About 50 show best in an inbox"). An empty box shows what it falls back to.
+- **Newsletter writing screen.** Each suggested line has a "Use in the email" button next to Copy. It saves the line in the draft post's field. The writer can change it later in the post settings. This is the writer's own click, so there is no approval step: it changes a draft and sends nothing.
+- **Activity log.** The change is logged by field name (`emailSubject`), never the text, like the other post fields.
+- **Existing tests changed:** `lib/home.test.ts` only got the two new fields in its made-up post, because the post type now has them. No test was loosened.
+- **Not built:** subject lines in a test of A/B sending, per-reader subjects, a check for words that land in spam, the agent filling the fields by itself.

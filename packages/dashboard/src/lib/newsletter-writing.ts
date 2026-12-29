@@ -94,3 +94,10 @@ export function letterDate(iso: string): string {
     ? ""
     : time.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** The two kinds of line the agent suggests: the words for the page, and the post field each fills. */
+export const LINE_KINDS = {
+  subject: { noun: "subject line", field: "emailSubject" },
+  preview: { noun: "preview text", field: "emailPreview" },
+} as const;
+export type LineKind = keyof typeof LINE_KINDS;

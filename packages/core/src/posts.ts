@@ -38,6 +38,8 @@ const MAX_SEARCH_LENGTH = 100;
 const MAX_SLUG_LENGTH = 60;
 const MAX_SEO_TITLE_LENGTH = 120;
 const MAX_SEO_DESCRIPTION_LENGTH = 320;
+const MAX_EMAIL_SUBJECT_LENGTH = 150;
+const MAX_EMAIL_PREVIEW_LENGTH = 200;
 const SLUG_FORMAT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_IDEMPOTENCY_KEY_LENGTH = 200;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check for them.
@@ -58,6 +60,10 @@ export interface PostSummary {
   seoTitle: string;
   /** The same for the description. Empty means the start of the text. */
   seoDescription: string;
+  /** The email subject line. Empty uses the title. */
+  emailSubject: string;
+  /** The email preview text. Empty uses the start of the post. */
+  emailPreview: string;
   /** At most 5, in the order the writer gave them. */
   tags: TagRecord[];
   cover: PostCover | null;
@@ -112,6 +118,8 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     createdBy: row.createdByType === "agent_key" || row.madeByAgent !== "" ? "agent" : "person",
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
+    emailSubject: row.emailSubject,
+    emailPreview: row.emailPreview,
     tags,
     cover: extras.coverOf(row),
     category: extras.categoryOf(row),
@@ -629,6 +637,10 @@ export interface PostChange {
   seoTitle?: string;
   /** The description for search engines and link previews. "" goes back to the start of the text. */
   seoDescription?: string;
+  /** The subject line of the email for this post. "" goes back to the post title. */
+  emailSubject?: string;
+  /** The preview text of the email. "" goes back to the start of the text. */
+  emailPreview?: string;
   /** The post's address. A live post's address cannot change. */
   slug?: string;
 }
@@ -698,6 +710,24 @@ export async function updatePost(
       false,
     );
     fields.push("seoDescription");
+  }
+  if (change.emailSubject !== undefined) {
+    set.emailSubject = checkedText(
+      change.emailSubject,
+      "emailSubject",
+      MAX_EMAIL_SUBJECT_LENGTH,
+      false,
+    );
+    fields.push("emailSubject");
+  }
+  if (change.emailPreview !== undefined) {
+    set.emailPreview = checkedText(
+      change.emailPreview,
+      "emailPreview",
+      MAX_EMAIL_PREVIEW_LENGTH,
+      false,
+    );
+    fields.push("emailPreview");
   }
   if (change.slug !== undefined) {
     set.slug = await checkedSlug(db, row, change.slug);

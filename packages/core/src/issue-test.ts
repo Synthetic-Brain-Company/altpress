@@ -19,6 +19,10 @@ export class TestEmailLimitError extends Error {
 export interface TestEmailJob {
   to: string;
   title: string;
+  /** The subject line the writer chose. Empty means use the title. */
+  emailSubject: string;
+  /** The preview text the writer chose. Empty means use the start of the post. */
+  emailPreview: string;
   slug: string;
   /** Tiptap JSON as text. */
   content: string;
@@ -48,12 +52,26 @@ export async function sendTestEmail(
     .limit(1);
   if (!person) throw new CoreError("not_found", "Your account could not be found.");
   const [post] = await db
-    .select({ title: posts.title, slug: posts.slug, content: posts.content, kind: posts.kind })
+    .select({
+      title: posts.title,
+      emailSubject: posts.emailSubject,
+      emailPreview: posts.emailPreview,
+      slug: posts.slug,
+      content: posts.content,
+      kind: posts.kind,
+    })
     .from(posts)
     .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
     .limit(1);
   if (post?.kind !== "post") throw new CoreError("not_found", "No post has this ID.");
-  await deliver({ to: person.email, title: post.title, slug: post.slug, content: post.content });
+  await deliver({
+    to: person.email,
+    title: post.title,
+    emailSubject: post.emailSubject,
+    emailPreview: post.emailPreview,
+    slug: post.slug,
+    content: post.content,
+  });
   await activityInsert(db, actor, {
     action: "issue.test_sent",
     targetType: "post",
