@@ -1480,3 +1480,16 @@ Entry format:
 - **Screen.** A list "A research pack (optional)" in the Write a letter card, newest 20 packs, with "No research pack" first. It is off while loading, empty or on error, and the page says why. The retry key now includes the pack. A finished letter says "It also used a research pack. Check each fact in the letter against the pack."
 - **Existing test changed:** `pages/newsletter-writing.test.ts`, "says what the agent does and what it never does": the intro now says the agent reads "your posts and, if you pick one, a research pack", because "It only reads your posts" was no longer true.
 - **Not built:** more than one pack, source links in the letter, a check that a fact in the letter is in the pack, a pack with no facts shown as such in the list.
+
+## D-121: Deleting a letter
+
+**Status:** Proposed
+**Decision:**
+- `DELETE /api/v1/newsletter-drafts/{id}` (API.md). Mridu chose to delete both the letter and its draft post. No migration.
+- **The post goes to the trash**, not for good: it is a normal soft delete through `deletePost`, so it can be restored for 30 days and its waiting requests are closed. The letter record is deleted for good, so the 5 subject lines and 3 preview texts are gone. A restored post is a plain draft with no letter record. Subject and preview text that were already saved on the post (D-119) stay on the post.
+- **Only a never-sent draft.** If the post is live or scheduled, or an issue was ever made for it, the answer is `409 conflict` and nothing changes. This keeps the delete from being a back door around the posts list, where deleting a live post has its own steps.
+- **Who.** A person with the right to delete posts (Owner or Editor), like the posts list. Never a key. Agents still cannot delete. The two-step confirm in the dashboard is the person's approval (same as D-116).
+- **The delete is in its own file**, `packages/core/src/newsletter-delete.ts`, apart from `newsletter-drafts.ts`. The approval test `newsletter-no-send.test.ts` says the file the agent uses has no `deletePost`, and that stays true. A new test, `tests/approval/newsletter-delete-person-only.test.ts`, checks that the agents package and the MCP server never name the delete, that only the guarded route calls it, and that it refuses anything but a person. No existing test was changed.
+- **A half-done delete finishes on retry.** The post is deleted first, then the record. If the second step fails, a second try finds the post in the trash and only removes the record.
+- **Screen.** Under an open letter: "Delete this letter". One press shows "Delete this letter and its draft post? The draft post goes to the trash for 30 days. The subject lines and preview texts are deleted for good." with "Delete letter" and "Keep letter". A letter that is already gone counts as deleted.
+- **Not built:** a trash for letters (restoring a post does not bring the letter record back), deleting several letters at once, deleting a letter from the Earlier letters list without opening it.

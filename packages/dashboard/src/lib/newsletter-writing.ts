@@ -41,6 +41,9 @@ export const newsletterWritingApi = {
         LETTERS,
       )
     ).draft,
+  /** Deletes a letter. Its draft post goes to the trash. A letter that is already gone answers 404. */
+  remove: (id: string) =>
+    call<undefined>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, LETTERS),
   list: (cursor?: string) =>
     call<LetterPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, LETTERS),
 };

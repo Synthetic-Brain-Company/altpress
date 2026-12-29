@@ -10,6 +10,7 @@ import {
 } from "@altpress/agents";
 import {
   CoreError,
+  deleteNewsletterDraft,
   getNewsletterDraft,
   getPost,
   getResearchPack,
@@ -209,6 +210,25 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
     } catch (problem) {
       if (problem instanceof CoreError && problem.code === "not_found") {
         return c.json(error("not_found", problem.message), 404);
+      }
+      throw problem;
+    }
+  });
+
+  /** Deletes a letter and its draft post (the post goes to the trash). A person only. */
+  app.delete("/:id", async (c) => {
+    try {
+      await deleteNewsletterDraft(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.body(null, 204);
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      if (problem instanceof CoreError && problem.code === "conflict") {
+        return c.json(error("conflict", problem.message), 409);
+      }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
       }
       throw problem;
     }
