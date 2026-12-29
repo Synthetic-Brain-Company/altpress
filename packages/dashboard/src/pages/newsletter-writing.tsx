@@ -21,6 +21,7 @@ import { saveSeoField } from "../lib/post-settings";
 import { dateLabel, postsApi } from "../lib/posts";
 import { packDate, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
+import { EmptyTrash } from "./empty-trash";
 import { StatusChip } from "./posts";
 
 const SECONDARY_BUTTON =
@@ -537,6 +538,16 @@ export function RecentlyDeletedLetters() {
       ) : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="mt-2 text-[13px] text-muted">No deleted letters.</p>
+      ) : null}
+      {items.length > 0 ? (
+        <EmptyTrash
+          what="letters"
+          empty={() => newsletterWritingApi.emptyTrash()}
+          onEmptied={() => {
+            client.invalidateQueries({ queryKey: ["newsletter-trash"] });
+            client.invalidateQueries({ queryKey: ["posts"] });
+          }}
+        />
       ) : null}
       {items.length > 0 ? (
         <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">

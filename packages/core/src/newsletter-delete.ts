@@ -13,8 +13,9 @@ import {
 import { activityInsert } from "./activity";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { CoreError } from "./errors";
-import { type Actor, assertAllowed } from "./permissions";
+import { type Actor, assertAllowed, decide } from "./permissions";
 import { deletePost, restorePost } from "./posts";
+import { EMPTY_TRASH_LIMIT } from "./research-trash";
 import { purgeTime } from "./trash";
 
 // This file is for a person's delete only. It is apart from `newsletter-drafts.ts` on purpose: that
@@ -153,4 +154,58 @@ export async function restoreNewsletterDraft(db: Db, actor: Actor, id: string): 
     targetId: row.postId,
     details: { draftId: id },
   });
+}
+
+const EMPTY_STEP = 50;
+
+/**
+ * Removes every deleted letter now, with its draft post, instead of waiting for the 30 days
+ * (D-129). This cannot be undone, so only a person with the right to delete posts can do it, and
+ * never a key or an agent. It is the same removal that the clock does after 30 days (`purgeTrash`),
+ * for the posts that belong to a letter. Other posts in the trash are not touched. Each one removed
+ * is written to the activity log with the person's name. A letter restored a moment ago is kept.
+ * Safe to run twice. Returns how many it removed and whether more are left.
+ */
+export async function emptyLetterTrash(
+  db: Db,
+  actor: Actor,
+): Promise<{ removed: number; more: boolean }> {
+  assertAllowed(actor, "agents.run");
+  if (actor.type !== "user" || decide(actor, "posts.edit_any") !== "allow") {
+    throw new CoreError("not_allowed", "Only a person can empty the trash.");
+  }
+  let removed = 0;
+  while (removed < EMPTY_TRASH_LIMIT) {
+    const batch = await db
+      .select({ draftId: newsletterDrafts.id, postId: posts.id, status: posts.status })
+      .from(newsletterDrafts)
+      .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNotNull(posts.deletedAt)))
+      .orderBy(posts.deletedAt)
+      .limit(Math.min(EMPTY_STEP, EMPTY_TRASH_LIMIT - removed));
+    if (batch.length === 0) return { removed, more: false };
+    for (const row of batch) {
+      // `deleted_at is not null` again: a letter restored a moment ago must never be removed.
+      const [gone] = await db.batch([
+        db
+          .delete(posts)
+          .where(and(eq(posts.id, row.postId), sql`${posts.deletedAt} is not null`))
+          .returning({ id: posts.id }),
+      ]);
+      if (gone.length === 0) continue;
+      await db.delete(newsletterDrafts).where(eq(newsletterDrafts.postId, row.postId));
+      await activityInsert(db, actor, {
+        action: "newsletter.draft_emptied",
+        targetType: "post",
+        targetId: row.postId,
+        details: { draftId: row.draftId, status: row.status },
+      });
+      removed += 1;
+    }
+  }
+  const [left] = await db
+    .select({ id: newsletterDrafts.id })
+    .from(newsletterDrafts)
+    .innerJoin(posts, and(eq(posts.id, newsletterDrafts.postId), isNotNull(posts.deletedAt)))
+    .limit(1);
+  return { removed, more: left !== undefined };
 }
