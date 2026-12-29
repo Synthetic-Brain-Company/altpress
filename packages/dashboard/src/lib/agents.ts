@@ -42,7 +42,7 @@ export const AGENT_INFO: Record<AgentName, AgentInfo> = {
     detail: "Finds sources for a story and hands back a short pack where every fact has a link.",
   },
   newsletter: {
-    page: "",
+    page: "/agents/newsletter",
     label: "Newsletter writing",
     detail: "Turns your posts and notes into a newsletter draft for you to edit.",
   },

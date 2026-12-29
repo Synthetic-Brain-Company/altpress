@@ -1439,3 +1439,17 @@ Entry format:
 - **API (additive):** `POST/GET /api/v1/newsletter-drafts`, `GET /api/v1/newsletter-drafts/{id}`.
 - **Not built:** a dashboard screen (next piece), a voice guide, Vectorize, the link check, the test email, a Workflow with an approval step, the send step, picking research packs, images, a suggested send time. Not tested against the real Workers AI.
 - **Known gap:** the draft post and the lines are saved in two steps. If the second fails, the draft exists without its lines. A retry makes a second draft.
+
+## D-118: The Newsletter writing screen
+
+**Status:** Proposed
+**Decision:**
+- A page at `/agents/newsletter`, opened from the Newsletter writing card on `/agents` (the card no longer says "Coming soon"). It uses only `/api/v1/newsletter-drafts` and `/api/v1/posts` (D-117). No API change, no migration.
+- **Pick posts.** A search box and a list of the writer's posts (pages are left out), each with a checkbox, its status (icon and word) and its date. At most 5 can be picked. When 5 are picked, the other boxes turn off and a line says so. The picked posts keep the order they were picked in, and that is the order in the letter.
+- **One indigo button**, "Write the letter", off until a post is picked. A note box (optional, 500 characters) sits above it. The page says a run can take up to half a minute.
+- **The letter.** Shown with a teal bar and the words "Letter by the Newsletter writing agent". It says it is a draft and nothing was sent. It has a quiet button, "Open the draft in the editor", the 5 subject lines and the 3 preview texts, each with a Copy button (a post has no box for them yet, D-117), and a line that says where to use them.
+- **A retry is safe.** The page sends an `Idempotency-Key` and keeps it for the same posts, the same order and the same note, until a run works. A change gets a new key. A second click after a lost connection gives back the first draft and costs nothing.
+- **Earlier letters.** A list, a page at a time, with loading, empty and error states. Opening one shows its lines again.
+- **The posts list** shows the new draft with "Agent draft" (the mark from D-117).
+- **Existing test changed:** in `pages/agents.test.ts`, the test that said Newsletter writing is "coming soon" now says no agent is, and that both built agents have an "Open" link. It follows from the feature and is as strict as before.
+- **Not built:** sending the lines to the email (a post has no field for them), picking research packs, deleting a letter, a voice guide. Not looked at in a real browser, and no click tests.

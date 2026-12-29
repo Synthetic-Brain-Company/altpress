@@ -1,0 +1,247 @@
+import { type InfiniteData, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { LetterDraft, LetterPage } from "../lib/newsletter-writing";
+import type { PostItem, PostPage } from "../lib/posts";
+import { ApiProblem } from "../lib/settings-api";
+import { DraftView, Earlier, NewsletterWriting, PostPicker } from "./newsletter-writing";
+
+// The page links to other pages. A link needs the router, which these tests do not start.
+vi.mock("@tanstack/react-router", async () => {
+  const { createElement: h } = await import("react");
+  return {
+    Link: ({
+      to,
+      params,
+      children,
+    }: {
+      to: string;
+      params?: Record<string, string>;
+      children: unknown;
+    }) => h("a", { href: to.replace("$id", params?.id ?? "") }, children as string),
+  };
+});
+
+function render(
+  node: () => ReturnType<typeof createElement>,
+  seed: (c: QueryClient) => void = () => {},
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryOnMount: false } },
+  });
+  seed(client);
+  // React puts a comment between two pieces of text. A reader never sees it, so it is removed.
+  return renderToString(createElement(QueryClientProvider, { client }, node())).replaceAll(
+    "<!-- -->",
+    "",
+  );
+}
+const page = (seed?: (c: QueryClient) => void) =>
+  render(() => createElement(NewsletterWriting), seed);
+
+const post = (over: Partial<PostItem> = {}): PostItem => ({
+  id: "pst_one",
+  kind: "post",
+  title: "The UPI fee",
+  subtitle: "",
+  slug: "the-upi-fee",
+  status: "published",
+  delivery: "none",
+  createdBy: "person",
+  seoTitle: "",
+  seoDescription: "",
+  tags: [],
+  category: null,
+  cover: null,
+  author: null,
+  scheduledAt: null,
+  publishedAt: "2026-12-01T10:00:00Z",
+  createdAt: "2026-12-01T10:00:00Z",
+  updatedAt: "2026-12-01T10:00:00Z",
+  ...over,
+});
+
+const posts =
+  (items: PostItem[], nextCursor: string | null = null) =>
+  (c: QueryClient) =>
+    c.setQueryData<InfiniteData<PostPage, string | null>>(["posts", "letter-picker", ""], {
+      pages: [
+        {
+          data: items,
+          nextCursor,
+          counts: { all: items.length, draft: 0, scheduled: 0, published: 0 },
+        },
+      ],
+      pageParams: [null],
+    });
+
+const draft = (over: Partial<LetterDraft> = {}): LetterDraft => ({
+  id: "ndr_one",
+  postId: "pst_draft",
+  title: "This week: fees",
+  note: "",
+  subjects: ["Subject A", "Subject B", "Subject C", "Subject D", "Subject E"],
+  previews: ["Preview one", "Preview two", "Preview three"],
+  sourcePostIds: ["pst_one"],
+  createdAt: "2026-12-15T10:00:00Z",
+  ...over,
+});
+
+const letters =
+  (items: LetterDraft[], nextCursor: string | null = null) =>
+  (c: QueryClient) =>
+    c.setQueryData<InfiniteData<LetterPage, string | undefined>>(["newsletter-drafts"], {
+      pages: [{ items, nextCursor }],
+      pageParams: [undefined],
+    });
+
+function failQuery(client: QueryClient, key: unknown[], error: ApiProblem) {
+  client
+    .getQueryCache()
+    .build(client, { queryKey: key })
+    .setState({ status: "error", error, fetchStatus: "idle" } as never);
+}
+
+describe("the Newsletter writing page", () => {
+  it("says what the agent does and what it never does", () => {
+    const html = page();
+    expect(html).toContain("Newsletter writing");
+    expect(html).toContain(
+      "It only reads your posts. It never sends, publishes or deletes anything.",
+    );
+    expect(html).toContain('href="/agents"');
+  });
+
+  it("has one main button, named for what it does, off until a post is picked", () => {
+    const html = page(posts([post()]));
+    expect(html.match(/bg-accent /g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Write the letter/);
+    expect(html).toContain("Pick 1 to 5 posts.");
+  });
+
+  it("lists posts with a checkbox, a status with an icon and a word, and a date", () => {
+    const html = page(
+      posts([
+        post(),
+        post({ id: "pst_two", title: "A draft", status: "draft", publishedAt: null }),
+        post({ id: "pst_page", title: "About page", kind: "page" }),
+      ]),
+    );
+    expect(html).toContain("The UPI fee");
+    expect(html).toContain("A draft");
+    expect(html).toContain("Published");
+    expect(html).toContain("Draft");
+    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(html).not.toContain("About page");
+    expect(html).toContain('for="letter-search"');
+    expect(html).toContain("Search your posts");
+  });
+
+  it("has loading, empty and error states for the posts", () => {
+    expect(page()).toContain("Loading posts…");
+    expect(page(posts([]))).toContain("You have no posts yet. Write a post first, then come back.");
+    const html = page((c) =>
+      failQuery(
+        c,
+        ["posts", "letter-picker", ""],
+        new ApiProblem("x", "The posts did not load.", null),
+      ),
+    );
+    expect(html).toContain("The posts did not load.");
+    expect(html).toContain("Try again");
+  });
+
+  it("offers more posts when there are more", () => {
+    expect(page(posts([post()], "next"))).toContain("Show more posts");
+    expect(page(posts([post()], null))).not.toContain("Show more posts");
+  });
+
+  it("has a labelled note box with a limit", () => {
+    const html = page();
+    expect(html).toContain('for="letter-note"');
+    expect(html).toContain("A note for the agent (optional)");
+    expect(html).toContain("Up to 500 characters.");
+  });
+
+  it("has loading, empty and error states for earlier letters", () => {
+    expect(page()).toContain("Loading letters…");
+    expect(page(letters([]))).toContain("No letters yet. Pick some posts above");
+    const html = page((c) =>
+      failQuery(c, ["newsletter-drafts"], new ApiProblem("x", "The letters did not load.", null)),
+    );
+    expect(html).toContain("The letters did not load.");
+  });
+
+  it("lists earlier letters newest first with their date, and offers more", () => {
+    const html = page(letters([draft(), draft({ id: "ndr_two", title: "Older letter" })], "next"));
+    expect(html.indexOf("This week: fees")).toBeLessThan(html.indexOf("Older letter"));
+    expect(html).toContain("15 Dec 2026");
+    expect(html).toContain("Show more");
+  });
+});
+
+describe("DraftView", () => {
+  const html = render(() => createElement(DraftView, { draft: draft({ note: "Open with fees" }) }));
+
+  it("says an agent wrote it, that it is a draft and that nothing was sent", () => {
+    expect(html).toContain("Letter by the Newsletter writing agent, 15 Dec 2026.");
+    expect(html).toContain("It is a draft. Nothing was sent.");
+    expect(html).toContain("border-l-agent-solid");
+    expect(html).toContain("Your note: Open with fees");
+  });
+
+  it("has a copy button for each of the 5 subject lines and 3 preview texts", () => {
+    for (let n = 1; n <= 5; n++) expect(html).toContain(`aria-label="Copy subject line ${n}"`);
+    for (let n = 1; n <= 3; n++) expect(html).toContain(`aria-label="Copy preview text ${n}"`);
+    expect(html.match(/>Copy</g)).toHaveLength(8);
+    expect(html).toContain("Subject E");
+    expect(html).toContain("Preview three");
+  });
+
+  it("opens the draft post in the editor with a quiet button", () => {
+    expect(html).toContain('href="/posts/pst_draft"');
+    expect(html).toContain("Open the draft in the editor");
+    expect(html).not.toContain("bg-accent ");
+  });
+
+  it("leaves out the note line when there is no note, and names an untitled letter", () => {
+    const plain = render(() => createElement(DraftView, { draft: draft({ title: "" }) }));
+    expect(plain).not.toContain("Your note");
+    expect(plain).toContain("Untitled letter");
+  });
+});
+
+describe("PostPicker and Earlier with a state set from outside", () => {
+  const six = ["a", "b", "c", "d", "e", "f"].map((id) => post({ id, title: `Post ${id}` }));
+
+  it("turns off every unpicked box once 5 are picked, and keeps the picked ones on", () => {
+    const html = render(
+      () => createElement(PostPicker, { picked: ["a", "b", "c", "d", "e"], onToggle: () => {} }),
+      posts(six),
+    );
+    const boxes = html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
+    expect(boxes).toHaveLength(6);
+    expect(boxes.filter((box) => box.includes('disabled=""'))).toHaveLength(1);
+    expect(boxes.filter((box) => box.includes('checked=""'))).toHaveLength(5);
+    expect(html).toContain("5 of 5 posts picked That is the most.");
+  });
+
+  it("leaves every box on while fewer than 5 are picked", () => {
+    const html = render(
+      () => createElement(PostPicker, { picked: ["a"], onToggle: () => {} }),
+      posts(six),
+    );
+    expect(html).not.toContain('disabled=""');
+    expect(html).toContain("1 of 5 post picked");
+  });
+
+  it("marks the letter that is open", () => {
+    const html = render(
+      () => createElement(Earlier, { onOpen: () => {}, openId: "ndr_two" }),
+      letters([draft(), draft({ id: "ndr_two", title: "Older letter" })]),
+    );
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html.indexOf('aria-current="true"')).toBeGreaterThan(html.indexOf("Older letter") - 200);
+  });
+});

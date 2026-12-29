@@ -36,7 +36,7 @@ const TONES = {
 } as const;
 
 /** Every status has an icon and a word, never colour alone. */
-function StatusChip({ post }: { post: PostItem }) {
+export function StatusChip({ post }: { post: PostItem }) {
   const view = statusView(post);
   const { icon: Icon, style } = TONES[view.tone];
   return (

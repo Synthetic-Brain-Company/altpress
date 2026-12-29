@@ -101,16 +101,15 @@ describe("the Agents screen", () => {
     expect(withData(calm())).not.toContain("bg-danger-border");
   });
 
-  it("says plainly that the Newsletter agent is not built yet, and opens the Research agent", () => {
+  it("opens each built agent and says nothing is coming soon", () => {
     const html = withData(calm());
-    // Only the Newsletter agent is "coming soon". Research is built (D-114) and has a link.
-    expect(html.match(/Coming soon/g)).toHaveLength(1);
-    expect(html.match(/This agent is not built yet\. You can set its budget now\./g)).toHaveLength(
-      1,
-    );
+    // Research (D-114) and Newsletter writing (D-118) are both built, so each has a link.
+    expect(html).not.toContain("Coming soon");
+    expect(html).not.toContain("This agent is not built yet");
     expect(html).toContain('href="/agents/research"');
     expect(html).toContain("Open Research");
-    expect(html).not.toContain("Open Newsletter writing");
+    expect(html).toContain('href="/agents/newsletter"');
+    expect(html).toContain("Open Newsletter writing");
   });
 
   it("has the kill switch and a pause button for each agent when all is well", () => {

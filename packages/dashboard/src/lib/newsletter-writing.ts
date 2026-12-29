@@ -1,0 +1,96 @@
+import { call } from "./settings-api";
+
+export interface LetterDraft {
+  id: string;
+  /** The draft post the agent made. Open it in the editor. */
+  postId: string;
+  title: string;
+  note: string;
+  /** The 5 subject lines it suggests. A post has no field for them, so the writer copies one. */
+  subjects: string[];
+  /** The 3 preview texts it suggests. */
+  previews: string[];
+  sourcePostIds: string[];
+  createdAt: string;
+}
+
+export interface LetterPage {
+  items: LetterDraft[];
+  nextCursor: string | null;
+}
+
+const LETTERS = "/api/v1/newsletter-drafts";
+
+export const newsletterWritingApi = {
+  /** Writes a letter. The same `idempotencyKey` again gives back the first draft and costs nothing. */
+  ask: async (postIds: string[], note: string, idempotencyKey: string) =>
+    (
+      await call<{ draft: LetterDraft }>(
+        "",
+        {
+          method: "POST",
+          body: JSON.stringify(note === "" ? { postIds } : { postIds, note }),
+          headers: { "idempotency-key": idempotencyKey },
+        },
+        LETTERS,
+      )
+    ).draft,
+  list: (cursor?: string) =>
+    call<LetterPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, LETTERS),
+};
+
+export const MAX_LETTER_POSTS = 5;
+export const NOTE_MAX = 500;
+
+/** The note as the server reads it: trimmed, with runs of spaces made into one. */
+export function cleanNote(text: string): string {
+  return text.trim().replace(/\s+/g, " ");
+}
+
+/** True when 1 to 5 posts are picked and the note is not too long. */
+export function canWrite(picked: string[], note: string): boolean {
+  return (
+    picked.length >= 1 && picked.length <= MAX_LETTER_POSTS && cleanNote(note).length <= NOTE_MAX
+  );
+}
+
+/** Picks a post or lets it go. A sixth post is not added. The order of picking is kept. */
+export function togglePost(picked: string[], id: string): string[] {
+  if (picked.includes(id)) return picked.filter((one) => one !== id);
+  return picked.length >= MAX_LETTER_POSTS ? picked : [...picked, id];
+}
+
+/** "2 of 5 posts picked", or what to do when none is. */
+export function pickedLabel(count: number): string {
+  return count === 0
+    ? `Pick 1 to ${MAX_LETTER_POSTS} posts.`
+    : `${count} of ${MAX_LETTER_POSTS} ${count === 1 ? "post" : "posts"} picked`;
+}
+
+interface Attempt {
+  signature: string;
+  key: string;
+}
+
+/**
+ * The key that makes a retry safe. The same posts in the same order with the same note get the
+ * same key until a run works, so a second click after a lost connection gives back the first draft
+ * and costs nothing. Any change gets a new key.
+ */
+export function nextAttempt(
+  previous: Attempt | null,
+  picked: string[],
+  note: string,
+  makeKey: () => string,
+): Attempt {
+  const signature = JSON.stringify([picked, cleanNote(note)]);
+  return previous && previous.signature === signature ? previous : { signature, key: makeKey() };
+}
+
+/** A date as the writer reads it, for example "15 Dec 2026". Empty when it is not a date. */
+export function letterDate(iso: string): string {
+  const time = new Date(iso);
+  return Number.isNaN(time.getTime())
+    ? ""
+    : time.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
