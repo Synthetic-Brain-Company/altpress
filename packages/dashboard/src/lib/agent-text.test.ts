@@ -3,7 +3,7 @@ import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { getSchema } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { AGENT_INSERT_META, AgentText, agentTextPlugin, hasAgentText } from "./agent-text";
+import { AGENT_INSERT_META, AgentText, agentTextPlugin, countAgentBlocks } from "./agent-text";
 
 const schema: Schema = getSchema([StarterKit, AgentText]);
 const AGENT = { type: "agent" };
@@ -54,10 +54,10 @@ describe("the agent mark in the editor schema", () => {
     ).toThrow();
   });
 
-  it("is found by hasAgentText, and not found in a post of a person's words", () => {
-    expect(hasAgentText(schema, sample())).toBe(true);
+  it("is counted by countAgentBlocks, and not counted in a post of a person's words", () => {
+    expect(countAgentBlocks(schema, sample())).toBe(2);
     const plain = schema.nodeFromJSON({ type: "doc", content: [para("Mine", false)] });
-    expect(hasAgentText(schema, plain)).toBe(false);
+    expect(countAgentBlocks(schema, plain)).toBe(0);
   });
 });
 

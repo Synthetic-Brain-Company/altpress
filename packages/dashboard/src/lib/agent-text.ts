@@ -58,10 +58,21 @@ function withoutBar(transactions: readonly Transaction[]): boolean {
   );
 }
 
-/** True when the text holds any agent text. The note over the editor shows only then. */
-export function hasAgentText(schema: Schema, doc: ProseNode): boolean {
+/**
+ * How many text blocks (paragraphs, headings, list items) hold agent text: the same blocks that
+ * get a teal bar. The note over the editor shows only when it is above 0, and the publish warning
+ * says the number (D-131).
+ */
+export function countAgentBlocks(schema: Schema, doc: ProseNode): number {
   const type = schema.marks[AGENT_MARK];
-  return type ? doc.rangeHasMark(0, doc.content.size, type) : false;
+  if (!type) return 0;
+  let count = 0;
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    if (doc.rangeHasMark(pos + 1, pos + node.nodeSize - 1, type)) count += 1;
+    return false;
+  });
+  return count;
 }
 
 /**

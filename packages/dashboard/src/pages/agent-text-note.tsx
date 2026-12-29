@@ -1,16 +1,26 @@
 import { Check, Sparkles } from "lucide-react";
 
+/** The warning before publishing. It says how many parts hold agent text (D-131). */
+export function publishWarning(blocks: number): string {
+  return blocks === 1
+    ? "1 part of this post still has words an agent wrote. Read it before you publish. Accept it if it is fine."
+    : `${blocks} parts of this post still have words an agent wrote. Read them before you publish. Accept them if they are fine.`;
+}
+
 /**
  * The line over the editor while the post holds agent text (D-126). It says what the teal bar
  * means, with an icon and a word so colour is never the only signal. "Accept" takes the bar off all
  * the agent text at once: the writer read it and it is theirs now (D-127). At the last step before
- * Publish or Schedule the line becomes a warning (D-128). It never blocks: the writer decides.
+ * Publish or Schedule the line becomes a warning (D-128) that says how many parts are left (D-131). It never blocks: the writer decides.
  */
 export function AgentTextNote({
   onAccept,
+  blocks,
   publishing = false,
 }: {
   onAccept: () => void;
+  /** How many text blocks hold agent text. The warning says the number. */
+  blocks: number;
   /** True while the writer is at the last step before Publish or Schedule (D-128). */
   publishing?: boolean;
 }) {
@@ -29,7 +39,7 @@ export function AgentTextNote({
         <Sparkles size={12} aria-hidden className="shrink-0 text-agent-solid" />
         <span className="font-medium text-agent-ink">Agent</span>
         {publishing
-          ? "This post still has words an agent wrote. Read them before you publish. Accept them if they are fine."
+          ? publishWarning(blocks)
           : "The teal bar marks words an agent wrote. It goes when you edit those words."}
       </p>
       <button
