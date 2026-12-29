@@ -14,9 +14,11 @@ import {
   getNewsletterDraft,
   getPost,
   getResearchPack,
+  listDeletedLetters,
   listNewsletterDrafts,
   type NewsletterDraft,
   recentSentLetters,
+  restoreNewsletterDraft,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { renderText } from "@altpress/editor";
@@ -198,6 +200,49 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
     } catch (problem) {
       if (problem instanceof CoreError) {
         return c.json(error(problem.code, problem.message, problem.field), 400);
+      }
+      throw problem;
+    }
+  });
+
+  /** Deleted letters: the draft post is in the trash. A person only. */
+  app.get("/trash", async (c) => {
+    const limit = Number(c.req.query("limit") ?? "");
+    try {
+      const page = await listDeletedLetters(createDb(c.env.DB), c.get("actor"), {
+        limit: Number.isFinite(limit) && limit > 0 ? limit : undefined,
+        cursor: c.req.query("cursor") ?? undefined,
+      });
+      return c.json({
+        items: page.items.map((item) => ({
+          id: item.id,
+          postId: item.postId,
+          title: item.title,
+          createdAt: item.createdAt.toISOString(),
+          deletedAt: item.deletedAt.toISOString(),
+          purgeAt: item.purgeAt.toISOString(),
+        })),
+        nextCursor: page.nextCursor,
+      });
+    } catch (problem) {
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 400);
+      }
+      throw problem;
+    }
+  });
+
+  /** Brings a deleted letter back with its draft post. A person only. */
+  app.post("/:id/restore", async (c) => {
+    try {
+      await restoreNewsletterDraft(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+      return c.json({ restored: true });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
       }
       throw problem;
     }

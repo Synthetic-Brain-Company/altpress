@@ -21,6 +21,21 @@ export interface LetterPage {
   nextCursor: string | null;
 }
 
+/** A deleted letter. Its draft post is in the trash and goes for good on `purgeAt`. */
+export interface DeletedLetter {
+  id: string;
+  postId: string;
+  title: string;
+  createdAt: string;
+  deletedAt: string;
+  purgeAt: string;
+}
+
+export interface DeletedLetterPage {
+  items: DeletedLetter[];
+  nextCursor: string | null;
+}
+
 const LETTERS = "/api/v1/newsletter-drafts";
 
 export const newsletterWritingApi = {
@@ -44,6 +59,20 @@ export const newsletterWritingApi = {
   /** Deletes a letter. Its draft post goes to the trash. A letter that is already gone answers 404. */
   remove: (id: string) =>
     call<undefined>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, LETTERS),
+  /** The deleted letters, the most recently deleted first. */
+  trash: (cursor?: string) =>
+    call<DeletedLetterPage>(
+      cursor ? `/trash?cursor=${encodeURIComponent(cursor)}` : "/trash",
+      {},
+      LETTERS,
+    ),
+  /** Brings a deleted letter and its draft post back. A letter that is not in the trash answers 404. */
+  restore: (id: string) =>
+    call<{ restored: boolean }>(
+      `/${encodeURIComponent(id)}/restore`,
+      { method: "POST", body: JSON.stringify({}) },
+      LETTERS,
+    ),
   list: (cursor?: string) =>
     call<LetterPage>(cursor ? `?cursor=${encodeURIComponent(cursor)}` : "", {}, LETTERS),
 };
