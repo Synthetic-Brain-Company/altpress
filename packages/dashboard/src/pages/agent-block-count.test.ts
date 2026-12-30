@@ -8,6 +8,8 @@ const warn = (blocks: number) =>
     createElement(AgentTextNote, {
       onAccept: () => {},
       onShowFirst: () => {},
+      onNext: () => {},
+      onPrevious: () => {},
       blocks,
       publishing: true,
     }),
@@ -36,7 +38,13 @@ describe("the warning in the editor line", () => {
 
   it("does not show the count in the quiet line", () => {
     const quiet = renderToString(
-      createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 3 }),
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
+        blocks: 3,
+      }),
     ).replaceAll("<!-- -->", "");
     expect(quiet).not.toContain("3 parts");
     expect(quiet).toContain("The teal bar marks words an agent wrote.");
@@ -61,9 +69,53 @@ describe("the Show button in the warning", () => {
 
   it("is not in the quiet line", () => {
     const quiet = renderToString(
-      createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 3 }),
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
+        blocks: 3,
+      }),
     ).replaceAll("<!-- -->", "");
     expect(quiet).not.toContain("Show the first one");
     expect(quiet).not.toContain("Show it<");
+  });
+});
+
+describe("the Previous and Next buttons in the warning", () => {
+  it("show for two or more parts, with icons, words and names for screen readers", () => {
+    const out = warn(3);
+    expect(out).toContain('aria-label="Previous part with agent text"');
+    expect(out).toContain('aria-label="Next part with agent text"');
+    expect(out).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Previous</);
+    expect(out).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Next</);
+  });
+
+  it("do not show for one part, where there is nowhere to go", () => {
+    const out = warn(1);
+    expect(out).not.toContain("Previous");
+    expect(out).not.toContain("Next");
+  });
+
+  it("come after 'Show the first one' and before Accept, with Previous first", () => {
+    const out = warn(2);
+    const at = (text: string) => out.indexOf(text);
+    expect(at("Show the first one")).toBeLessThan(at("Previous</button>"));
+    expect(at("Previous</button>")).toBeLessThan(at("Next</button>"));
+    expect(at("Next</button>")).toBeLessThan(at("Accept agent text"));
+  });
+
+  it("are not in the quiet line", () => {
+    const quiet = renderToString(
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
+        blocks: 3,
+      }),
+    ).replaceAll("<!-- -->", "");
+    expect(quiet).not.toContain("Previous");
+    expect(quiet).not.toContain("Next");
   });
 });

@@ -142,3 +142,25 @@ export const AgentText = Mark.create({
     return [agentTextPlugin(this.type)];
   },
 });
+
+/**
+ * Moves the selection to the next or the previous block that holds agent text and scrolls to it
+ * (D-134). "Next" is the first block that starts after the selection starts; "previous" is the last
+ * block that ends before the selection starts. At the end of the list it goes round to the other
+ * end. Gives null when there is none. It changes no text.
+ */
+export function showNeighbourAgentBlock(
+  state: EditorState,
+  direction: "next" | "previous",
+): Transaction | null {
+  const ranges = agentBlockRanges(state.schema, state.doc);
+  const { from } = state.selection;
+  const target =
+    direction === "next"
+      ? (ranges.find((range) => range.from > from) ?? ranges[0])
+      : ([...ranges].reverse().find((range) => range.to < from) ?? ranges[ranges.length - 1]);
+  if (!target) return null;
+  return state.tr
+    .setSelection(TextSelection.create(state.doc, target.from, target.to))
+    .scrollIntoView();
+}

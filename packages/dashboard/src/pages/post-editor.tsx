@@ -30,6 +30,7 @@ import {
   acceptAgentText,
   countAgentBlocks,
   showFirstAgentBlock,
+  showNeighbourAgentBlock,
 } from "../lib/agent-text";
 import {
   type Draft,
@@ -673,6 +674,20 @@ function EditorBody({ post }: { post: PostDetail }) {
             const shown = editor ? showFirstAgentBlock(editor.state) : null;
             if (editor && shown) {
               editor.view.dispatch(shown);
+              editor.view.focus();
+            }
+          }}
+          onNext={() => {
+            const moved = editor ? showNeighbourAgentBlock(editor.state, "next") : null;
+            if (editor && moved) {
+              editor.view.dispatch(moved);
+              editor.view.focus();
+            }
+          }}
+          onPrevious={() => {
+            const moved = editor ? showNeighbourAgentBlock(editor.state, "previous") : null;
+            if (editor && moved) {
+              editor.view.dispatch(moved);
               editor.view.focus();
             }
           }}
