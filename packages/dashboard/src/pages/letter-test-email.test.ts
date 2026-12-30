@@ -81,3 +81,13 @@ describe("the letter on the Newsletter writing screen", () => {
     expect(html.indexOf("Send a test to me")).toBeLessThan(html.indexOf("Subject lines"));
   });
 });
+
+describe("the link check on the letter", () => {
+  const html = render(() => createElement(DraftView, { draft }));
+
+  it("has the check after the test button and before the subject lines", () => {
+    expect(html).toContain("Check the links");
+    expect(html.indexOf("Send a test to me")).toBeLessThan(html.indexOf("Check the links"));
+    expect(html.indexOf("Check the links")).toBeLessThan(html.indexOf("Subject lines"));
+  });
+});

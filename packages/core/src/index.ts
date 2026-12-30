@@ -186,6 +186,16 @@ export {
   renameTag,
 } from "./labels";
 export {
+  checkLinks,
+  LINK_TIMEOUT_MS,
+  type LinkCheck,
+  type LinkCheckDeps,
+  type LinkResult,
+  type LinkStatus,
+  MAX_CHECKED_LINKS,
+  MAX_REDIRECTS,
+} from "./link-check";
+export {
   CEILING_MAX_BYTES,
   cleanFilename,
   DEFAULT_MAX_BYTES,

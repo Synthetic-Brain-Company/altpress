@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 120: Link check for the letter (branch `feat/letter-link-check`)
+
+**Date:** 2026-12-30
+**Scope:** "go with the link check".
+**Assumptions:** it is a button on the letter that checks its links on demand, advice only, nothing stored (D-137). Own-site links are looked up in the database, not fetched. At most 30 links. The "queue" in `docs/AI_AGENTS.md` and "comments on the draft" are not built.
+**Done:** `extractLinks` (editor), `checkLinks` (core, with the private-network rules), `POST /api/v1/newsletter-drafts/{id}/link-check`, `LetterLinkCheck` on the letter. No migration. Docs: D-137, API.md, ROADMAP.md, SCREENS.md. Changeset added.
+**Decisions:** D-137 (Proposed).
+**Checked:** see the PR. New tests: editor `links.test.ts` (9), Workers `letter-link-check.test.ts` (23), approval `link-check-person-only.test.ts` (9), dashboard `letter-link-check.test.ts` (21) and `letter-check-wiring.test.ts` (1), one case added to `letter-test-email.test.ts`. Mutation checks: 63 changes. Survivors: the `localhost` line (the "no dot" line refuses it anyway) and the click handler on the button.
+**Not done:** a real run against real sites; a look in a real browser.
+**Status:** Complete
+
+---
+
 ## Session 119: Test email from the letter (branch `feat/letter-test-email`)
 
 **Date:** 2026-12-30

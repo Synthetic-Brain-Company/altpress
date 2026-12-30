@@ -36,6 +36,59 @@ export interface DeletedLetterPage {
   nextCursor: string | null;
 }
 
+/** What the link check found for one link (D-137). */
+export type LinkStatus = "ok" | "broken" | "unsure" | "unreachable" | "skipped";
+
+export interface LinkResult {
+  url: string;
+  status: LinkStatus;
+  code: number | null;
+  note: string;
+}
+
+export interface LinkCheck {
+  checkedAt: string;
+  total: number;
+  truncated: boolean;
+  links: LinkResult[];
+}
+
+/** The words and the order for each status. Problems come first. Never colour alone. */
+export const LINK_STATUS_WORDS: Record<LinkStatus, string> = {
+  broken: "Broken",
+  unreachable: "No answer",
+  unsure: "Not sure",
+  skipped: "Not checked",
+  ok: "Works",
+};
+const LINK_ORDER: LinkStatus[] = ["broken", "unreachable", "unsure", "skipped", "ok"];
+
+/** The links with the ones that need a look first. The order inside a group stays the same. */
+export function linksByTrouble(links: readonly LinkResult[]): LinkResult[] {
+  return [...links].sort((a, b) => LINK_ORDER.indexOf(a.status) - LINK_ORDER.indexOf(b.status));
+}
+
+function plural(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
+}
+
+/** One plain sentence about the result: how many links, and how many need a look. */
+export function linkCheckSummary(check: Pick<LinkCheck, "total" | "truncated" | "links">): string {
+  if (check.total === 0) return "This letter has no links.";
+  const count = (status: LinkStatus) => check.links.filter((l) => l.status === status).length;
+  const broken = count("broken");
+  const none = count("unreachable");
+  const unsure = count("unsure");
+  const parts: string[] = [];
+  if (broken > 0) parts.push(`${broken} ${plural(broken, "is", "are")} broken`);
+  if (none > 0) parts.push(`${none} did not answer`);
+  if (unsure > 0) parts.push(`${unsure} ${plural(unsure, "is", "are")} not sure`);
+  const head = check.truncated
+    ? `The letter has ${check.total} links. The first ${check.links.length} were checked.`
+    : `Checked ${check.links.length} ${plural(check.links.length, "link", "links")}.`;
+  return parts.length === 0 ? `${head} No problems found.` : `${head} ${parts.join(", ")}.`;
+}
+
 const LETTERS = "/api/v1/newsletter-drafts";
 
 export const newsletterWritingApi = {
@@ -70,6 +123,13 @@ export const newsletterWritingApi = {
   restore: (id: string) =>
     call<{ restored: boolean }>(
       `/${encodeURIComponent(id)}/restore`,
+      { method: "POST", body: JSON.stringify({}) },
+      LETTERS,
+    ),
+  /** Checks the links of a letter (D-137). It only reads and keeps nothing. Can take a while. */
+  linkCheck: (id: string) =>
+    call<LinkCheck>(
+      `/${encodeURIComponent(id)}/link-check`,
       { method: "POST", body: JSON.stringify({}) },
       LETTERS,
     ),

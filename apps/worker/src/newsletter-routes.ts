@@ -10,6 +10,7 @@ import {
 } from "@altpress/agents";
 import {
   CoreError,
+  checkLinks,
   deleteLetterForGood,
   deleteNewsletterDraft,
   emptyLetterTrash,
@@ -23,10 +24,11 @@ import {
   restoreNewsletterDraft,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { renderText } from "@altpress/editor";
+import { extractLinks, renderText } from "@altpress/editor";
 import { Hono } from "hono";
 import { z } from "zod";
 import { newsletterGuard, type OwnerEnvironment } from "./owner-guard";
+import { siteOrigin } from "./reader";
 
 function error(code: string, message: string, field: string | null = null) {
   return { error: { code, message, field } };
@@ -62,6 +64,8 @@ function sourceName(source: { title: string; url: string; n: number }): string {
 export interface NewsletterRouteOptions {
   /** Tests give a fake model. The real one is Workers AI through AI Gateway. */
   model?: (env: Env) => ModelProvider;
+  /** Tests give a fake. The link check asks other sites with the real `fetch` (D-137). */
+  linkFetch?: typeof fetch;
 }
 
 function draftBody(draft: NewsletterDraft) {
@@ -256,6 +260,37 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
       const result = await emptyLetterTrash(createDb(c.env.DB), c.get("actor"));
       return c.json(result);
     } catch (problem) {
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
+      }
+      throw problem;
+    }
+  });
+
+  /**
+   * Checks the links of a letter: the post's own links are looked up, other sites are asked. A
+   * person only, and it only reads. Nothing is kept. The answer is advice and blocks nothing (D-137).
+   */
+  app.post("/:id/link-check", async (c) => {
+    const db = createDb(c.env.DB);
+    const actor = c.get("actor");
+    try {
+      const draft = await getNewsletterDraft(db, actor, c.req.param("id"));
+      const post = await getPost(db, actor, draft.postId);
+      const check = await checkLinks(db, actor, draft.postId, extractLinks(post.content), {
+        origin: siteOrigin(c.env.SITE_URL),
+        fetcher: options.linkFetch ?? ((input, init) => fetch(input, init)),
+      });
+      return c.json({
+        checkedAt: check.checkedAt.toISOString(),
+        total: check.total,
+        truncated: check.truncated,
+        links: check.links,
+      });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
       if (problem instanceof CoreError) {
         return c.json(error(problem.code, problem.message, problem.field), 403);
       }
