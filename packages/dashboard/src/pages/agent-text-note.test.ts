@@ -5,7 +5,13 @@ import { AgentTextNote } from "./agent-text-note";
 
 const html = () =>
   renderToString(
-    createElement(AgentTextNote, { onAccept: () => {}, onShowFirst: () => {}, blocks: 2 }),
+    createElement(AgentTextNote, {
+      onAccept: () => {},
+      onShowFirst: () => {},
+      onNext: () => {},
+      onPrevious: () => {},
+      blocks: 2,
+    }),
   ).replaceAll("<!-- -->", "");
 
 describe("AgentTextNote", () => {
@@ -32,6 +38,8 @@ describe("AgentTextNote at the last step before publishing", () => {
       createElement(AgentTextNote, {
         onAccept: () => {},
         onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
         blocks: 2,
         publishing: true,
       }),

@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 117: Next and previous agent part (branch `feat/next-previous-agent-part`)
+
+**Date:** 2026-12-30
+**Scope:** "go with next and previous buttons".
+**Assumption:** the buttons go in the publish warning, next to "Show the first one", and go round at the ends (D-134).
+**Done:** `showNeighbourAgentBlock` in `lib/agent-text.ts`; "Previous" and "Next" in the warning when there are 2 or more parts; the editor page runs them. Dashboard only. Docs: D-134, ROADMAP.md. Changeset added. No migration.
+**Decisions:** D-134 (Proposed).
+**Checked:** see the PR. New tests: `lib/agent-neighbour.test.ts` (13) and 4 cases in `pages/agent-block-count.test.ts`. Mutation checks: 21 changes. Survivors: the two click handlers in the warning and three lines in `post-editor.tsx` (which button calls which direction, and the dispatch), which run only in a real editor.
+**Not done:** a look in a real browser; a "2 of 3" counter.
+**Status:** Complete
+
+---
+
 ## Session 116: Show the first agent part (branch `feat/show-first-agent-part`)
 
 **Date:** 2026-12-29

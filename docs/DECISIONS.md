@@ -1641,3 +1641,15 @@ Entry format:
 - **Dashboard only.** No API, route, database or migration change.
 - Existing tests changed: `pages/agent-text-note.test.ts` and `pages/agent-block-count.test.ts` pass the new `onShowFirst` prop (the component needs it). No check was weakened.
 - **Not built:** "next" and "previous" buttons to walk through all the parts, and a list of the parts.
+
+## D-134: Next and previous buttons in the publish warning
+
+**Status:** Proposed
+**Decision:**
+- **Two more buttons** in the publish warning (D-128, D-133): "Previous" and "Next", between "Show the first one" and "Accept agent text". They show only when two or more parts hold agent text. With one part there is nowhere to go, and "Show it" is enough.
+- **Where they go.** "Next" selects the first part that starts after the start of the selection. "Previous" selects the last part that ends before the start of the selection. Both select the whole part and scroll to it, like "Show the first one". At the end of the list they go round to the other end, so there is no dead button.
+- **No state.** The selection says where the writer is, so there is no "part 2 of 3" counter to keep. A count in the button ("2 of 3") is not built.
+- **No text changes.** The teal bar, the mark and the count stay.
+- **Dashboard only.** `showNeighbourAgentBlock` in `lib/agent-text.ts` and two props on `AgentTextNote`. No API, route, database or migration change.
+- Existing tests changed: `pages/agent-text-note.test.ts` and `pages/agent-block-count.test.ts` pass the two new props (`onNext`, `onPrevious`), because the component needs them. No check was weakened.
+- **Not built:** a "2 of 3" counter, a list of the parts, and keyboard shortcuts for next and previous.

@@ -1,4 +1,4 @@
-import { ArrowDown, Check, Sparkles } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 
 const NOTE_BUTTON =
   "flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-control bg-raised px-2 text-xs font-medium text-ink hover:bg-hover";
@@ -19,12 +19,18 @@ export function publishWarning(blocks: number): string {
 export function AgentTextNote({
   onAccept,
   onShowFirst,
+  onNext,
+  onPrevious,
   blocks,
   publishing = false,
 }: {
   onAccept: () => void;
   /** Selects the first part that holds agent text and scrolls to it (D-133). */
   onShowFirst: () => void;
+  /** Move to the next part that holds agent text, and round to the first (D-134). */
+  onNext: () => void;
+  /** Move to the previous part that holds agent text, and round to the last (D-134). */
+  onPrevious: () => void;
   /** How many text blocks hold agent text. The warning says the number. */
   blocks: number;
   /** True while the writer is at the last step before Publish or Schedule (D-128). */
@@ -53,6 +59,28 @@ export function AgentTextNote({
           <ArrowDown size={12} aria-hidden />
           {blocks === 1 ? "Show it" : "Show the first one"}
         </button>
+      ) : null}
+      {publishing && blocks > 1 ? (
+        <>
+          <button
+            type="button"
+            onClick={onPrevious}
+            aria-label="Previous part with agent text"
+            className={NOTE_BUTTON}
+          >
+            <ChevronUp size={12} aria-hidden />
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            aria-label="Next part with agent text"
+            className={NOTE_BUTTON}
+          >
+            <ChevronDown size={12} aria-hidden />
+            Next
+          </button>
+        </>
       ) : null}
       <button type="button" onClick={onAccept} className={NOTE_BUTTON}>
         <Check size={12} aria-hidden />
