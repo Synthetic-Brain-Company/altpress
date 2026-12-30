@@ -28,6 +28,7 @@ import {
   AGENT_INSERT_META,
   AgentText,
   acceptAgentText,
+  agentBlockPosition,
   countAgentBlocks,
   showFirstAgentBlock,
   showNeighbourAgentBlock,
@@ -127,6 +128,8 @@ function EditorBody({ post }: { post: PostDetail }) {
   const cursorPlaced = useRef(false);
   // True while the text holds words that an agent wrote and no person has edited yet (D-126).
   const [agentBlocks, setAgentBlocks] = useState(0);
+  // Which of those parts holds the cursor, 0 when none does (D-135).
+  const [agentPosition, setAgentPosition] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
@@ -158,10 +161,17 @@ function EditorBody({ post }: { post: PostDetail }) {
         return true;
       },
     },
-    onCreate: ({ editor: current }) =>
-      setAgentBlocks(countAgentBlocks(current.schema, current.state.doc)),
+    onCreate: ({ editor: current }) => {
+      setAgentBlocks(countAgentBlocks(current.schema, current.state.doc));
+      setAgentPosition(
+        agentBlockPosition(current.schema, current.state.doc, current.state.selection.from),
+      );
+    },
     onUpdate: ({ editor: current }) => {
       setAgentBlocks(countAgentBlocks(current.schema, current.state.doc));
+      setAgentPosition(
+        agentBlockPosition(current.schema, current.state.doc, current.state.selection.from),
+      );
       changed();
     },
     // The writer has put the cursor in the text, so research facts go there and not at the end.
@@ -169,6 +179,9 @@ function EditorBody({ post }: { post: PostDetail }) {
       cursorPlaced.current = true;
     },
     onSelectionUpdate: ({ editor: current }) => {
+      setAgentPosition(
+        agentBlockPosition(current.schema, current.state.doc, current.state.selection.from),
+      );
       const selected = current.state.selection;
       const node =
         "node" in selected
@@ -670,6 +683,7 @@ function EditorBody({ post }: { post: PostDetail }) {
       {agentBlocks > 0 && !unsupported ? (
         <AgentTextNote
           blocks={agentBlocks}
+          position={agentPosition}
           onShowFirst={() => {
             const shown = editor ? showFirstAgentBlock(editor.state) : null;
             if (editor && shown) {

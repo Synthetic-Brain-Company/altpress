@@ -1653,3 +1653,13 @@ Entry format:
 - **Dashboard only.** `showNeighbourAgentBlock` in `lib/agent-text.ts` and two props on `AgentTextNote`. No API, route, database or migration change.
 - Existing tests changed: `pages/agent-text-note.test.ts` and `pages/agent-block-count.test.ts` pass the two new props (`onNext`, `onPrevious`), because the component needs them. No check was weakened.
 - **Not built:** a "2 of 3" counter, a list of the parts, and keyboard shortcuts for next and previous.
+
+## D-135: "Part 2 of 3" between Previous and Next
+
+**Status:** Proposed
+**Decision:**
+- **A short line between "Previous" and "Next"** in the publish warning (D-134): "Part 2 of 3". It says which part with agent text holds the cursor, counting from the top, and how many there are.
+- **Only when it is true.** It shows when two or more parts hold agent text and the cursor is inside one of them. If the cursor is in the writer's own text, it shows nothing, because no part is "current". It does not guess the nearest one.
+- **Keeps up.** It changes when the cursor moves, when the writer types and when they press Previous or Next. It is a polite live region, so a screen reader says the new place after each press. It is words, not colour.
+- **Dashboard only.** `agentBlockPosition` in `lib/agent-text.ts`, a `position` prop on `AgentTextNote` (default 0, so no existing caller or test changes), and one more state value in the editor page. No API, route, database or migration change.
+- **Not built:** a list of the parts, and keyboard shortcuts for next and previous.

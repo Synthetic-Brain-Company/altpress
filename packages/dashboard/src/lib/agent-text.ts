@@ -88,6 +88,18 @@ export function agentBlockRanges(schema: Schema, doc: ProseNode): { from: number
 }
 
 /**
+ * Which part holds the cursor, counting the parts that hold agent text from the top: 1 for the
+ * first. Gives 0 when the cursor is not in one of them (D-135). The note over the editor says
+ * "Part 2 of 3" from this.
+ */
+export function agentBlockPosition(schema: Schema, doc: ProseNode, at: number): number {
+  const index = agentBlockRanges(schema, doc).findIndex(
+    (range) => at >= range.from && at <= range.to,
+  );
+  return index + 1;
+}
+
+/**
  * Selects the first block that holds agent text and scrolls to it, so the writer can read it
  * (D-133). Gives null when there is none. It only moves the selection: it changes no text.
  */

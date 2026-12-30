@@ -119,3 +119,54 @@ describe("the Previous and Next buttons in the warning", () => {
     expect(quiet).not.toContain("Next");
   });
 });
+
+describe("the position in the warning", () => {
+  const withPosition = (blocks: number, position: number) =>
+    renderToString(
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
+        blocks,
+        position,
+        publishing: true,
+      }),
+    ).replaceAll("<!-- -->", "");
+
+  it("says 'Part 2 of 3' when the cursor is in the second of three parts", () => {
+    expect(withPosition(3, 2)).toContain("Part 2 of 3");
+    expect(withPosition(4, 4)).toContain("Part 4 of 4");
+    expect(withPosition(3, 1)).toContain("Part 1 of 3");
+  });
+
+  it("sits between Previous and Next, and is read out when it changes", () => {
+    const out = withPosition(3, 2);
+    expect(out.indexOf("Previous</button>")).toBeLessThan(out.indexOf("Part 2 of 3"));
+    expect(out.indexOf("Part 2 of 3")).toBeLessThan(out.indexOf("Next</button>"));
+    expect(out).toContain('aria-live="polite"');
+  });
+
+  it("says nothing when the cursor is not in a part with agent text", () => {
+    expect(withPosition(3, 0)).not.toContain("Part ");
+    expect(warn(3)).not.toContain("Part ");
+  });
+
+  it("says nothing for a single part, where it would only say 1 of 1", () => {
+    expect(withPosition(1, 1)).not.toContain("Part ");
+  });
+
+  it("is not in the quiet line", () => {
+    const quiet = renderToString(
+      createElement(AgentTextNote, {
+        onAccept: () => {},
+        onShowFirst: () => {},
+        onNext: () => {},
+        onPrevious: () => {},
+        blocks: 3,
+        position: 2,
+      }),
+    ).replaceAll("<!-- -->", "");
+    expect(quiet).not.toContain("Part 2 of 3");
+  });
+});
