@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 119: Test email from the letter (branch `feat/letter-test-email`)
+
+**Date:** 2026-12-30
+**Scope:** "go with the Newsletter agent test email".
+**Assumption:** it means a "Send a test to me" button on the letter, using the test email that already exists for posts (D-083). No new route (D-136).
+**Done:** `LetterTestEmail` button on the letter in `newsletter-writing.tsx`. A Workers test that proves the existing route works for a real agent letter. A new approval test for the test email. Dashboard, tests and docs only: no core, route or database change. Docs: D-136, ROADMAP.md, SCREENS.md. Changeset added. No migration.
+**Decisions:** D-136 (Proposed).
+**Checked:** see the PR. New tests: `pages/letter-test-email.test.ts` (7), `pages/letter-test-wiring.test.ts` (1), Workers `letter-test-email.test.ts` (8), approval `test-email-person-only.test.ts` (6). Mutation checks: 13 changes. Survivors: the click handler, the post ID passed to the call, and the "Sending the test…" word, which show only after a click.
+**Not done:** a look in a real browser; a real Resend send.
+**Status:** Complete
+
+---
+
 ## Session 118: "Part 2 of 3" counter (branch `feat/agent-part-counter`)
 
 **Date:** 2026-12-30

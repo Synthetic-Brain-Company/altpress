@@ -1663,3 +1663,14 @@ Entry format:
 - **Keeps up.** It changes when the cursor moves, when the writer types and when they press Previous or Next. It is a polite live region, so a screen reader says the new place after each press. It is words, not colour.
 - **Dashboard only.** `agentBlockPosition` in `lib/agent-text.ts`, a `position` prop on `AgentTextNote` (default 0, so no existing caller or test changes), and one more state value in the editor page. No API, route, database or migration change.
 - **Not built:** a list of the parts, and keyboard shortcuts for next and previous.
+
+## D-136: A test email from the Newsletter agent's letter
+
+**Status:** Proposed
+**Decision:**
+- **A "Send a test to me" button on the letter** (Newsletter writing screen), under "Open the draft in the editor". It sends the letter's draft post as an email to the signed-in person's own address and nobody else. It says so, and says that the test uses the subject line and preview text the writer put in the email with "Use in the email", or the post title if none.
+- **No new route.** It uses `POST /api/v1/issues/test` with the letter's `postId` (D-083). That route already works for a draft post. The same rules hold: only a person who may send (Owner or Editor), never a key, an address is never taken from the request, a limit of 10 an hour (D-087), and an activity entry `issue.test_sent` with no address in it. It needs no approval because it never leaves the writer.
+- **Not an agent tool.** The agent cannot send a test, and no MCP tool can. A new approval test checks that the agents package and the MCP server never name the test email, that only the issues routes call it, and that the address comes from the signed-in person's account.
+- **An Author** sees the button and gets the server's plain answer ("You do not have permission to do this."), because the screen does not know the role. It sends nothing.
+- **Tests:** a Workers test (`letter-test-email.test.ts`) proves it works for a real letter: own address only, the chosen subject and preview, a draft stays a draft, no issue, no placeholder in the mail, the log, people turned away, a deleted letter gives 404.
+- **Not built:** a test of the email to someone else (this would be an email to more than the writer, so it needs the approval gate), a preview of the email on the screen, and the link check.
