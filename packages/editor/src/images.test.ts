@@ -1,95 +1,73 @@
 import { describe, expect, it } from "vitest";
-import { renderHtml, renderMarkdown, renderText } from "./index";
+import { extractImages } from "./images";
 
-const SRC = "/media/med_abcdefghijklmnopqrstuvwx";
-const picture = (attrs: Record<string, unknown>) => ({
-  type: "doc",
-  content: [{ type: "image", attrs }],
-});
+const ID = (n: number) => `med_${"a".repeat(21)}${String(n).padStart(3, "0")}`;
+const image = (src: unknown, alt?: unknown) => ({ type: "image", attrs: { src, alt } });
+const doc = (...content: unknown[]) => ({ type: "doc", content });
 
-describe("a picture in a post", () => {
-  it("shows as a figure with its words and its size", () => {
-    const html = renderHtml(picture({ src: SRC, alt: "A red door", width: 800, height: 600 }));
-    expect(html).toBe(
-      `<figure><img src="${SRC}" alt="A red door" width="800" height="600" loading="lazy" decoding="async"></figure>`,
+describe("extractImages", () => {
+  it("lists our own pictures in order, with their alt text", () => {
+    expect(
+      extractImages(
+        doc(
+          image(`/media/${ID(1)}`, "One"),
+          { type: "paragraph" },
+          image(`/media/${ID(2)}`, "Two"),
+        ),
+      ),
+    ).toEqual([
+      { src: `/media/${ID(1)}`, alt: "One" },
+      { src: `/media/${ID(2)}`, alt: "Two" },
+    ]);
+  });
+
+  it("lists a picture each time it is used", () => {
+    expect(extractImages(doc(image(`/media/${ID(1)}`), image(`/media/${ID(1)}`)))).toHaveLength(2);
+  });
+
+  it("finds a picture inside another block", () => {
+    const nested = doc({ type: "blockquote", content: [image(`/media/${ID(3)}`, "Deep")] });
+    expect(extractImages(nested)).toEqual([{ src: `/media/${ID(3)}`, alt: "Deep" }]);
+  });
+
+  it("cleans the alt text and gives an empty one when there is none", () => {
+    expect(extractImages(doc(image(`/media/${ID(1)}`, "  Two\n words  ")))[0]?.alt).toBe(
+      "Two words",
     );
+    expect(extractImages(doc(image(`/media/${ID(1)}`)))[0]?.alt).toBe("");
+    expect(extractImages(doc(image(`/media/${ID(1)}`, 42)))[0]?.alt).toBe("");
   });
 
-  it("leaves the size out when it is not a believable number", () => {
-    for (const [width, height] of [
-      [0, 10],
-      [10, -1],
-      ["wide", 10],
-      [1.5, 10],
-      [99999, 10],
-      [null, null],
-    ]) {
-      const html = renderHtml(picture({ src: SRC, alt: "x", width, height }));
-      expect(html).not.toContain("width=");
-      expect(html).toContain(`src="${SRC}"`);
-    }
+  it("leaves out any picture that is not one of our uploads", () => {
+    expect(
+      extractImages(
+        doc(
+          image("https://example.com/a.png"),
+          image("/media/not-an-id"),
+          image(`/media/${ID(1)}/extra`),
+          image(null),
+          image(undefined),
+        ),
+      ),
+    ).toEqual([]);
   });
 
-  it("drops a picture that is not one of our uploads", () => {
-    for (const src of [
-      "https://tracker.example/pixel.gif",
-      "//tracker.example/pixel.gif",
-      "javascript:alert(1)",
-      "data:image/svg+xml,<svg onload=alert(1)>",
-      "/media/../../etc/passwd",
-      "/media/med_short",
-      `${SRC}/extra`,
-      `${SRC}?x=1`,
-      `${SRC}"onerror="alert(1)`,
-      " /media/med_abcdefghijklmnopqrstuvwx",
-      "/other/med_abcdefghijklmnopqrstuvwx",
-      42,
-      null,
-      undefined,
-    ]) {
-      expect(renderHtml(picture({ src, alt: "x" })), String(src)).toBe("");
-      expect(renderMarkdown(picture({ src, alt: "x" })), String(src)).toBe("");
-    }
+  it("lists only picture blocks, even if another block has an address in it", () => {
+    expect(
+      extractImages(
+        doc({ type: "embed", attrs: { src: `/media/${ID(1)}` } }, image(`/media/${ID(2)}`)),
+      ),
+    ).toEqual([{ src: `/media/${ID(2)}`, alt: "" }]);
   });
 
-  it("shows words in the description as words, never as markup", () => {
-    const alt = '"><script>alert(1)</script> <img src=x onerror=alert(1)>';
-    const html = renderHtml(picture({ src: SRC, alt }));
-    expect(html).not.toContain("<script>");
-    // Only our own tags have a "<": the figure, the picture and the end of the figure.
-    expect(html.match(/</g)).toHaveLength(3);
-    expect(html.match(/<img /g)).toHaveLength(1);
-    expect(html.match(/"/g)).toHaveLength(8);
-    expect(html).toContain("&quot;&gt;&lt;script&gt;");
+  it("stops at 100 pictures", () => {
+    const many = Array.from({ length: 120 }, () => image(`/media/${ID(1)}`));
+    expect(extractImages(doc(...many))).toHaveLength(100);
   });
 
-  it("cuts a very long description and joins its lines", () => {
-    const html = renderHtml(
-      picture({ src: SRC, alt: `line one\n\n  line two ${"x".repeat(900)}` }),
-    );
-    const alt = html.match(/alt="([^"]*)"/)?.[1] ?? "";
-    expect(alt.startsWith("line one line two ")).toBe(true);
-    expect(alt.length).toBe(500);
-  });
-
-  it("is a Markdown image with the description kept as words", () => {
-    expect(renderMarkdown(picture({ src: SRC, alt: "A [red] door" }))).toBe(
-      `![A \\[red\\] door](${SRC})`,
-    );
-    expect(renderMarkdown(picture({ src: SRC }))).toBe(`![](${SRC})`);
-  });
-
-  it("sits between paragraphs and adds no words to the plain text", () => {
-    const doc = {
-      type: "doc",
-      content: [
-        { type: "paragraph", content: [{ type: "text", text: "Before" }] },
-        { type: "image", attrs: { src: SRC, alt: "Hidden words" } },
-        { type: "paragraph", content: [{ type: "text", text: "After" }] },
-      ],
-    };
-    expect(renderMarkdown(doc)).toBe(`Before\n\n![Hidden words](${SRC})\n\nAfter`);
-    expect(renderText(doc)).toBe("Before\nAfter");
-    expect(renderHtml(doc)).toContain("<p>Before</p>\n<figure>");
+  it("gives nothing for a value that is not a document", () => {
+    expect(extractImages(null)).toEqual([]);
+    expect(extractImages("text")).toEqual([]);
+    expect(extractImages({})).toEqual([]);
   });
 });

@@ -91,3 +91,13 @@ describe("the link check on the letter", () => {
     expect(html.indexOf("Check the links")).toBeLessThan(html.indexOf("Subject lines"));
   });
 });
+
+describe("the picture check on the letter", () => {
+  const html = render(() => createElement(DraftView, { draft }));
+
+  it("has the check after the link check and before the subject lines", () => {
+    expect(html).toContain("Check the pictures");
+    expect(html.indexOf("Check the links")).toBeLessThan(html.indexOf("Check the pictures"));
+    expect(html.indexOf("Check the pictures")).toBeLessThan(html.indexOf("Subject lines"));
+  });
+});
