@@ -10,6 +10,11 @@ export function publishWarning(blocks: number): string {
     : `${blocks} parts of this post still have words an agent wrote. Read them before you publish. Accept them if they are fine.`;
 }
 
+/** Where the cursor is among the parts that hold agent text (D-135). */
+export function positionText(position: number, blocks: number): string {
+  return `Part ${position} of ${blocks}`;
+}
+
 /**
  * The line over the editor while the post holds agent text (D-126). It says what the teal bar
  * means, with an icon and a word so colour is never the only signal. "Accept" takes the bar off all
@@ -22,6 +27,7 @@ export function AgentTextNote({
   onNext,
   onPrevious,
   blocks,
+  position = 0,
   publishing = false,
 }: {
   onAccept: () => void;
@@ -33,6 +39,8 @@ export function AgentTextNote({
   onPrevious: () => void;
   /** How many text blocks hold agent text. The warning says the number. */
   blocks: number;
+  /** Which part holds the cursor, 1 for the first, or 0 when the cursor is in none (D-135). */
+  position?: number;
   /** True while the writer is at the last step before Publish or Schedule (D-128). */
   publishing?: boolean;
 }) {
@@ -71,6 +79,11 @@ export function AgentTextNote({
             <ChevronUp size={12} aria-hidden />
             Previous
           </button>
+          {position > 0 ? (
+            <span aria-live="polite" className="shrink-0 whitespace-nowrap text-xs text-muted">
+              {positionText(position, blocks)}
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={onNext}

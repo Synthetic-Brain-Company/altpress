@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 118: "Part 2 of 3" counter (branch `feat/agent-part-counter`)
+
+**Date:** 2026-12-30
+**Scope:** "go with the 2 of 3 counter".
+**Assumption:** it shows only when the cursor is inside a part with agent text and there are 2 or more parts (D-135).
+**Done:** `agentBlockPosition` in `lib/agent-text.ts`; `position` prop and "Part 2 of 3" in the warning; the editor page keeps it up to date on create, update and selection change. Dashboard only. Docs: D-135, ROADMAP.md. Changeset added. No migration. No existing test changed.
+**Decisions:** D-135 (Proposed).
+**Checked:** see the PR. New tests: `lib/agent-position.test.ts` (6) and 5 cases in `pages/agent-block-count.test.ts`. Mutation checks: 16 changes. Survivors: the four lines in `post-editor.tsx` that keep the number up to date (create, update, selection change, passing it on), which run only in a real editor.
+**Not done:** a look in a real browser.
+**Status:** Complete
+
+---
+
 ## Session 117: Next and previous agent part (branch `feat/next-previous-agent-part`)
 
 **Date:** 2026-12-30
