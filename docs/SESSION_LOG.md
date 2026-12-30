@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 121: Picture check for the letter (branch `feat/letter-image-check`)
+
+**Date:** 2026-12-30
+**Scope:** "go with the image size check".
+**Assumptions:** it is a button on the letter that checks the letter's pictures on demand, advice only, nothing stored (D-138). It reads the saved size from the database and opens no file. The limits (500,000 bytes, 1200 pixels) are my choice and are constants. Alt text and missing files are checked too, because they come from the same lookup.
+**Done:** `extractImages` (editor), `checkImages` (core), `POST /api/v1/newsletter-drafts/{id}/image-check`, `LetterImageCheck` on the letter. No migration. Docs: D-138, API.md, ROADMAP.md, SCREENS.md. Changeset added.
+**Decisions:** D-138 (Proposed).
+**Checked:** see the PR. New tests: editor `images.test.ts` (8), Workers `letter-image-check.test.ts` (18), approval `image-check-person-only.test.ts` (7), dashboard `letter-image-check.test.ts` and `letter-image-wiring.test.ts`, one case added to `letter-test-email.test.ts`. Mutation checks: 41 changes, all caught after 4 new tests.
+**Not done:** a look in a real browser; making smaller copies for the email.
+**Status:** Complete
+
+---
+
 ## Session 120: Link check for the letter (branch `feat/letter-link-check`)
 
 **Date:** 2026-12-30

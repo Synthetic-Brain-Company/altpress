@@ -10,6 +10,7 @@ import {
 } from "@altpress/agents";
 import {
   CoreError,
+  checkImages,
   checkLinks,
   deleteLetterForGood,
   deleteNewsletterDraft,
@@ -24,7 +25,7 @@ import {
   restoreNewsletterDraft,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { extractLinks, renderText } from "@altpress/editor";
+import { extractImages, extractLinks, renderText } from "@altpress/editor";
 import { Hono } from "hono";
 import { z } from "zod";
 import { newsletterGuard, type OwnerEnvironment } from "./owner-guard";
@@ -286,6 +287,36 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
         total: check.total,
         truncated: check.truncated,
         links: check.links,
+      });
+    } catch (problem) {
+      if (problem instanceof CoreError && problem.code === "not_found") {
+        return c.json(error("not_found", problem.message), 404);
+      }
+      if (problem instanceof CoreError) {
+        return c.json(error(problem.code, problem.message, problem.field), 403);
+      }
+      throw problem;
+    }
+  });
+
+  /**
+   * Checks the pictures of a letter: big files, very wide pictures, missing alt text and missing
+   * files. It reads only the saved size of each picture. A person only. Nothing is kept. The answer
+   * is advice and blocks nothing (D-138).
+   */
+  app.post("/:id/image-check", async (c) => {
+    const db = createDb(c.env.DB);
+    const actor = c.get("actor");
+    try {
+      const draft = await getNewsletterDraft(db, actor, c.req.param("id"));
+      const post = await getPost(db, actor, draft.postId);
+      const check = await checkImages(db, actor, draft.postId, extractImages(post.content));
+      return c.json({
+        checkedAt: check.checkedAt.toISOString(),
+        total: check.total,
+        truncated: check.truncated,
+        totalBytes: check.totalBytes,
+        images: check.images,
       });
     } catch (problem) {
       if (problem instanceof CoreError && problem.code === "not_found") {

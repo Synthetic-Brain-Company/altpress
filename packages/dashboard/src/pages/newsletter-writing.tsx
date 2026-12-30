@@ -23,6 +23,7 @@ import { packDate, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
+import { LetterImageCheck } from "./letter-image-check";
 import { LetterLinkCheck } from "./letter-link-check";
 import { LetterTestEmail } from "./letter-test-email";
 import { StatusChip } from "./posts";
@@ -197,6 +198,7 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
         </Link>
         <LetterTestEmail postId={draft.postId} />
         <LetterLinkCheck letterId={draft.id} />
+        <LetterImageCheck letterId={draft.id} />
       </div>
       <Lines
         id="subject-lines"

@@ -89,6 +89,62 @@ export function linkCheckSummary(check: Pick<LinkCheck, "total" | "truncated" | 
   return parts.length === 0 ? `${head} No problems found.` : `${head} ${parts.join(", ")}.`;
 }
 
+/** What the picture check found for one picture (D-138). */
+export type ImageStatus = "ok" | "warning" | "broken";
+
+export interface ImageResult {
+  src: string;
+  status: ImageStatus;
+  bytes: number | null;
+  width: number | null;
+  height: number | null;
+  notes: string[];
+}
+
+export interface ImageCheck {
+  checkedAt: string;
+  total: number;
+  truncated: boolean;
+  totalBytes: number;
+  images: ImageResult[];
+}
+
+export const IMAGE_STATUS_WORDS: Record<ImageStatus, string> = {
+  broken: "Missing",
+  warning: "Needs a look",
+  ok: "Fine",
+};
+const IMAGE_ORDER: ImageStatus[] = ["broken", "warning", "ok"];
+
+/** The pictures with the ones that need a look first. The order inside a group stays the same. */
+export function imagesByTrouble(images: readonly ImageResult[]): ImageResult[] {
+  return [...images].sort((a, b) => IMAGE_ORDER.indexOf(a.status) - IMAGE_ORDER.indexOf(b.status));
+}
+
+/** A short size: "1.2 MB" or "340 KB". */
+export function imageSize(bytes: number): string {
+  return bytes >= 1_000_000
+    ? `${Math.round(bytes / 100_000) / 10} MB`
+    : `${Math.round(bytes / 1000)} KB`;
+}
+
+/** One plain sentence about the result: how many pictures, how heavy, and how many need a look. */
+export function imageCheckSummary(
+  check: Pick<ImageCheck, "total" | "truncated" | "totalBytes" | "images">,
+): string {
+  if (check.total === 0) return "This letter has no pictures.";
+  const count = (status: ImageStatus) => check.images.filter((i) => i.status === status).length;
+  const missing = count("broken");
+  const look = count("warning");
+  const parts: string[] = [];
+  if (missing > 0) parts.push(`${missing} ${plural(missing, "is", "are")} missing`);
+  if (look > 0) parts.push(`${look} ${plural(look, "needs", "need")} a look`);
+  const head = check.truncated
+    ? `The letter has ${check.total} pictures. The first ${check.images.length} were checked. They weigh ${imageSize(check.totalBytes)}.`
+    : `Checked ${check.images.length} ${plural(check.images.length, "picture", "pictures")}. They weigh ${imageSize(check.totalBytes)}.`;
+  return parts.length === 0 ? `${head} No problems found.` : `${head} ${parts.join(", ")}.`;
+}
+
 const LETTERS = "/api/v1/newsletter-drafts";
 
 export const newsletterWritingApi = {
@@ -130,6 +186,13 @@ export const newsletterWritingApi = {
   linkCheck: (id: string) =>
     call<LinkCheck>(
       `/${encodeURIComponent(id)}/link-check`,
+      { method: "POST", body: JSON.stringify({}) },
+      LETTERS,
+    ),
+  /** Checks the pictures of a letter (D-138). It only reads and keeps nothing. */
+  imageCheck: (id: string) =>
+    call<ImageCheck>(
+      `/${encodeURIComponent(id)}/image-check`,
       { method: "POST", body: JSON.stringify({}) },
       LETTERS,
     ),

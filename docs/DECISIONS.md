@@ -1688,3 +1688,17 @@ Entry format:
 - **The record.** `newsletter.links_checked` with the counts (`checked`, `broken`, `unsure`, `unreachable`, `skipped`) and no address, because an address can hold a token.
 - **No migration.** Dashboard, core, one route, a function in the editor package (`extractLinks`) and tests.
 - **Not built:** a queue (a click checks at most 30 links in one request, and the Workers Paid plan is assumed for 1,000 subrequests), saving the result as comments on the draft (the AI_AGENTS.md plan), a check of image sizes, a check on the Email panel of any post, a limit on how often a person can press the button, a check that the checked page is the page the writer means (only whether it answers), and a re-check right before a send.
+
+## D-138: A picture check for the Newsletter agent's letter
+
+**Status:** Proposed
+**Decision:**
+- **A "Check the pictures" button on the letter**, under "Check the links". It finds pictures that will make the email slow or empty before the writer sends. It is advice. It never stops a send and keeps nothing. Each picture has an icon and a word (Missing, Needs a look, Fine), problems first.
+- **API, additive:** `POST /api/v1/newsletter-drafts/{id}/image-check` (the letter ID). Body `{}`. Details are in `docs/API.md`.
+- **Why it matters:** the email uses each picture at its full size (the web page has smaller copies, the email does not). A big original makes the email slow to open on a phone.
+- **What it flags:** a file over 500,000 bytes, a picture wider than 1200 pixels (the email is 600 pixels wide, so 1200 is enough for a sharp screen), no alt text, and a picture whose file is no longer on the site (an empty box). The numbers are constants in `packages/core/src/image-check.ts`.
+- **It reads the database only.** The size, width and height are saved when a picture is uploaded (`media` table). The check opens no file in R2 and asks no other site, so it is fast and there is no network risk. A picture from another site is not allowed in a post at all (`mediaSrc`), so it is not listed.
+- **Who.** A person only (`agents.run`), like the link check. A key is turned away at the door (`401`). It is not an agent tool, no MCP tool names it, and a new approval test checks this and that nothing outside the database is read.
+- **The record.** `newsletter.images_checked` with the counts (`checked`, `broken`, `warning`) and no address.
+- **No migration.** One function in the editor package (`extractImages`), one in core, one route, the dashboard button and tests. At most 30 pictures per check, so one database query is enough.
+- **Not built:** making a smaller copy for the email (a later change would need Images binding work), a check on the Email panel of any post, a "total weight" warning (the total is shown, with no limit), a check of the file type (only PNG, JPEG, GIF and WebP can be uploaded already), and a limit on how often the button can be pressed.
