@@ -23,6 +23,7 @@ import { packDate, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
+import { LetterTestEmail } from "./letter-test-email";
 import { StatusChip } from "./posts";
 
 const SECONDARY_BUTTON =
@@ -193,6 +194,7 @@ export function DraftView({ draft }: { draft: LetterDraft }) {
           <Pencil size={14} aria-hidden />
           Open the draft in the editor
         </Link>
+        <LetterTestEmail postId={draft.postId} />
       </div>
       <Lines
         id="subject-lines"
