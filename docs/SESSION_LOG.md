@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 122: Smaller pictures in the email (branch `feat/email-smaller-pictures`)
+
+**Date:** 2026-12-30
+**Scope:** "go with smaller copies for the email".
+**Assumptions:** only pictures wider than 1200 pixels get a copy (D-139). The copy keeps the picture's type, not WebP, because classic Outlook cannot show WebP. GIF stays as it is. The picture check words (D-138) are not changed, and the PR asks about them.
+**Done:** `emailImageSrc` and the `emailPictures` option in the editor, `type=same` on `/media/{id}?w=`, tests. No migration. Docs: D-139, API.md, ROADMAP.md. Changeset added.
+**Decisions:** D-139 (Proposed).
+**Checked:** see the PR. New tests: editor `email-pictures.test.ts` (12), Workers `image-resize-email.test.ts` (9). Mutation checks: 20 changes, 18 caught, 2 give the same result (`null > 1200` is false anyway, and a WebP entry in the type map is the fallback).
+**Not done:** a real send with a real Images binding, and a look in real email programs.
+**Status:** Complete
+
+---
+
 ## Session 121: Picture check for the letter (branch `feat/letter-image-check`)
 
 **Date:** 2026-12-30

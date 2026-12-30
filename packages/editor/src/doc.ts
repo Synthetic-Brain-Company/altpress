@@ -101,6 +101,23 @@ export function altText(value: unknown): string {
 /** The widths a reader's browser may ask for: `/media/{id}?w=800`. Any other width is refused. */
 export const IMAGE_WIDTHS = [400, 800, 1200, 1600] as const;
 
+/**
+ * The width of the copy that goes in an email (D-139). The email column is 600 pixels, so twice that
+ * is sharp on a high-density screen. It must be one of `IMAGE_WIDTHS`.
+ */
+export const EMAIL_IMAGE_WIDTH = 1200;
+
+/**
+ * The address of a picture's copy for an email, or null when the original should stay: the picture
+ * is not wider than `EMAIL_IMAGE_WIDTH`, or its width is not known. `type=same` asks the picture
+ * route to keep the file type (JPEG stays JPEG), because some email programs cannot show WebP.
+ */
+export function emailImageSrc(src: string, width: number | null): string | null {
+  return width !== null && width > EMAIL_IMAGE_WIDTH
+    ? `${src}?w=${EMAIL_IMAGE_WIDTH}&type=same`
+    : null;
+}
+
 /** How wide a picture is drawn on the reader site: the column, or the whole screen on a phone. */
 export const IMAGE_SIZES = "(min-width: 700px) 632px, 100vw";
 

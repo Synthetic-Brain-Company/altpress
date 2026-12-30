@@ -1,5 +1,7 @@
 import {
   altText,
+  EMAIL_IMAGE_WIDTH,
+  emailImageSrc,
   IMAGE_SIZES,
   imageSrcset,
   type Mark,
@@ -106,13 +108,21 @@ function renderNode(node: Node, options: RenderOptions): string {
       const path = mediaSrc(node.attrs.src);
       // A picture with an address that is not one of our uploads is left out.
       if (!path) return "";
-      const src = options.origin ? `${options.origin}${path}` : path;
+      const base = options.origin ? `${options.origin}${path}` : path;
       const width = pixels(node.attrs.width);
       const height = pixels(node.attrs.height);
-      const size = width && height ? ` width="${width}" height="${height}"` : "";
+      // In an email a very wide picture is sent as a smaller copy. Its size attributes follow it.
+      const copy = options.emailPictures ? emailImageSrc(base, width) : null;
+      const src = copy ?? base;
+      const shown = copy && width && height ? EMAIL_IMAGE_WIDTH : width;
+      const shownHeight =
+        copy && width && height
+          ? Math.max(1, Math.round((height * EMAIL_IMAGE_WIDTH) / width))
+          : height;
+      const size = shown && shownHeight ? ` width="${shown}" height="${shownHeight}"` : "";
       const srcset = options.responsive ? imageSrcset(src, width) : null;
       const sizes = srcset ? ` srcset="${srcset}" sizes="${IMAGE_SIZES}"` : "";
-      return `<figure><img src="${src}"${sizes} alt="${escapeHtml(altText(node.attrs.alt))}"${size} loading="lazy" decoding="async"></figure>`;
+      return `<figure><img src="${escapeHtml(src)}"${sizes} alt="${escapeHtml(altText(node.attrs.alt))}"${size} loading="lazy" decoding="async"></figure>`;
     }
     default:
       // A block we do not know shows its words and nothing else. It never becomes a tag.
@@ -129,6 +139,8 @@ function renderNode(node: Node, options: RenderOptions): string {
  */
 export interface RenderOptions {
   responsive?: boolean;
+  /** An email sends a very wide picture as a smaller copy of the same type (D-139). */
+  emailPictures?: boolean;
   origin?: string;
 }
 
