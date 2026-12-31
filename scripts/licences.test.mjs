@@ -44,8 +44,8 @@ describe("findBadImports", () => {
   });
 
   it("allows imports of other MIT packages and outside packages", () => {
-    expect(
-      findBadImports('import a from "@altpress/theme-default"; import b from "hono";'),
-    ).toEqual([]);
+    expect(findBadImports('import a from "@altpress/theme-margin"; import b from "hono";')).toEqual(
+      [],
+    );
   });
 });

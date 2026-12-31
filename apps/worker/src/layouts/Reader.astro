@@ -1,16 +1,14 @@
 ---
-import { accentFor } from "../reader";
+import { themeCss } from "../theme";
 
 interface Props {
   title: string;
   siteName: string;
-  tagline?: string;
   description?: string;
   /** The post's address on this site, like /my-post. Used for the canonical link. */
   path?: string;
   origin?: string;
   accent: "indigo" | "teal" | "red" | "brown" | "ink";
-  headings: "serif" | "sans";
   markdownPath?: string;
   /** Set on a post page: the day it went live, as an ISO date. Makes the page an article. */
   publishedTime?: string;
@@ -18,10 +16,6 @@ interface Props {
   image?: { url: string; width: number; height: number };
   /** Set on the "not found" page, so search engines leave it out. */
   noindex?: boolean;
-  /** What the reader searched for, to fill the search box again. */
-  query?: string;
-  /** Show the newsletter sign-up form under the page (the "Show the sign-up form" site design choice). */
-  signup?: boolean;
   /** Code the owner added on Settings > Site code (D-142). Empty unless they set something. */
   code?: { head: string; bodyStart: string; bodyEnd: string };
 }
@@ -29,21 +23,17 @@ interface Props {
 const {
   title,
   siteName,
-  tagline,
   description,
   path,
   origin,
   accent,
-  headings,
   markdownPath,
   publishedTime,
   image,
   noindex,
-  query,
-  signup,
   code,
 } = Astro.props;
-const colours = accentFor({ accent });
+const css = themeCss(accent);
 const canonical = origin && path ? `${origin}${path}` : undefined;
 ---
 
@@ -71,106 +61,12 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
     {image && <meta name="twitter:image" content={image.url} />}
     <meta name="twitter:title" content={title} />
     {description && <meta name="twitter:description" content={description} />}
-    <style is:inline set:html={`:root{--accent:${colours.light};--accentDark:${colours.dark}}`}></style>
-    <style is:inline>
-      :root {
-        color-scheme: light dark;
-        --bg: #fcfbf9;
-        --text: #201e1a;
-        --muted: #635c54;
-        --line: #dbd5ce;
-        --link: var(--accent);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0f0e0d;
-          --text: #f0ece6;
-          --muted: #b0a99f;
-          --line: #35322e;
-          --link: var(--accentDark);
-        }
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font: 1.0625rem/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
-      }
-      a { color: var(--link); }
-      .wrap { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem; }
-      header.site { padding: 2rem 0 1rem; border-bottom: 1px solid var(--line); }
-      header.site a.name { color: var(--text); font-weight: 600; text-decoration: none; font-size: 1.125rem; }
-      header.site p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9375rem; }
-      main { padding: 2rem 0 4rem; }
-      h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
-      main.serif h1, main.serif h2, main.serif h3 { font-family: Georgia, "Times New Roman", serif; }
-      h1 { font-size: 2.25rem; margin: 0 0 0.5rem; }
-      .subtitle { color: var(--muted); font-size: 1.25rem; margin: 0 0 0.75rem; }
-      .meta { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
-      .body > * + * { margin-top: 1rem; }
-      .body p { margin: 0; }
-      .body ul, .body ol { margin-bottom: 0; padding-left: 1.5rem; }
-      .body li + li { margin-top: 0.25rem; }
-      .body h2 { font-size: 1.5rem; margin-top: 2rem; }
-      .body h3 { font-size: 1.25rem; margin-top: 1.5rem; }
-      .body blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
-      .body pre { overflow-x: auto; padding: 1rem; background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 6px; font-size: 0.9375rem; }
-      .body code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
-      .body hr { border: 0; border-top: 1px solid var(--line); }
-      ul.posts { list-style: none; margin: 0; padding: 0; }
-      ul.posts li { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
-      ul.posts h2 { margin: 0; font-size: 1.375rem; }
-      ul.posts h2 a { color: var(--text); text-decoration: none; }
-      ul.posts h2 a:hover { text-decoration: underline; }
-      ul.posts p { margin: 0.25rem 0 0; color: var(--muted); }
-      .cover { display: block; max-width: 100%; height: auto; border-radius: 8px; margin: 0 0 1.5rem; }
-      .tags { list-style: none; margin: 0 0 2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-      .tags a { display: inline-block; padding: 0.125rem 0.625rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
-      .tags a:hover { color: var(--text); border-color: var(--muted); }
-      .more { margin-top: 2rem; }
-      form.search { display: flex; gap: 0.5rem; margin: 1rem 0 0; }
-      form.search input { flex: 1; min-width: 0; padding: 0.375rem 0.625rem; font: inherit; font-size: 0.9375rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-      form.search button { padding: 0.375rem 0.875rem; font: inherit; font-size: 0.9375rem; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-      form.signup { margin: 3rem 0 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 8px; }
-      form.signup p { margin: 0 0 0.75rem; font-weight: 600; }
-      form.signup .row { display: flex; gap: 0.5rem; }
-      form.signup input[type="email"] { flex: 1; min-width: 0; padding: 0.5rem 0.625rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-      form.signup button { padding: 0.5rem 1rem; font: inherit; font-weight: 600; color: var(--bg); background: var(--link); border: 0; border-radius: 6px; cursor: pointer; }
-      form.signup .note { margin: 0.5rem 0 0; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
-      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      ul.posts mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; }
-    </style>
+    <style is:inline set:html={css}></style>
     {code && code.head !== "" && <Fragment set:html={code.head} />}
   </head>
   <body>
     {code && code.bodyStart !== "" && <Fragment set:html={code.bodyStart} />}
-    <div class="wrap">
-      <header class="site">
-        <a class="name" href="/">{siteName}</a>
-        {tagline && <p>{tagline}</p>}
-        <form class="search" action="/search" method="get" role="search">
-          <label class="sr" for="search-box">Search posts</label>
-          <input id="search-box" type="search" name="q" value={query ?? ""} maxlength="100" placeholder="Search posts" />
-          <button type="submit">Search</button>
-        </form>
-      </header>
-      <main class={headings === "serif" ? "serif" : "sans"}>
-        <slot />
-        {signup && (
-          <form class="signup" action="/subscribe" method="post">
-            <p>Get new posts by email</p>
-            <div class="row">
-              <label class="sr" for="signup-email">Your email address</label>
-              <input id="signup-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
-              <button type="submit">Subscribe</button>
-            </div>
-            <input class="sr" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <p class="note">We send one link to confirm. No spam, and you can leave at any time.</p>
-          </form>
-        )}
-      </main>
-    </div>
+    <slot />
     {code && code.bodyEnd !== "" && <Fragment set:html={code.bodyEnd} />}
   </body>
 </html>

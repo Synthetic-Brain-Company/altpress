@@ -85,7 +85,7 @@ The details are in `docs/ANALYTICS.md` > Privacy and consent. The rules that cod
 
 On every reader page and the dashboard:
 
-- `Content-Security-Policy`. On reader pages it is `default-src 'none'` (no scripts) until the owner adds a Google ID or code on Settings > Site code (D-142). Then it opens only what that needs: a pinned start-up script for a Google ID, and inline and https scripts only when the owner adds a custom snippet
+- `Content-Security-Policy`. On reader pages it is `default-src 'none'` (no scripts, and fonts only from the site itself with `font-src 'self'`, D-149) until the owner adds a Google ID or code on Settings > Site code (D-142). Then it opens only what that needs: a pinned start-up script for a Google ID, and inline and https scripts only when the owner adds a custom snippet
 - `Strict-Transport-Security`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`

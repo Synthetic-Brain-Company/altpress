@@ -3,9 +3,10 @@ import { env } from "cloudflare:workers";
 import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import Reader from "../layouts/Reader.astro";
-import { dateText, siteOrigin } from "../reader";
+import { siteOrigin } from "../reader";
 import { readerPageCode } from "../site-code";
 import { siteInfo } from "../site";
+import { rowView, siteView, theme } from "../theme";
 
 const db = createDb(env.DB);
 const siteCode = await readerPageCode(db);
@@ -27,29 +28,18 @@ try {
 ---
 
 <Reader
-    code={siteCode.parts}
+  code={siteCode.parts}
   title={site.siteName}
   siteName={site.siteName}
-  tagline={design.tagline}
   description={design.tagline || undefined}
   path="/"
   origin={siteOrigin(env.SITE_URL)}
   accent={design.accent}
-  headings={design.headings}
-  signup={design.showSignup}
 >
-  {page.items.length === 0 ? (
-    <p>No posts yet. Check back soon.</p>
-  ) : (
-    <ul class="posts">
-      {page.items.map((post) => (
-        <li>
-          <h2><a href={`/${post.slug}`}>{post.title}</a></h2>
-          {post.subtitle && <p>{post.subtitle}</p>}
-          <p><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
-        </li>
-      ))}
-    </ul>
-  )}
-  {page.nextCursor && <p class="more"><a href={`/?cursor=${encodeURIComponent(page.nextCursor)}`}>Older posts</a></p>}
+  <Fragment set:html={theme.home(siteView(site, design, "home"), {
+    heading: site.siteName,
+    intro: design.tagline,
+    rows: page.items.map((post) => rowView(post)),
+    olderHref: page.nextCursor ? `/?cursor=${encodeURIComponent(page.nextCursor)}` : undefined,
+  })} />
 </Reader>

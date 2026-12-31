@@ -2,11 +2,12 @@
 import { env } from "cloudflare:workers";
 import { getPublishedPost, readSiteDesignForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
-import { IMAGE_SIZES, imageSrcset, renderHtml } from "@altpress/editor";
+import { renderHtml } from "@altpress/editor";
 import Reader from "../layouts/Reader.astro";
-import { dateText, postHead, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
+import { postHead, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
 import { siteInfo } from "../site";
 import { readerPageCode } from "../site-code";
+import { postView, siteView, theme } from "../theme";
 
 const db = createDb(env.DB);
 const siteCode = await readerPageCode(db);
@@ -33,8 +34,6 @@ const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
 if (!post) Astro.response.status = 404;
 const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : null;
-// Smaller copies of the cover for small screens (a browser picks the one that fits).
-const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : null;
 ---
 
 {post && head ? (
@@ -42,7 +41,6 @@ const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : n
     code={siteCode.parts}
     title={head.title}
     siteName={site.siteName}
-    tagline={design.tagline}
     description={head.description}
     image={head.image}
     path={`/${post.slug}`}
@@ -50,21 +48,8 @@ const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : n
     markdownPath={`/${post.slug}.md`}
     publishedTime={post.publishedAt.toISOString()}
     accent={design.accent}
-    headings={design.headings}
-    signup={design.showSignup}
   >
-    <article>
-      {post.cover && <img class="cover" src={post.cover.url} srcset={coverSet ?? undefined} sizes={coverSet ? IMAGE_SIZES : undefined} width={post.cover.width} height={post.cover.height} alt="" />}
-      <h1>{post.title}</h1>
-      {post.subtitle && <p class="subtitle">{post.subtitle}</p>}
-      <p class="meta" style={post.tags.length > 0 ? "margin-bottom: 0.75rem" : undefined}>{post.category && <><a href={`/category/${encodeURIComponent(post.category.slug)}`}>{post.category.name}</a> · </>}{post.author && <>By {post.author.name} · </>}<time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
-      {post.tags.length > 0 && (
-        <ul class="tags" aria-label="Tags">
-          {post.tags.map((tag) => <li><a href={`/tag/${encodeURIComponent(tag.slug)}`}>{tag.name}</a></li>)}
-        </ul>
-      )}
-      <div class="body" set:html={renderHtml(post.content, { responsive: true })} />
-    </article>
+    <Fragment set:html={theme.post(siteView(site, design), postView(post, renderHtml(post.content, { responsive: true }), { readingTime: design.showReadingTime }))} />
   </Reader>
 ) : (
   <Reader
@@ -72,11 +57,8 @@ const coverSet = post?.cover ? imageSrcset(post.cover.url, post.cover.width) : n
     title={`Page not found | ${site.siteName}`}
     noindex
     siteName={site.siteName}
-    tagline={design.tagline}
     accent={design.accent}
-    headings={design.headings}
   >
-    <h1>Page not found</h1>
-    <p>There is nothing at this address. <a href="/">Go to the home page.</a></p>
+    <Fragment set:html={theme.notFound(siteView(site, design))} />
   </Reader>
 )}

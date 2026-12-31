@@ -89,6 +89,12 @@ importers:
       '@altpress/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
+      '@altpress/theme-kit':
+        specifier: workspace:*
+        version: link:../../packages/theme-kit
+      '@altpress/theme-margin':
+        specifier: workspace:*
+        version: link:../../packages/theme-margin
       '@astrojs/cloudflare':
         specifier: 15.0.0
         version: 15.0.0(@types/node@26.6.12)(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(workerd@1.20261210.1)(yaml@2.9.1)
@@ -289,7 +295,13 @@ importers:
 
   packages/sdk: {}
 
-  packages/theme-default: {}
+  packages/theme-kit: {}
+
+  packages/theme-margin:
+    dependencies:
+      '@altpress/theme-kit':
+        specifier: workspace:*
+        version: link:../theme-kit
 
   packages/ui: {}
 

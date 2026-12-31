@@ -9,7 +9,7 @@ import { escapeMarkdown, excerpt, renderHtml, renderMarkdown } from "@altpress/e
  */
 export const READER_HEADERS: Record<string, string> = {
   "content-security-policy":
-    "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "cache-control": "no-store",
@@ -22,18 +22,6 @@ export function siteOrigin(siteUrl: string | undefined): string {
   } catch {
     return "";
   }
-}
-
-const ACCENTS: Record<SiteDesign["accent"], { light: string; dark: string }> = {
-  indigo: { light: "#4845ca", dark: "#a3a1ff" },
-  teal: { light: "#007c77", dark: "#4fd1c9" },
-  red: { light: "#a22e2e", dark: "#ff8f86" },
-  brown: { light: "#7a4f24", dark: "#d9a874" },
-  ink: { light: "#201e1a", dark: "#f0ece6" },
-};
-
-export function accentFor(design: Pick<SiteDesign, "accent">) {
-  return ACCENTS[design.accent];
 }
 
 /** "18 December 2026", in UTC so the same post shows the same date everywhere. */
