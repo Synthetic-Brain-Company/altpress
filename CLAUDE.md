@@ -144,6 +144,7 @@ packages/
   ui/              shared dashboard components
   theme-kit/       small MIT kit for themes: view types and the contrast check
   theme-margin/    Margin, the default reader theme. MIT
+  theme-concrete/  Concrete, the bold black and yellow reader theme. MIT
   sdk/             JavaScript SDK for the public API. MIT
   create-altpress/ setup command (npm create altpress) and update command
 tests/             e2e/  access/  approval/  privacy/  import/  smoke/  fixtures/ (incl. real Substack and WordPress exports)
@@ -152,7 +153,7 @@ DESIGN.md          web app design system (root)
 .claude/           settings, guard hook, skills (ship, log-session)
 .github/           workflows (ci.yml, release.yml)
 README.md  CONTRIBUTING.md  SECURITY.md (how to report)  CLA.md  LICENSE (AGPL-3.0)
-packages/sdk/LICENSE, packages/theme-kit/LICENSE and packages/theme-margin/LICENSE (MIT)
+packages/sdk/LICENSE, packages/theme-kit/LICENSE, packages/theme-margin/LICENSE and packages/theme-concrete/LICENSE (MIT)
 ```
 
 ---
@@ -211,7 +212,7 @@ IMPORTANT: `.claude/hooks/guard.mjs` and CI also enforce these. Do not try to wo
 5. **Test integrity.** Never skip, delete or weaken a test. Never lower a size or coverage limit, update snapshots or golden files, loosen access or approval tests or lint rules, or add `continue-on-error`, unless the session prompt approves it in plain words. The `approved-test-change` label lets such a PR pass CI. Add it only on a PR, and only for a change Mridu named in this session (D-018). Never add `destructive-migration`. Only Mridu adds that one.
 6. **Secrets and personal data.** Never commit secrets. Never log emails, magic links, session tokens, API keys or IPs. Never put real emails, names or posts in fixtures or seed data. Import fixtures are made up or used with permission.
 7. **The API is a contract.** Never remove or rename a field, route, error code or MCP tool in `/api/v1` or `/mcp`. Add new ones. A breaking change needs `/v2` and an approved entry in `docs/DECISIONS.md`. Scripts and agents written against v1 keep running for years.
-8. **Licence boundary.** Code in an MIT package (`theme-kit`, `theme-margin`, `sdk`, the embed script) never imports from an AGPL package. Every new dependency must have a licence compatible with AGPL-3.0.
+8. **Licence boundary.** Code in an MIT package (`theme-kit`, `theme-margin`, `theme-concrete`, `sdk`, the embed script) never imports from an AGPL package. Every new dependency must have a licence compatible with AGPL-3.0.
 
 ---
 

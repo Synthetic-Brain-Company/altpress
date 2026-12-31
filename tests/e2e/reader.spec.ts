@@ -89,10 +89,11 @@ test("the reader pages pass axe-core, send no script and no cookie, and load not
       ),
       `${label}: scripts`,
     ).toBe(0);
-    expect(
-      await page.evaluate(() => document.fonts.check('20px "Source Serif 4"')),
-      `${label}: serif font`,
-    ).toBe(true);
+    const faces = await page.evaluate(() =>
+      [...document.fonts].map((face) => face.family.replaceAll('"', "")),
+    );
+    expect(faces, `${label}: Margin fonts`).toContain("Source Serif 4");
+    expect(faces, `${label}: no Concrete font`).not.toContain("Archivo Black");
   }
   expect(await page.context().cookies(), "the reader site sets no cookie").toEqual([]);
   expect(outside, "nothing is loaded from another address").toEqual([]);

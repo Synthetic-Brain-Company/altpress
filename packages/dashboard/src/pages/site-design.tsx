@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Monitor, Smartphone } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { ApiProblem, type SiteDesign, settingsApi } from "../lib/settings-api";
-import { ACCENTS, accentColor, designChanged, designDiff, THEMES } from "../lib/site-design";
+import { ACCENTS, accentColor, designChanged, designDiff, READER_THEMES } from "../lib/site-design";
 
 const FIELD =
   "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
@@ -89,6 +89,100 @@ function Segmented<T extends string>({
   );
 }
 
+/** A tiny picture of a theme, drawn in the theme's own colours. It is the same in the dark theme, like the preview. */
+function ThemeThumb({ id }: { id: SiteDesign["readerTheme"] }) {
+  if (id === "concrete") {
+    return (
+      <span
+        aria-hidden
+        className="mb-1 block h-10 overflow-hidden rounded-sm border-2 border-black bg-[#f2f2f0] p-1"
+      >
+        <span className="block h-4 border-2 border-black bg-white shadow-[2px_2px_0_#000]" />
+        <span className="mt-1 block h-1.5 w-1/2 bg-[#ffe14d]" />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className="mb-1 block h-10 overflow-hidden rounded-sm bg-white p-1.5">
+      <span className="block h-1.5 w-3/4 rounded-sm bg-[#16161a]" />
+      <span className="mt-1 block h-1 w-full rounded-sm bg-[#e6e6ea]" />
+      <span className="mt-1 block h-1 w-2/3 rounded-sm bg-[#e6e6ea]" />
+    </span>
+  );
+}
+
+/** A small drawing of Concrete: heavy type, hard borders, black and yellow. Always light, like the other preview. */
+function ConcretePreview({
+  design,
+  siteName,
+  domain,
+  phone,
+}: {
+  design: SiteDesign;
+  siteName: string;
+  domain: string;
+  phone: boolean;
+}) {
+  return (
+    <figure
+      aria-label="Preview of your public site"
+      className={`mx-auto overflow-hidden rounded-lg border border-subtle bg-[#f2f2f0] text-black shadow-1 ${
+        phone ? "w-[260px]" : "w-full"
+      }`}
+    >
+      <div className="flex items-center gap-1 border-b border-[#e6e6ea] bg-[#f4f4f6] px-3 py-1.5">
+        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
+        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
+        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
+        <span className="flex-1 text-center text-[10px] text-[#6b6b76]">
+          {domain || "your-site.com"}
+        </span>
+      </div>
+      <div className="flex items-center justify-between border-b-[3px] border-black px-4 py-2">
+        <p className="text-[13px] font-black">{siteName}</p>
+        {design.showSignup ? (
+          <span className="border-2 border-black bg-[#ffe14d] px-1.5 text-[9px] font-bold">
+            Subscribe
+          </span>
+        ) : null}
+      </div>
+      <div className="px-4 py-3">
+        <div className="border-[3px] border-black bg-white p-2.5 shadow-[4px_4px_0_#000]">
+          <span className="border-2 border-black bg-[#ffe14d] px-1 text-[9px] font-bold">01</span>
+          <p className="mt-1.5 text-[15px] leading-[1.05] font-black">{SAMPLE_POSTS[0]?.title}</p>
+          <p className="mt-1 text-[9px] text-[#3d3d3d]">
+            {SAMPLE_POSTS[0]?.topic} · {SAMPLE_POSTS[0]?.when}
+          </p>
+        </div>
+        <ul className="mt-3 border-t-[3px] border-black">
+          {SAMPLE_POSTS.slice(1).map((post, at) => (
+            <li
+              key={post.title}
+              className="flex items-baseline gap-2 border-b-[3px] border-black py-1.5"
+            >
+              <span className="text-[9px] text-[#3d3d3d]">{String(at + 2).padStart(2, "0")}</span>
+              <span className="flex-1 text-[11px] font-black underline">{post.title}</span>
+            </li>
+          ))}
+        </ul>
+        {design.showSignup ? (
+          <div className="mt-3 border-[3px] border-black bg-[#ffe14d] p-2.5">
+            <p className="text-[12px] font-black">Get {siteName} every Tuesday</p>
+            <div className="mt-1.5 flex">
+              <span className="h-5 flex-1 border-2 border-black bg-white px-1.5 text-[9px] leading-4 text-[#3d3d3d]">
+                you@example.com
+              </span>
+              <span className="h-5 bg-black px-1.5 text-[9px] leading-5 font-bold text-[#ffe14d]">
+                Subscribe
+              </span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </figure>
+  );
+}
+
 /** The public site as readers will see it. It stays light in the dark theme, like the email preview. */
 function Preview({
   design,
@@ -103,8 +197,9 @@ function Preview({
 }) {
   const accent = accentColor(design.accent);
   const heading = design.headings === "serif" ? "font-serif" : "font-sans";
-  const narrow = design.theme === "column";
-  const ruled = design.theme === "ledger";
+  if (design.readerTheme === "concrete") {
+    return <ConcretePreview design={design} siteName={siteName} domain={domain} phone={phone} />;
+  }
 
   return (
     <figure
@@ -121,10 +216,8 @@ function Preview({
           {domain || "your-site.com"}
         </span>
       </div>
-      <div className={`px-5 py-4 ${narrow ? "mx-auto max-w-[360px]" : ""}`}>
-        <div
-          className={`flex ${phone || narrow ? "flex-col" : "items-start justify-between"} gap-1`}
-        >
+      <div className="px-5 py-4">
+        <div className={`flex ${phone ? "flex-col" : "items-start justify-between"} gap-1`}>
           <div>
             <p className={`${heading} text-base font-semibold`}>{siteName}</p>
             {design.tagline ? <p className="text-[11px] text-[#6b6b76]">{design.tagline}</p> : null}
@@ -158,16 +251,8 @@ function Preview({
 
         <ul className="mt-3">
           {SAMPLE_POSTS.map((post) => (
-            <li
-              key={post.title}
-              className={`py-2 ${ruled ? "border-t border-[#e6e6ea] first:border-t-0" : ""}`}
-            >
-              <p
-                className={`${heading} text-[12px] font-semibold`}
-                style={ruled ? { color: accent } : undefined}
-              >
-                {post.title}
-              </p>
+            <li key={post.title} className="py-2">
+              <p className={`${heading} text-[12px] font-semibold`}>{post.title}</p>
               <p className="text-[10px] text-[#6b6b76]">
                 {post.when}
                 {design.showTopics ? ` · ${post.topic}` : ""}
@@ -254,24 +339,31 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
         <div className="space-y-4">
           <fieldset>
             <legend className="mb-1 text-xs font-medium">Theme</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {THEMES.map((theme) => (
+            <div className="grid grid-cols-2 gap-2">
+              {READER_THEMES.map((theme) => (
                 <Choice
                   key={theme.id}
                   name="Theme"
-                  checked={design.theme === theme.id}
-                  onSelect={() => set("theme", theme.id)}
+                  checked={design.readerTheme === theme.id}
+                  onSelect={() => set("readerTheme", theme.id)}
                   className={`w-full rounded-md border bg-raised p-1.5 text-left text-xs ${
-                    design.theme === theme.id
+                    design.readerTheme === theme.id
                       ? "border-accent ring-1 ring-accent"
                       : "border-control"
                   }`}
                 >
-                  <span aria-hidden className="mb-1 block h-6 rounded-sm bg-element" />
-                  {theme.label}
+                  <ThemeThumb id={theme.id} />
+                  <span className="block font-medium">{theme.label}</span>
+                  <span className="block text-[11px] leading-4 text-muted">{theme.about}</span>
                 </Choice>
               ))}
             </div>
+            {design.readerTheme === "concrete" ? (
+              <p className="mt-1.5 text-[11px] leading-4 text-muted">
+                Concrete is black and yellow with its own fonts, so the accent colour and the
+                headings choice below do not change it.
+              </p>
+            ) : null}
           </fieldset>
 
           <fieldset>

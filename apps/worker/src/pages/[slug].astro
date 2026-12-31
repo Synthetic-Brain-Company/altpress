@@ -7,7 +7,7 @@ import Reader from "../layouts/Reader.astro";
 import { postHead, postMarkdown, READER_HEADERS, siteOrigin } from "../reader";
 import { siteInfo } from "../site";
 import { readerPageCode } from "../site-code";
-import { postView, siteView, theme } from "../theme";
+import { postView, siteView, themeFor } from "../theme";
 
 const db = createDb(env.DB);
 const siteCode = await readerPageCode(db);
@@ -47,9 +47,9 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     origin={siteOrigin(env.SITE_URL)}
     markdownPath={`/${post.slug}.md`}
     publishedTime={post.publishedAt.toISOString()}
-    accent={design.accent}
+    design={design}
   >
-    <Fragment set:html={theme.post(siteView(site, design), postView(post, renderHtml(post.content, { responsive: true }), { readingTime: design.showReadingTime }))} />
+    <Fragment set:html={themeFor(design).post(siteView(site, design), postView(post, renderHtml(post.content, { responsive: true }), { readingTime: design.showReadingTime }))} />
   </Reader>
 ) : (
   <Reader
@@ -57,8 +57,8 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     title={`Page not found | ${site.siteName}`}
     noindex
     siteName={site.siteName}
-    accent={design.accent}
+    design={design}
   >
-    <Fragment set:html={theme.notFound(siteView(site, design))} />
+    <Fragment set:html={themeFor(design).notFound(siteView(site, design))} />
   </Reader>
 )}

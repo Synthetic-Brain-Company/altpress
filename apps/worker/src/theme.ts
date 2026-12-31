@@ -1,5 +1,9 @@
 import type { PublicPost, PublicPostSummary, SiteDesign } from "@altpress/core";
 import { IMAGE_SIZES, imageSrcset, renderText } from "@altpress/editor";
+import { concrete } from "@altpress/theme-concrete";
+import archivo from "@altpress/theme-concrete/fonts/archivo.woff2?url";
+import archivoBlack from "@altpress/theme-concrete/fonts/archivo-black.woff2?url";
+import jetbrainsMono from "@altpress/theme-concrete/fonts/jetbrains-mono.woff2?url";
 import type { PostRowView, PostView, SiteView, Theme } from "@altpress/theme-kit";
 import { margin } from "@altpress/theme-margin";
 import inter from "@altpress/theme-margin/fonts/inter.woff2?url";
@@ -7,19 +11,27 @@ import serif from "@altpress/theme-margin/fonts/source-serif-4.woff2?url";
 import serifItalic from "@altpress/theme-margin/fonts/source-serif-4-italic.woff2?url";
 import { dateText } from "./reader";
 
-/** The theme every site uses for now (D-149). Concrete and the choice between them come later. */
-export const theme: Theme = margin;
+/** The themes that are built (D-149, D-150). Margin is the default. */
+const THEMES: Record<SiteDesign["readerTheme"], Theme> = { margin, concrete };
+
+/** The theme the owner chose. */
+export function themeFor(design: Pick<SiteDesign, "readerTheme">): Theme {
+  return THEMES[design.readerTheme];
+}
 
 /** Where the font files are served from: the site's own address, never another domain. */
 const FONT_URLS: Record<string, string> = {
   "source-serif-4.woff2": serif,
   "source-serif-4-italic.woff2": serifItalic,
   "inter.woff2": inter,
+  "archivo-black.woff2": archivoBlack,
+  "archivo.woff2": archivo,
+  "jetbrains-mono.woff2": jetbrainsMono,
 };
 
-/** The theme's CSS for this site's accent. */
-export function themeCss(accent: SiteDesign["accent"]): string {
-  return theme.css({ fontUrls: FONT_URLS, accent });
+/** The chosen theme's CSS, for this site's accent. Concrete ignores the accent. */
+export function themeCss(design: Pick<SiteDesign, "readerTheme" | "accent">): string {
+  return themeFor(design).css({ fontUrls: FONT_URLS, accent: design.accent });
 }
 
 export function siteView(

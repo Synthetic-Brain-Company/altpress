@@ -4,6 +4,8 @@ import { type Actor, assertAllowed } from "./permissions";
 import { getSetting, readSettingForServer, setSetting } from "./settings";
 
 export const DESIGN_THEMES = ["paper", "column", "ledger"] as const;
+/** The reader themes that are built (D-150). `theme` above is older and only drives the dashboard preview. */
+export const READER_THEMES = ["margin", "concrete"] as const;
 export const DESIGN_ACCENTS = ["indigo", "teal", "red", "brown", "ink"] as const;
 export const DESIGN_HEADINGS = ["serif", "sans"] as const;
 const MAX_TAGLINE_LENGTH = 140;
@@ -15,6 +17,8 @@ const SETTING_KEY = "site.design";
 
 /** How the public site looks. Saved as one setting so a change is all or nothing. */
 export interface SiteDesign {
+  /** Which look readers see: Margin (the default) or Concrete. Only the owner can change it. */
+  readerTheme: (typeof READER_THEMES)[number];
   theme: (typeof DESIGN_THEMES)[number];
   accent: (typeof DESIGN_ACCENTS)[number];
   headings: (typeof DESIGN_HEADINGS)[number];
@@ -25,6 +29,7 @@ export interface SiteDesign {
 }
 
 export const DEFAULT_SITE_DESIGN: SiteDesign = {
+  readerTheme: "margin",
   theme: "paper",
   accent: "indigo",
   headings: "serif",
@@ -48,6 +53,7 @@ function normalise(value: unknown): SiteDesign {
     typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   const d = DEFAULT_SITE_DESIGN;
   return {
+    readerTheme: pick(READER_THEMES, saved.readerTheme, d.readerTheme),
     theme: pick(DESIGN_THEMES, saved.theme, d.theme),
     accent: pick(DESIGN_ACCENTS, saved.accent, d.accent),
     headings: pick(DESIGN_HEADINGS, saved.headings, d.headings),
@@ -78,6 +84,7 @@ export async function saveSiteDesign(
   const current = await getSiteDesign(db, actor);
 
   const checks: [keyof SiteDesign, readonly string[]][] = [
+    ["readerTheme", READER_THEMES],
     ["theme", DESIGN_THEMES],
     ["accent", DESIGN_ACCENTS],
     ["headings", DESIGN_HEADINGS],

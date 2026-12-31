@@ -1,5 +1,5 @@
 // Licence check (docs/DEPLOYMENT.md): every dependency works with AGPL-3.0,
-// and MIT packages (sdk, theme-kit, theme-margin) import no AGPL package (CLAUDE.md > Hard rules 8).
+// and MIT packages (sdk, theme-kit, theme-margin, theme-concrete) import no AGPL package (CLAUDE.md > Hard rules 8).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -31,8 +31,18 @@ const ALLOWED = new Set([
   "AGPL-3.0-or-later",
 ]);
 
-const MIT_PACKAGES = ["packages/sdk", "packages/theme-kit", "packages/theme-margin"];
-const MIT_OK_IMPORTS = new Set(["@altpress/sdk", "@altpress/theme-kit", "@altpress/theme-margin"]);
+const MIT_PACKAGES = [
+  "packages/sdk",
+  "packages/theme-kit",
+  "packages/theme-margin",
+  "packages/theme-concrete",
+];
+const MIT_OK_IMPORTS = new Set([
+  "@altpress/sdk",
+  "@altpress/theme-kit",
+  "@altpress/theme-margin",
+  "@altpress/theme-concrete",
+]);
 
 /** Allowed when every AND part has at least one allowed OR choice. */
 export function isAllowedLicence(expression) {

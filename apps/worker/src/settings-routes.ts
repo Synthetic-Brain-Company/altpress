@@ -10,6 +10,7 @@ import {
   getSetupState,
   getSiteCode,
   getSiteDesign,
+  READER_THEMES,
   RESEND_KEY_SECRET,
   refuseSwitchedOffCode,
   saveBotCheck,
@@ -57,6 +58,7 @@ const emailChange = z
   .strict();
 const designChange = z
   .object({
+    readerTheme: z.enum(READER_THEMES).optional(),
     theme: z.enum(DESIGN_THEMES).optional(),
     accent: z.enum(DESIGN_ACCENTS).optional(),
     headings: z.enum(DESIGN_HEADINGS).optional(),

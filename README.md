@@ -79,6 +79,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). You sign the contributor agreement once
 
 **(proposed)** The AltPress app is under the [GNU Affero General Public License v3.0](LICENSE). In plain words: you can use, change and self-host it for free, for any purpose, including a business. If you change it and let people use your changed version over the internet, you must share your changes under the same licence.
 
-The default theme (`packages/theme-margin`) and the JavaScript SDK (`packages/sdk`) are under the MIT licence, so you can build and sell your own themes and tools without sharing them.
+The two reader themes (`packages/theme-margin` and `packages/theme-concrete`) and the JavaScript SDK (`packages/sdk`) are under the MIT licence, so you can build and sell your own themes and tools without sharing them.
 
 The AltPress name and wordmark are not covered by either licence.

@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 130: Concrete reader theme (branch `feat/theme-concrete`)
+
+**Date:** 2026-12-31
+**Scope:** Prompt A, step 2: Concrete on the same pages as Margin, and the theme choice on the Site design screen.
+**Done:**
+- `packages/theme-concrete` (MIT), three font files with OFL text, `theme-kit` got `shortDate`. Decision D-150.
+- `design.readerTheme` (`margin` or `concrete`) in core, `GET` and `PATCH /api/v1/settings`, `docs/API.md`. No migration. Owner only; activity log and content version bump come from `setSetting`.
+- Worker picks the theme per request (`themeFor`); small pages follow it. Site design screen: Margin and Concrete cards, a Concrete preview, a note that Concrete ignores accent and headings.
+- Tests: Concrete unit tests, fonts test, Workers test for the setting (owner, editor, key, MCP, activity, content version, small pages), access test, dashboard test, e2e (UI choice, axe on 8 pages in both modes at 1280 and 390, side column links).
+- Changeset `theme-concrete.md` (minor).
+**Not tried:** a real site. Pages 63 to 86 were compared by eye on pages 63 to 67 only. Concrete hover movement was not looked at in a real browser.
+**Next:** merge, then `feat/sample-content`.
+
 ## Session 129: Margin reader theme (branch `feat/theme-margin`)
 
 **Date:** 2026-12-31

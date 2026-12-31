@@ -11,7 +11,7 @@ import Reader from "../../layouts/Reader.astro";
 import { siteOrigin } from "../../reader";
 import { readerPageCode } from "../../site-code";
 import { siteInfo } from "../../site";
-import { rowView, siteView, theme } from "../../theme";
+import { rowView, siteView, themeFor } from "../../theme";
 
 const db = createDb(env.DB);
 const siteCode = await readerPageCode(db);
@@ -51,9 +51,9 @@ if (!found) {
     description={`Posts in ${name}`}
     path={`/category/${encodeURIComponent(slug)}`}
     origin={siteOrigin(env.SITE_URL)}
-    accent={design.accent}
+    design={design}
   >
-    <Fragment set:html={theme.listing(siteView(site, design), {
+    <Fragment set:html={themeFor(design).listing(siteView(site, design), {
       heading: name ?? "",
       intro: "",
       rows: page.items.map((post) => rowView(post)),
@@ -66,8 +66,8 @@ if (!found) {
     title={`Page not found | ${site.siteName}`}
     noindex
     siteName={site.siteName}
-    accent={design.accent}
+    design={design}
   >
-    <Fragment set:html={theme.notFound(siteView(site, design))} />
+    <Fragment set:html={themeFor(design).notFound(siteView(site, design))} />
   </Reader>
 )}

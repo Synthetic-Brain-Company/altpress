@@ -344,6 +344,7 @@ export {
   DESIGN_HEADINGS,
   DESIGN_THEMES,
   getSiteDesign,
+  READER_THEMES,
   readSiteDesignForServer,
   type SiteDesign,
   saveSiteDesign,
