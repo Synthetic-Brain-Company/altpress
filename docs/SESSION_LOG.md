@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 126: The privacy test suite (branch `test/privacy-suite`)
+
+**Date:** 2026-12-31
+**Scope:** "go with the privacy test suite"
+**Assumptions:** only rules that can be tested with what is built (D-143). Level-2 consent and the site script are not built, so they are listed as not tested.
+**Done:** four files in `tests/privacy/` (31 tests), `--passWithNoTests` removed from `test:privacy`, TESTING, ROADMAP, DEPLOYMENT and the CLAUDE.md status line updated, D-143. Mutation check: 14 changes (IP kept in a limiter key, IP logged, auth IP hook removed, a cookie on two routes, storage in the layout, a personal code in an email link, a person who left put back, an agent naming the import). All were caught. One change cannot matter (an import conflict rule that never runs).
+**Not tried:** the pages in a real browser.
+**Status:** Complete
+
+---
+
 ## Session 125: Site code, Google Analytics and Tag Manager (branch `feat/site-code`)
 
 **Date:** 2026-12-31

@@ -16,7 +16,7 @@
     "test:workers": "vitest run -c vitest.workers.config.ts apps/worker/test",
     "test:access": "vitest run -c vitest.workers.config.ts tests/access",
     "test:approval": "vitest run -c vitest.workers.config.ts tests/approval",
-    "test:privacy": "vitest run -c vitest.workers.config.ts tests/privacy --passWithNoTests",
+    "test:privacy": "vitest run -c vitest.workers.config.ts tests/privacy",
     "test:import": "vitest run -c vitest.workers.config.ts tests/import --passWithNoTests",
     "test:e2e": "playwright test --pass-with-no-tests",
     "size": "node scripts/not-yet.mjs \"pnpm size\" \"Phase 2, when the first bundles exist\"",
