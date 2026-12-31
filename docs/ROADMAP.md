@@ -22,7 +22,7 @@ States: Not started · In progress · Done · Blocked
 **Not in place yet:**
 - Own analytics (site script, page views, reader timeline, Attention Score). Mridu moved them after the MVP (D-141). Only delivery numbers (D-086) and link clicks (D-091) exist.
 - Browser tests. `tests/e2e/` does not exist, and the end-to-end job passes with no tests. The journeys in `docs/TESTING.md` are not written.
-- A privacy test suite. `tests/privacy/` does not exist, so `pnpm test:privacy` passes with no files. Some privacy rules are tested inside `apps/worker/test` (consent, no IP stored), but not as that suite.
+- The privacy test suite is built (`tests/privacy/`, D-143). What is left: session storage after a consented link, withdrawing consent, and the site script, which wait for own analytics (D-141).
 - Size budgets. `pnpm size` only prints a notice.
 - In CI: the additive-migration check, the upgrade test, and the dry-run build. The dry-run build is run by hand before each PR.
 - Owner docs (a getting-started guide).
@@ -31,7 +31,7 @@ States: Not started · In progress · Done · Blocked
 
 **Only Mridu can do:** branch protection, the CLA bot and its legal text, Renovate, GitHub secrets, a staging site, the AGPL text in `LICENSE`, the consent decision, Turnstile keys.
 
-**Next, in the order I would take it:** try the built parts on a real site and fix what breaks, then the browser tests and the privacy suite, then owner docs, then the beta with a few writers. Own analytics come after that.
+**Next, in the order I would take it:** try the built parts on a real site and fix what breaks, then the browser tests, then owner docs, then the beta with a few writers. Own analytics come after that.
 
 ---|---|---|
 | 0 | Repo setup | In progress |

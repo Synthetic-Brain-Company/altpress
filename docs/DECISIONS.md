@@ -1753,3 +1753,15 @@ Entry format:
 - **The setup wizard.** Step 5 "Meet your agents" now says where the Exa key is (Agents > Research, owner only). Nothing else in the wizard changes.
 - **Not built:** a reader consent banner, Google Consent Mode, a separate place for each page type, per-page snippets, AdSense, Meta and other named tools (use a custom snippet), a "test my ID" button, and a check of the snippet's HTML.
 
+## D-143: The privacy test suite
+
+**Status:** Accepted (Mridu, 31 Dec 2026: "go with the privacy test suite")
+**Why:** `pnpm test:privacy` passed with no files (D-141), so the privacy rules in `CLAUDE.md` Hard rule 4 were not checked as one suite.
+**Decision:**
+- `tests/privacy/` holds four files in the Workers pool: no IP stored or logged (known IPv4 and IPv6 sent through sign-up, confirm, email choices, unsubscribe, search and an owner sign-in; every D1 table, KV value, log line, email and limiter key is searched, and a first test proves the search can find an IP), no cookies or browser storage (every public route, plus the source of the reader pages), no tracking in emails, and people who left stay gone (form, import, email choices, confirm, agents and MCP).
+- The script `test:privacy` no longer has `--passWithNoTests`. If the files go missing, it fails.
+- Reader pages are made by Astro, which the Workers pool cannot run, so their source is checked. Real pages in a browser come with the browser tests.
+- Not tested, because it is not built: session storage after a consented link, withdrawing consent for reader-level tracking, and the site script (all wait for own analytics, D-141). Queue messages are not scanned, because these routes send none.
+- The new files import from `packages/*/src` by path, because the root has no workspace packages to import by name.
+- No existing test was changed.
+

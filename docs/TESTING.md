@@ -12,7 +12,7 @@ What each test command checks, where its tests live and the limits it holds the 
 | `pnpm test:workers` | Vitest + Cloudflare's Workers pool | Integration tests inside workerd with real local D1, KV, R2, Queues, Durable Objects and Workflows | `apps/worker/test/` |
 | `pnpm test:access` | Vitest + Workers pool | Every route and MCP tool, called by every role and scope | `tests/access/` |
 | `pnpm test:approval` | Vitest + Workers pool | No key, scope, agent or MCP tool can publish, send, load contacts or delete without a person | `tests/approval/` |
-| `pnpm test:privacy` | Vitest + Playwright | Consent levels, no IPs stored, no cookies or storage in the site script | `tests/privacy/` |
+| `pnpm test:privacy` | Vitest + Workers pool | Consent levels, no IPs stored, no cookies or storage in the site script | `tests/privacy/` |
 | `pnpm test:import` | Vitest + Workers pool | Real Substack and WordPress export files import correctly, and the export zip has everything | `tests/import/` |
 | `pnpm test:e2e` | Playwright + axe-core | Journeys through the dashboard and reader site | `tests/e2e/` |
 | `pnpm size` | size-limit | Script and page budgets | `.size-limit.json` |
@@ -61,13 +61,13 @@ A failing approval test means the change lets software act without a person. Fix
 
 ## The privacy tests (`pnpm test:privacy`)
 
-**Status (31 Dec 2026):** `tests/privacy/` does not exist yet, so this command passes with no files. Some of these rules are tested inside `apps/worker/test` (for example `consent.test.ts`), but not as one suite. The site script does not exist yet either (D-141).
+**Status (31 Dec 2026):** the suite exists in `tests/privacy/` (D-143) and runs in the Workers pool. It has no `--passWithNoTests`, so it fails if the files go missing. Reader pages are made by Astro, which the Workers pool cannot run, so for those the tests check the source. Level-2 consent and the site script are not built (D-141), so those rules have nothing to test yet.
 
-- The reader site sets no cookies and writes nothing to localStorage or IndexedDB. Session storage is used only after a consented email link.
-- No D1 table, queue message or log line holds an IP address. The test sends requests with a known IP and searches everything for it.
-- A subscriber without level-2 consent gets an email with no pixel and no personal link codes.
-- Withdrawing consent stops reader-level tracking at once.
-- Unsubscribed and complained addresses can't be re-added by a form, an import or an agent.
+- The reader site sets no cookies and writes nothing to localStorage or IndexedDB. Session storage is used only after a consented email link. **Tested now** (`no-cookies-or-storage.test.ts`): every public route sets no cookie, and the reader pages, layout and public routes hold no cookie or storage code and no script. **Not tested yet:** session storage after a consented link (not built).
+- No D1 table, queue message or log line holds an IP address. The test sends requests with a known IP and searches everything for it. **Tested now** (`no-ip-stored.test.ts`): sign-up, confirm, email choices, unsubscribe, search and an owner sign-in, each with an IPv4 and an IPv6 address. It searches every D1 table, every KV value, every log line, every email and every key given to the rate limiters. A first test proves the search can find an IP. No queue message is sent from these routes, so queues are not scanned yet.
+- A subscriber without level-2 consent gets an email with no pixel and no personal link codes. **Tested now** (`emails-no-tracking.test.ts`): no picture, script or frame in an email, the same HTML for everyone, counting links hold only the issue and a number, and the confirm email holds only its own link.
+- Withdrawing consent stops reader-level tracking at once. **Not tested yet:** reader-level tracking is not built. Saving and reading consent is tested in `apps/worker/test/consent.test.ts`.
+- Unsubscribed and complained addresses can't be re-added by a form, an import or an agent. **Tested now** (`people-who-left-stay-gone.test.ts`): unsubscribed, bounced and complained people, through the sign-up form, an import, the email-choices page and the confirm page, and no agent or MCP file can load subscribers.
 
 ---
 

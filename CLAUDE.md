@@ -2,7 +2,7 @@
 
 Open-source, self-hosted blog and newsletter for writers, creators and journalists, built for the AI agent age. Each owner runs their own copy on their own Cloudflare account and owns their posts, their list and their keys. Tagline: **Your words. Your audience. On your own press.** Ownership is the product: if a change makes it harder for a writer to take their data and leave, it is a bug. Agents draft, people decide: if a change lets an agent publish, send or delete without a human approving it, it is a bug.
 
-Status: the first version is built and tested but not yet tried on a real site (see `docs/ROADMAP.md`). The commands below exist, except that `pnpm size` only prints a notice, and `pnpm test:privacy` and `pnpm test:e2e` find no test files yet. Lines marked **(proposed)** come from the planning docs and are not confirmed by Mridu yet. See "Open decisions" at the end.
+Status: the first version is built and tested but not yet tried on a real site (see `docs/ROADMAP.md`). The commands below exist, except that `pnpm size` only prints a notice, and `pnpm test:e2e` finds no test files yet. Lines marked **(proposed)** come from the planning docs and are not confirmed by Mridu yet. See "Open decisions" at the end.
 
 ---
 
