@@ -10,7 +10,7 @@ import { authorsRoutes } from "./authors-routes";
 import { backupsRoutes } from "./backups-routes";
 import { categoriesRoutes } from "./categories-routes";
 import { clickRoutes } from "./click-routes";
-import { emailFor } from "./email";
+import { emailFor, outboxFor } from "./email";
 import { exportsRoutes } from "./exports-routes";
 import { importsRoutes } from "./imports-routes";
 import { invitesRoutes } from "./invites-routes";
@@ -53,6 +53,15 @@ export function createApp(
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/api/v1/health", (c) => c.json({ ok: true }));
+
+  // For the browser tests only (D-144): the sign-in and confirm emails a test site "sent". Any site
+  // that is not running with ENV=test, or is reached by a name other than localhost, answers 404,
+  // as if the route did not exist.
+  app.get("/api/test/outbox", (c) =>
+    c.env.ENV === "test" && ["localhost", "127.0.0.1"].includes(new URL(c.req.url).hostname)
+      ? c.json({ messages: outboxFor(c.env).messages })
+      : c.json(error("not_found", "There is no API route at this path. Check the address."), 404),
+  );
 
   app.route(
     "/api/v1/settings",

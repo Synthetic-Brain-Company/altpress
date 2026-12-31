@@ -86,7 +86,9 @@ Real export files in `tests/fixtures/`: a Substack export zip and a WordPress WX
 
 ## End-to-end journeys (`pnpm test:e2e`)
 
-**Status (31 Dec 2026):** none of these are written. `tests/e2e/` does not exist, and the CI job passes with no tests.
+**Status (31 Dec 2026):** built in part (D-144). The tests start the real site on this computer (`tests/e2e/start-server.mjs`: local database, sample data, `ENV=test`, so email goes to the fake outbox and a test can read it at `/api/test/outbox`, which answers 404 anywhere else). They run in Chromium in four projects: desktop and phone width, light and dark. Run one with `pnpm exec playwright test tests/e2e/<file> --project=desktop-light`. If your browser is not where Playwright looks, set `PW_CHROMIUM_PATH` to it.
+
+Journeys 1, 2 (without a picture), 3 (the reader subscribes and confirms), 5 and the keyboard sign-in are written, plus the site code screen (D-142) and an axe-core check of every built dashboard screen. **Not written:** 2 with a picture, 4 (sending needs a real Resend account), 6 (import and export), and keyboard only for the rest. **The dashboard is not made for a phone yet:** the side menu keeps its width and the page is cut off, but `DESIGN.md` says it becomes a drawer below 1024 px. Journeys that click in the dashboard are tagged `@desktop` and do not run at phone width until that is built. This is for Mridu to decide (SCREENS.md open question on the phone app).
 
 Each one runs in light and dark, at a phone width and a desktop width, with axe-core on every screen:
 

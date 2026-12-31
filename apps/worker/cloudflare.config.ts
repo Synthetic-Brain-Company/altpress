@@ -1,5 +1,10 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
+// Only the browser tests set ALTPRESS_E2E (tests/e2e/start-server.mjs): ENV=test sends email to the
+// fake outbox, and the site address is the local dev server. A real site's config is written by the
+// setup command and has neither.
+const e2e = process.env.ALTPRESS_E2E === "1";
+
 // The setup command writes the real name, domain and IDs for each site.
 // These values work for local development and for the build.
 export default defineConfig({
@@ -19,8 +24,8 @@ export default defineConfig({
     // Every 5 minutes: a safety net for scheduled posts (the Workflow does the exact timing).
     triggers: [triggers.scheduled({ schedule: "*/5 * * * *" })],
     env: {
-      ENV: bindings.text("production"),
-      SITE_URL: bindings.text("http://localhost:8787"),
+      ENV: bindings.text(e2e ? "test" : "production"),
+      SITE_URL: bindings.text(e2e ? "http://localhost:4321" : "http://localhost:8787"),
       DB: bindings.d1({ id: "6f1d6a0e-4c0b-4b8e-9d3a-2f6f0a1b7c11", name: "altpress" }),
       KV: bindings.kv(),
       OAUTH_KV: bindings.kv(),

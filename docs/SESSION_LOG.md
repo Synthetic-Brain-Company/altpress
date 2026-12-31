@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 127: Browser tests (branch `test/browser-tests`)
+
+**Date:** 2026-12-31
+**Scope:** "PR 131 is merged, go with the browser tests"
+**Assumptions:** the tests start the real site on this computer and read email from a test-only route (D-144). Journeys that need Resend, import files or a picture upload are left for later.
+**Done:** `tests/e2e/` (sign-in, publish and read, subscribe and confirm, agent approval, site code, every screen with axe-core, a stranger) in four projects. The start script, `GET /api/test/outbox` with a Workers test, the dev toolbar switched off, `test:e2e` fails with no files. Real bugs found and fixed: a new post opened read-only, low contrast in the Site design preview, and a D-142 test that never ran.
+**Found, not fixed:** the dashboard does not shrink to a phone (`@desktop` journeys skip phone widths).
+**Not tried:** the CI job (the first run is on the PR), a post with a picture, sending, import and export.
+**Status:** Complete
+
+---
+
 ## Session 126: The privacy test suite (branch `test/privacy-suite`)
 
 **Date:** 2026-12-31

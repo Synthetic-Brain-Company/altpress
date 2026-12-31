@@ -141,9 +141,9 @@ function Preview({
         {design.showSignup ? (
           <div className="mt-3 rounded-md p-3" style={{ backgroundColor: `${accent}1a` }}>
             <p className={`${heading} text-[11px] font-semibold`}>Get {siteName} every Tuesday</p>
-            <p className="text-[10px] text-[#6b6b76]">Free, and you can leave at any time.</p>
+            <p className="text-[10px] text-[#55555f]">Free, and you can leave at any time.</p>
             <div className="mt-2 flex gap-1.5">
-              <span className="h-6 flex-1 rounded-sm border border-[#cfcfd6] bg-white px-1.5 text-[10px] leading-6 text-[#8a8a94]">
+              <span className="h-6 flex-1 rounded-sm border border-[#cfcfd6] bg-white px-1.5 text-[10px] leading-6 text-[#6b6b76]">
                 you@example.com
               </span>
               <span

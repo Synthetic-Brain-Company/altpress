@@ -47,13 +47,13 @@ describe("the Site code page", () => {
 
   it("shows no red warning and no tick box until there is code", () => {
     const html = page({ ...EMPTY, gaId: "G-ABC123XYZ" });
-    expect(html).not.toContain("make the security rules");
+    expect(html).not.toContain("makes the security rules");
     expect(html).not.toContain("I understand this code runs");
   });
 
   it("shows the red warning when a code box has text", () => {
     const html = page({ ...EMPTY, bodyEnd: "<script></script>" });
-    expect(html).toContain("make the security rules of every reader page wider");
+    expect(html).toContain("makes the security rules of every reader page wider");
     expect(html).toContain("empty the box and save");
   });
 

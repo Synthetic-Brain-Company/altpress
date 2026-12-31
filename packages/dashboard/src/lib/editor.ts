@@ -14,6 +14,18 @@ export interface Draft {
   content: string;
 }
 
+/**
+ * A new post is saved as `{"type":"doc"}`, with no blocks. The editor cannot start in a document
+ * with no block (it would open the post as read-only), so it starts in one empty paragraph. This
+ * is only what the editor shows. Nothing is saved until the writer types.
+ */
+export function editableContent(content: Record<string, unknown>): Record<string, unknown> {
+  if (content.type === "doc" && (!Array.isArray(content.content) || content.content.length === 0)) {
+    return { type: "doc", content: [{ type: "paragraph" }] };
+  }
+  return content;
+}
+
 export const NEW_POST_TITLE = "Untitled post";
 export const SAVE_DELAY_MS = 1000;
 
