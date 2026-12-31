@@ -4,6 +4,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 const SECTIONS = [
   "Publication",
   "Site design",
+  "Site code",
   "Domain",
   "Email sending",
   "Team",
@@ -16,6 +17,7 @@ const SECTIONS = [
 // The sections that are built, and where they live.
 const BUILT = {
   "Site design": "/settings/design",
+  "Site code": "/settings/code",
   "Email sending": "/settings/email",
   Team: "/settings/team",
   "Tags and categories": "/settings/labels",

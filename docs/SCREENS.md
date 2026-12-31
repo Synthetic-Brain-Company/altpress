@@ -398,6 +398,14 @@ This screen is not in the Claude Doc. It was built from the other screens' rules
 
 Not built: making a new tag or category here (they are made in a post's Settings drawer), merging two labels, sorting, and search.
 
+### 29. Site code (proposed, added in code on 31 Dec 2026, no picture yet)
+
+This screen is not in the Claude Doc (D-142). It is a part of Settings, after Site design, and only the Owner can open it. A note at the top says that Google tools set cookies and see reader IP addresses, that readers in the EU and India may need to agree first, and that AltPress has no consent banner yet.
+
+Two small fields, "Google Analytics ID" (like G-ABC123XYZ) and "Google Tag Manager ID" (like GTM-ABC123), then three code boxes: Header, Body start and Body end. Each says where the code goes. Under them a list says which pages get the code (home, posts, tags, categories, search) and which never do (admin, sign-in, emails, feeds). When a code box has text, a red note says the page rules are widened, and a tick box "I understand this code runs on every page my readers see" must be ticked to save. One indigo button, "Save site code". Loading, error and saved states as on the other settings screens.
+
+Not built: a preview, a test of the ID, and a consent banner.
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.

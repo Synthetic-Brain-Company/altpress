@@ -4,6 +4,8 @@ Repo copy of the Claude Doc "AltPress analytics plan" (revision 15), copied on 1
 
 **Status (31 Dec 2026):** not built, and moved to after the MVP (D-141). Only delivery numbers per issue (D-086) and link clicks per issue (D-091) exist. Everything below is the plan for later.
 
+Until this is built, an owner can add Google Analytics or Tag Manager on Settings > Site code (D-142). Those are Google's scripts, not ours, so the rules below do not cover them.
+
 The privacy rules in this file are hard rules. They are repeated in `CLAUDE.md` > Hard rules 4 and checked by `pnpm test:privacy`.
 
 Lines written as "you" or "I suggest" are notes from the planning stage to Mridu. A choice is settled only when it says Mridu confirmed it, or when it is marked confirmed in `docs/DECISIONS.md`.

@@ -17,7 +17,7 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
   { title: "Bring your old posts", why: "Readers keep their links and you keep your archive." },
   {
     title: "Meet your agents",
-    why: "Agents can draft for you. A person always decides what goes out.",
+    why: "Agents can draft for you. A person always decides what goes out. To let the Research agent search the web, add your Exa key later on the Agents page.",
   },
 ];
 

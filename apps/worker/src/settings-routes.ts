@@ -8,12 +8,14 @@ import {
   getEmailSettings,
   getResendWebhookStatus,
   getSetupState,
+  getSiteCode,
   getSiteDesign,
   RESEND_KEY_SECRET,
   saveBotCheck,
   saveEmailSettings,
   saveResendKey,
   saveResendWebhookSecret,
+  saveSiteCode,
   saveSiteDesign,
   saveSiteName,
   turnOffBotCheck,
@@ -63,9 +65,20 @@ const designChange = z
     showReadingTime: z.boolean().optional(),
   })
   .strict();
+// The checks that matter (the ID patterns, the 10,000 character limit) are in core, with their messages.
+const siteCodeChange = z
+  .object({
+    gaId: z.string().max(100).optional(),
+    gtmId: z.string().max(100).optional(),
+    head: z.string().max(20_000).optional(),
+    bodyStart: z.string().max(20_000).optional(),
+    bodyEnd: z.string().max(20_000).optional(),
+  })
+  .strict();
 const patchBody = z
   .object({
     email: emailChange.optional(),
+    siteCode: siteCodeChange.optional(),
     design: designChange.optional(),
     site: z
       .object({ name: z.string().max(500).optional() })
@@ -132,9 +145,10 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
   /** Every settings group the dashboard reads. The key is never in it, only its last 4 characters. */
   async function snapshot(c: AppContext) {
     const db = createDb(c.env.DB);
-    const [email, design, setup, botCheck] = await Promise.all([
+    const [email, design, siteCode, setup, botCheck] = await Promise.all([
       getEmailSettings(db, keyRing(c.env), actor(c)),
       getSiteDesign(db, actor(c)),
+      getSiteCode(db, actor(c)),
       getSetupState(db, actor(c)),
       getBotCheck(db, actor(c)),
     ]);
@@ -142,6 +156,7 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
       email,
       botCheck,
       design,
+      siteCode,
       site: { name: setup.siteName },
       setup: { completed: setup.completed },
     };
@@ -153,10 +168,11 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     const parsed = patchBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json(issue(parsed.error), 400);
     const db = createDb(c.env.DB);
-    const { email, design, site, setup } = parsed.data;
+    const { email, design, siteCode, site, setup } = parsed.data;
     if (site?.name !== undefined) await saveSiteName(db, actor(c), site.name);
     await saveEmailSettings(db, keyRing(c.env), actor(c), email ?? {});
     if (design) await saveSiteDesign(db, actor(c), design);
+    if (siteCode) await saveSiteCode(db, actor(c), siteCode);
     if (setup?.completed) await completeSetup(db, actor(c));
     return c.json(await snapshot(c));
   });

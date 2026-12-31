@@ -40,6 +40,15 @@ export interface SiteDesign {
   showReadingTime: boolean;
 }
 
+/** Google IDs and code for the reader site (D-142). Empty means off. Only the Owner can read this. */
+export interface SiteCode {
+  gaId: string;
+  gtmId: string;
+  head: string;
+  bodyStart: string;
+  bodyEnd: string;
+}
+
 export type AgentKeyScope =
   | "posts:read"
   | "drafts:write"
@@ -183,6 +192,14 @@ export const settingsApi = {
         body: JSON.stringify({ design: change }),
       })
     ).design,
+  siteCode: async () => (await call<{ siteCode: SiteCode }>("")).siteCode,
+  saveSiteCode: async (change: Partial<SiteCode>) =>
+    (
+      await call<{ siteCode: SiteCode }>("", {
+        method: "PATCH",
+        body: JSON.stringify({ siteCode: change }),
+      })
+    ).siteCode,
   get: async () => (await call<{ email: EmailSettings }>("")).email,
   saveEmail: async (change: EmailSettingsChange) =>
     (

@@ -34,6 +34,7 @@ import { Research } from "./pages/research";
 import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
 import { SignIn } from "./pages/sign-in";
+import { SiteCodePage } from "./pages/site-code";
 import { SiteDesignPage } from "./pages/site-design";
 import { Subscribers } from "./pages/subscribers";
 import { Team } from "./pages/team";
@@ -62,6 +63,7 @@ const TITLES = {
   "/settings": "Settings",
   "/settings/email": "Settings › Email sending",
   "/settings/design": "Settings › Site design",
+  "/settings/code": "Settings › Site code",
   "/settings/team": "Settings › Team",
   "/settings/labels": "Settings › Tags and categories",
   "/settings/keys": "Settings › Agent keys and API",
@@ -238,6 +240,11 @@ const settingsDesignRoute = createRoute({
   path: "/design",
   component: SiteDesignRoute,
 });
+const settingsCodeRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/code",
+  component: SiteCodePage,
+});
 const settingsEmailRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/email",
@@ -264,6 +271,7 @@ const routeTree = rootRoute.addChildren([
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsDesignRoute,
+      settingsCodeRoute,
       settingsEmailRoute,
       settingsTeamRoute,
       settingsLabelsRoute,
