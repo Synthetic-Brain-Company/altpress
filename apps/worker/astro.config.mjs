@@ -10,4 +10,7 @@ export default defineConfig({
   vite: { plugins: [tailwindcss()] },
   // Sign-in sessions belong to Better Auth. Astro sessions (and their KV binding) are not used.
   session: false,
+  // The toolbar adds scripts to every page in dev, which the strict content policy blocks. The
+  // browser tests would report those as problems of ours.
+  devToolbar: { enabled: false },
 });

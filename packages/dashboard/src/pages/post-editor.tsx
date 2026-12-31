@@ -36,6 +36,7 @@ import {
 import {
   type Draft,
   defaultScheduleValue,
+  editableContent,
   editorApi,
   factsPosition,
   type PostDetail,
@@ -140,7 +141,7 @@ function EditorBody({ post }: { post: PostDetail }) {
       AgentText,
       Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
     ],
-    content: post.content,
+    content: editableContent(post.content),
     editorProps: {
       attributes: { class: "post-text", "aria-label": "Post text", role: "textbox" },
       // A picture dropped or pasted into the text is uploaded and put where it landed. A file that
@@ -198,7 +199,7 @@ function EditorBody({ post }: { post: PostDetail }) {
   const unsupported = useMemo(() => {
     if (!editor) return false;
     try {
-      editor.schema.nodeFromJSON(post.content).check();
+      editor.schema.nodeFromJSON(editableContent(post.content)).check();
       return false;
     } catch {
       return true;

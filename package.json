@@ -18,7 +18,7 @@
     "test:approval": "vitest run -c vitest.workers.config.ts tests/approval",
     "test:privacy": "vitest run -c vitest.workers.config.ts tests/privacy",
     "test:import": "vitest run -c vitest.workers.config.ts tests/import --passWithNoTests",
-    "test:e2e": "playwright test --pass-with-no-tests",
+    "test:e2e": "playwright test",
     "size": "node scripts/not-yet.mjs \"pnpm size\" \"Phase 2, when the first bundles exist\"",
     "db:generate": "pnpm --filter @altpress/db db:generate",
     "db:migrate:local": "pnpm --filter @altpress/db db:migrate:local",

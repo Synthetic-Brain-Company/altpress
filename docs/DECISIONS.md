@@ -1765,3 +1765,16 @@ Entry format:
 - The new files import from `packages/*/src` by path, because the root has no workspace packages to import by name.
 - No existing test was changed.
 
+## D-144: Browser tests
+
+**Status:** Accepted (Mridu, 31 Dec 2026: "go with the browser tests")
+**Why:** `pnpm test:e2e` passed with no files (D-141). No screen had ever been opened in a real browser.
+**Decision:**
+- `tests/e2e/` runs Playwright against the real site started by `tests/e2e/start-server.mjs` (local D1 with sample data, made-up secrets). One worker at a time, one shared database, so each journey uses names of its own.
+- Four projects: desktop and phone width, light and dark. `--pass-with-no-tests` is gone from the script, so it fails if the files go missing.
+- **A test-only door.** The site started for the tests has `ENV=test` (set by `ALTPRESS_E2E=1` in `apps/worker/cloudflare.config.ts`, a switch the setup command's config never has). Email then goes to the fake outbox, and `GET /api/test/outbox` shows it so a test can read a sign-in link. That route answers 404 unless `ENV=test` and the request is for `localhost` or `127.0.0.1`. A Workers test proves both.
+- The Astro dev toolbar is switched off in dev (`astro.config.mjs`), because its scripts are blocked by our strict policy and looked like our errors.
+- **Found by these tests, fixed here:** (1) a new post opened read-only in a real browser, because it is saved as `{"type":"doc"}` with no block and the editor treated that as unknown content. The editor now starts in one empty paragraph (`editableContent`). The fake-DOM tests never caught it. (2) Two texts in the Site design preview did not have enough contrast (axe-core). (3) `packages/dashboard/src/pages/site-code.test.tsx` from D-142 never ran, because the unit test setup only reads `.test.ts` files. It is renamed `.test.ts`, and one wrong sentence in it is fixed (it said "make" where the page says "makes").
+- **Found, not fixed (needs Mridu):** the dashboard does not shrink to a phone. Journeys that click in the dashboard are tagged `@desktop` and skip the two phone projects.
+- Not written: a post with a picture, sending an issue, import and export, keyboard only for all steps. The CI job has not run these yet.
+
