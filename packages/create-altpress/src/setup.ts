@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { agentsStartOffStatement } from "./agents-start-off.ts";
 import {
   failureReason,
   parseDatabaseId,
@@ -62,7 +63,7 @@ export function describePlan(answers: SetupAnswers): string[] {
     "Write apps/worker/cloudflare.config.ts for your site.",
     "Run the database migrations.",
     "Deploy the site, and save the three keys as Worker secrets.",
-    `Create the owner account for ${answers.ownerEmail}.`,
+    `Create the owner account for ${answers.ownerEmail}, and start with the helper agents switched off.`,
     "Print your dashboard address and your first sign-in link.",
   ];
 }
@@ -307,6 +308,14 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
       "The site is deployed, but nobody can sign in yet. Ask for help.",
     );
   }
+
+  // A new site starts with both helper agents paused (D-148). The owner turns them on.
+  const agents = agentsStartOffStatement(options.now());
+  await must(
+    "Switching the helper agents off",
+    cf(["d1", "query", databaseId, "--sql", inlineParams(agents.sql, agents.params)]),
+    "The site is deployed and your account exists, but the helper agents are not switched off. Open Agents in the dashboard and pause them, or ask for help.",
+  );
 
   log("");
   log("Your site is ready.");

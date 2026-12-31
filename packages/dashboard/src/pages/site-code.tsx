@@ -7,9 +7,11 @@ import {
   codeChanged,
   codeDiff,
   hasCustomCode,
+  hasSavedSwitchedOffCode,
   idProblem,
   MAX_SITE_CODE_LENGTH,
   needsAcknowledgement,
+  OWN_CODE_SWITCHED_ON,
 } from "../lib/site-code";
 
 const FIELD =
@@ -97,7 +99,7 @@ export function SiteCodePage({ initial = null }: { initial?: SiteCode | null }) 
   const mustTick = needsAcknowledgement(saved.data, code);
   const canSave = canSaveCode(saved.data, code, acknowledged) && !save.isPending;
   const gaProblem = idProblem("gaId", code.gaId);
-  const gtmProblem = idProblem("gtmId", code.gtmId);
+  const gtmProblem = OWN_CODE_SWITCHED_ON ? idProblem("gtmId", code.gtmId) : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -112,7 +114,9 @@ export function SiteCodePage({ initial = null }: { initial?: SiteCode | null }) 
           Site code
         </h2>
         <p className="mt-1 text-[13px] text-muted">
-          Add Google Analytics, Google Tag Manager, or your own code to the pages your readers see.
+          {OWN_CODE_SWITCHED_ON
+            ? "Add Google Analytics, Google Tag Manager, or your own code to the pages your readers see."
+            : "Add Google Analytics to the pages your readers see."}
         </p>
       </div>
 
@@ -148,28 +152,30 @@ export function SiteCodePage({ initial = null }: { initial?: SiteCode | null }) 
             </p>
           ) : null}
         </div>
-        <div>
-          <label htmlFor="gtm-id" className="mb-1 block text-xs font-medium">
-            Google Tag Manager ID
-          </label>
-          <input
-            id="gtm-id"
-            className={FIELD}
-            value={code.gtmId}
-            onChange={(event) => set("gtmId", event.target.value)}
-            placeholder="GTM-ABC123"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={gtmProblem !== null}
-            aria-describedby={gtmProblem ? "gtm-id-problem" : undefined}
-          />
-          {gtmProblem ? (
-            <p id="gtm-id-problem" className="mt-1 text-xs text-danger-ink">
-              {gtmProblem}
-            </p>
-          ) : null}
-        </div>
-        {code.gaId.trim() !== "" && code.gtmId.trim() !== "" ? (
+        {OWN_CODE_SWITCHED_ON ? (
+          <div>
+            <label htmlFor="gtm-id" className="mb-1 block text-xs font-medium">
+              Google Tag Manager ID
+            </label>
+            <input
+              id="gtm-id"
+              className={FIELD}
+              value={code.gtmId}
+              onChange={(event) => set("gtmId", event.target.value)}
+              placeholder="GTM-ABC123"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={gtmProblem !== null}
+              aria-describedby={gtmProblem ? "gtm-id-problem" : undefined}
+            />
+            {gtmProblem ? (
+              <p id="gtm-id-problem" className="mt-1 text-xs text-danger-ink">
+                {gtmProblem}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {OWN_CODE_SWITCHED_ON && code.gaId.trim() !== "" && code.gtmId.trim() !== "" ? (
           <p className="text-xs text-muted">
             You set both. If your Tag Manager container also sends Google Analytics, each visit is
             counted twice.
@@ -180,51 +186,63 @@ export function SiteCodePage({ initial = null }: { initial?: SiteCode | null }) 
         </p>
       </fieldset>
 
-      <fieldset className="space-y-3">
-        <legend className="text-[13px] font-medium">Your own code</legend>
-        {BOXES.map((box) => (
-          <div key={box.key}>
-            <label htmlFor={`code-${box.key}`} className="mb-1 block text-xs font-medium">
-              {box.label}
-            </label>
-            <textarea
-              id={`code-${box.key}`}
-              className={AREA}
-              value={code[box.key]}
-              onChange={(event) => set(box.key, event.target.value)}
-              maxLength={MAX_SITE_CODE_LENGTH}
-              spellCheck={false}
-              autoComplete="off"
-              aria-describedby={`code-${box.key}-help`}
-            />
-            <p id={`code-${box.key}-help`} className="mt-1 text-xs text-muted">
-              {box.where}
-            </p>
-          </div>
-        ))}
-      </fieldset>
+      {OWN_CODE_SWITCHED_ON ? (
+        <>
+          <fieldset className="space-y-3">
+            <legend className="text-[13px] font-medium">Your own code</legend>
+            {BOXES.map((box) => (
+              <div key={box.key}>
+                <label htmlFor={`code-${box.key}`} className="mb-1 block text-xs font-medium">
+                  {box.label}
+                </label>
+                <textarea
+                  id={`code-${box.key}`}
+                  className={AREA}
+                  value={code[box.key]}
+                  onChange={(event) => set(box.key, event.target.value)}
+                  maxLength={MAX_SITE_CODE_LENGTH}
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-describedby={`code-${box.key}-help`}
+                />
+                <p id={`code-${box.key}-help`} className="mt-1 text-xs text-muted">
+                  {box.where}
+                </p>
+              </div>
+            ))}
+          </fieldset>
 
-      {hasCustomCode(code) ? (
-        <p className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-tint px-3 py-2 text-xs text-danger-ink">
-          <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />
+          {hasCustomCode(code) ? (
+            <p className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-tint px-3 py-2 text-xs text-danger-ink">
+              <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />
+              <span>
+                Your own code makes the security rules of every reader page wider: scripts from any
+                https address are allowed. Only paste code you trust. A mistake can break your
+                pages. To fix it, empty the box and save.
+              </span>
+            </p>
+          ) : null}
+
+          {mustTick ? (
+            <label className="flex items-start gap-2 text-[13px]">
+              <input
+                type="checkbox"
+                checked={acknowledged}
+                onChange={(event) => setAcknowledged(event.target.checked)}
+                className="mt-0.5 size-4 accent-[var(--accent)]"
+              />
+              I understand this code runs on every page my readers see.
+            </label>
+          ) : null}
+        </>
+      ) : hasSavedSwitchedOffCode(saved.data) ? (
+        <p className="flex items-start gap-2 rounded-md border border-subtle bg-raised px-3 py-2 text-xs text-ink">
+          <Info size={14} aria-hidden className="mt-0.5 shrink-0" />
           <span>
-            Your own code makes the security rules of every reader page wider: scripts from any
-            https address are allowed. Only paste code you trust. A mistake can break your pages. To
-            fix it, empty the box and save.
+            Your site has Google Tag Manager or your own code saved from before. It is switched off
+            and does not run on your pages. Nothing was deleted.
           </span>
         </p>
-      ) : null}
-
-      {mustTick ? (
-        <label className="flex items-start gap-2 text-[13px]">
-          <input
-            type="checkbox"
-            checked={acknowledged}
-            onChange={(event) => setAcknowledged(event.target.checked)}
-            className="mt-0.5 size-4 accent-[var(--accent)]"
-          />
-          I understand this code runs on every page my readers see.
-        </label>
       ) : null}
 
       {save.isError ? (

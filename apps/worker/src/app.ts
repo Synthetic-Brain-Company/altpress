@@ -25,6 +25,7 @@ import { type ResearchRouteOptions, researchRoutes } from "./research-routes";
 import { gateFetch } from "./resend-gate";
 import { webhookRoutes } from "./resend-webhook";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
+import { overSignInLimit } from "./signin-limit";
 import { subscribeRoutes } from "./subscribe-routes";
 import { subscribersRoutes } from "./subscribers-routes";
 import { tagsRoutes } from "./tags-routes";
@@ -107,7 +108,7 @@ export function createApp(
     c.json(error("not_found", "There is no API route at this path. Check the address."), 404),
   );
 
-  app.on(["GET", "POST"], ["/auth/*"], (c) => {
+  app.on(["GET", "POST"], ["/auth/*"], async (c) => {
     // Links in emails use SITE_URL. They are never built from the Host header of the request.
     const missing = (["SITE_URL", "BETTER_AUTH_SECRET"] as const).filter((name) => !c.env[name]);
     if (missing.length > 0) {
@@ -119,6 +120,9 @@ export function createApp(
         { status: 500 },
       );
     }
+    // Too many sign-in emails for one address: answer as for a normal request and send nothing, so
+    // nobody can tell whether an account exists (D-147).
+    if (await overSignInLimit(c.req.raw, c.env)) return Response.json({ status: true });
     const auth = createAuth({
       db: createDb(c.env.DB),
       email: emailFor(

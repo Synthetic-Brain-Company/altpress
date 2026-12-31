@@ -15,17 +15,35 @@ function page(initial: typeof EMPTY) {
 }
 
 describe("the Site code page", () => {
-  it("shows the two ID fields, the three code boxes and what they do", () => {
+  it("shows only the Google Analytics ID before launch (D-146)", () => {
     const html = page(EMPTY);
     expect(html).toContain("Google Analytics ID");
-    expect(html).toContain("Google Tag Manager ID");
     expect(html).toContain('placeholder="G-ABC123XYZ"');
-    expect(html).toContain('placeholder="GTM-ABC123"');
-    for (const label of ["Header", "Body start", "Body end"]) expect(html).toContain(label);
-    expect(html).toContain("end of the page&#x27;s head");
-    expect(html).toContain("right after the body tag opens");
-    expect(html).toContain("just before the body tag closes");
-    expect(html).toContain('maxLength="10000"');
+    for (const hidden of [
+      "Google Tag Manager ID",
+      "GTM-ABC123",
+      "Your own code",
+      "Body start",
+      "Body end",
+      "Header",
+      "<textarea",
+    ])
+      expect(html).not.toContain(hidden);
+  });
+
+  it("tells the owner when old Tag Manager or own code is saved but switched off", () => {
+    expect(page(EMPTY)).not.toContain("switched off");
+    for (const old of [
+      { gtmId: "GTM-ABC123" },
+      { head: "<meta>" },
+      { bodyEnd: "<script></script>" },
+    ]) {
+      const html = page({ ...EMPTY, ...old });
+      expect(html).toContain("switched off and does not run");
+      expect(html).toContain("Nothing was deleted");
+      expect(html).not.toContain("<textarea");
+      expect(html).not.toContain("makes the security rules");
+    }
   });
 
   it("warns about consent and lists where the code runs and where it never does", () => {
@@ -50,16 +68,13 @@ describe("the Site code page", () => {
     expect(html).not.toContain("makes the security rules");
     expect(html).not.toContain("I understand this code runs");
   });
+});
 
-  it("shows the red warning when a code box has text", () => {
-    const html = page({ ...EMPTY, bodyEnd: "<script></script>" });
-    expect(html).toContain("makes the security rules of every reader page wider");
-    expect(html).toContain("empty the box and save");
-  });
-
-  it("warns about counting twice when both IDs are set", () => {
-    expect(page({ ...EMPTY, gaId: "G-ABC123XYZ", gtmId: "GTM-ABC123" })).toContain("counted twice");
-    expect(page({ ...EMPTY, gaId: "G-ABC123XYZ" })).not.toContain("counted twice");
+describe("the Site code page with old saved values", () => {
+  it("does not talk about counting twice, because Tag Manager is switched off", () => {
+    expect(page({ ...EMPTY, gaId: "G-ABC123XYZ", gtmId: "GTM-ABC123" })).not.toContain(
+      "counted twice",
+    );
   });
 });
 

@@ -21,6 +21,20 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 128: MVP launch prep (branch `chore/mvp-launch-prep`)
+
+**Date:** 2026-12-31
+**Scope:** The MVP launch prompt from Mridu: `--from`, hide risky site code, sign-in email limit, agents start off, release prep. No new features.
+**Done:**
+- `--from <folder>` for setup and update (D-145): `local.ts`, `flags.ts`, tests with the fake `cf`.
+- Tag Manager and the three code boxes hidden, refused in `PATCH /settings`, ignored on reader pages, stored values kept (D-146). Changes D-142. Six tests of D-142 were changed on purpose (Mridu's instruction).
+- Rate limit binding `SIGNIN_LIMITER` on `/auth/sign-in/magic-link`, 3 a minute for each IP and email pair, fingerprint key, same answer when limited (D-147). Added to the Worker config and to the template of setup and update.
+- Helper agents were ON by default. Now setup saves `agents.controls` with both paused (D-148). No migration.
+- Changeset `mvp-launch.md` (minor), README Status line, DEPLOYMENT.md first-deploy guide, API.md, SECURITY.md.
+**Not tried:** a real Cloudflare account, the real rate limit binding, `--from` on Windows Git Bash.
+**Known limit:** the sign-in limit key holds the email, so one IP address can still try many different addresses.
+**Next:** merge, then Prompt A (themes: Margin first) and Prompt B (sample content).
+
 ## Session 127: Browser tests (branch `test/browser-tests`)
 
 **Date:** 2026-12-31

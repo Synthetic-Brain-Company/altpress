@@ -70,6 +70,8 @@ export interface UpdateOptions {
   appDir: string;
   /** Update to this version. The newest release if left out. */
   version?: string;
+  /** The files come from a local folder (--from). Then the version order is not checked. */
+  local?: boolean;
   /** Print the plan and change nothing. */
   dryRun: boolean;
   runner: Runner;
@@ -146,7 +148,7 @@ export async function runUpdate(options: UpdateOptions): Promise<void> {
   const wanted = (options.version ?? (await options.latest())).replace(/^v/, "");
   if (!VERSION.test(wanted))
     throw new UpdateError(`"${wanted}" is not a version number like 1.2.0.`);
-  const order = compareVersions(wanted, installed);
+  const order = options.local ? 1 : compareVersions(wanted, installed);
   if (order === 0) {
     log(`Your site is already on AltPress ${installed}. Nothing to do.`);
     return;
@@ -158,8 +160,10 @@ export async function runUpdate(options: UpdateOptions): Promise<void> {
   }
 
   log(`Your site is on AltPress ${installed}. The newest is ${wanted}.`);
-  const notes = await notesBetween(options.fetch, installed, wanted);
-  if (notes === null) {
+  const notes = options.local ? [] : await notesBetween(options.fetch, installed, wanted);
+  if (options.local) {
+    log("This is a local copy, so there are no change notes.");
+  } else if (notes === null) {
     log("Could not load the change notes. Read them on GitHub before you go on.");
   } else if (notes.length === 0) {
     log("There are no change notes for these versions.");

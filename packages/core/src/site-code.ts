@@ -118,3 +118,36 @@ export async function saveSiteCode(
   await setSetting(db, actor, SETTING_KEY, next);
   return next;
 }
+
+/**
+ * Before launch (D-146) the Tag Manager ID and the three code boxes are switched off: a script
+ * there can act as the signed-in owner, because the dashboard and the API share the site's address.
+ * Saved values are kept in the database, and reader pages ignore them.
+ */
+export const SWITCHED_OFF_SITE_CODE_FIELDS = ["gtmId", "head", "bodyStart", "bodyEnd"] as const;
+
+/** What a reader page may use: the saved code without the switched off fields. */
+export function withoutSwitchedOffCode(code: SiteCode): SiteCode {
+  return { ...code, gtmId: "", head: "", bodyStart: "", bodyEnd: "" };
+}
+
+/**
+ * Checks a change that came in over the API. A switched off field with text is refused with a
+ * plain message. An empty one is dropped, so it cannot clear a value that is kept.
+ */
+export function refuseSwitchedOffCode(change: Partial<SiteCode>): Partial<SiteCode> {
+  const allowed = { ...change };
+  for (const field of SWITCHED_OFF_SITE_CODE_FIELDS) {
+    const sent = allowed[field];
+    if (sent === undefined) continue;
+    if (typeof sent === "string" && sent.trim() !== "") {
+      throw new CoreError(
+        "invalid_input",
+        "Google Tag Manager and your own code are switched off for now, because a script there could act as you. Use the Google Analytics ID instead.",
+        field,
+      );
+    }
+    delete allowed[field];
+  }
+  return allowed;
+}

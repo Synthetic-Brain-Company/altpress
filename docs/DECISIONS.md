@@ -1735,7 +1735,7 @@ Entry format:
 
 ## D-142: Google Analytics, Google Tag Manager and code snippets on the reader site
 
-**Status:** Accepted (Mridu, 31 Dec 2026: asked for the feature, and chose the recommended answer to each of 4 questions)
+**Status:** Accepted (Mridu, 31 Dec 2026: asked for the feature, and chose the recommended answer to each of 4 questions). Tag Manager and the code boxes are switched off before launch (D-146).
 **Why:** Many writers already use Google Analytics or Tag Manager, and need a place for site verification tags, other scripts and ad or chat widgets. Own analytics come later (D-141), so this is the way to count readers until then.
 **Decision:**
 - **One new owner-only page, Settings > Site code** (`/admin/settings/code`). It holds a Google Analytics ID (GA4, like `G-ABC123XYZ`), a Google Tag Manager ID (like `GTM-ABC123`), and three code boxes: **Header** (end of `<head>`), **Body start** (right after `<body>`) and **Body end** (before `</body>`). Each box holds up to 10,000 characters. An empty field turns that part off. Nothing is on until the owner fills it in.
@@ -1778,4 +1778,52 @@ Entry format:
 - **Found by these tests, fixed here:** (1) a new post opened read-only in a real browser, because it is saved as `{"type":"doc"}` with no block and the editor treated that as unknown content. The editor now starts in one empty paragraph (`editableContent`). The fake-DOM tests never caught it. (2) Two texts in the Site design preview did not have enough contrast (axe-core). (3) `packages/dashboard/src/pages/site-code.test.tsx` from D-142 never ran, because the unit test setup only reads `.test.ts` files. It is renamed `.test.ts`, and one wrong sentence in it is fixed (it said "make" where the page says "makes").
 - **Found, not fixed (needs Mridu):** the dashboard does not shrink to a phone. Journeys that click in the dashboard are tagged `@desktop` and skip the two phone projects.
 - Not written: a post with a picture, sending an issue, import and export, keyboard only for all steps. The CI job has not run these yet.
+
+## D-145: Install from a local copy with `--from`
+
+**Status:** Accepted (Mridu, 31 Dec 2026: the MVP launch prompt, step 1)
+**Why:** The setup and update commands install the newest release. The only release (v0.1.0, 21 Dec) is older than the newsletter, so a first real install could not test what was built since. A change also had to wait for a release before it could be tried.
+**Decision:**
+- `--from <folder>` on setup and on `update`. With it, the app is copied from that folder instead of downloaded. `node_modules`, `.git` and `.dev.vars` are left out at any depth, by name (so Windows paths work). Without the option nothing changes.
+- The version written to `.altpress-version` is the version in `packages/create-altpress/package.json` of that folder plus `-local` (for example `0.1.0-local`). A folder without that file is refused with a plain message.
+- `update --from` always installs the copy, even when its version name is the same or older than the installed one, and shows no change notes (it makes no network call to GitHub). `update` without `--from` still refuses an older version. `--from` and `--version` cannot be used together. A new site folder inside the source folder (or the same folder) is refused.
+- The option is parsed in `flags.ts`, the copy is in `local.ts`. Both have tests (with the fake `cf` for the update).
+- **Not tried:** a real Windows Git Bash run. The path handling uses only names and `node:path`.
+- No migration, no API change, no new package.
+
+## D-146: Tag Manager and own code are switched off before launch
+
+**Status:** Accepted (Mridu, 31 Dec 2026: the MVP launch prompt, step 2). Changes D-142.
+**Why:** The dashboard and `/api/v1` share the reader site's address. A script that runs on a reader page can therefore act as a signed-in owner who opens that page. The Google Tag Manager box and the three code boxes let any script in.
+**Decision:**
+- The four boxes (Tag Manager ID, Header, Body start, Body end) are hidden on Settings > Site code. A short note appears when old values are saved: "switched off and does not run. Nothing was deleted." The Google Analytics ID box stays as it was.
+- `PATCH /api/v1/settings` refuses text in `gtmId`, `head`, `bodyStart` or `bodyEnd` with `400 invalid_input` and the field name. An empty value is ignored, so it cannot clear a kept value. The refusal comes before anything is saved, so the Analytics ID in the same request is not saved either.
+- Reader pages ignore any saved value in those four fields (`withoutSwitchedOffCode`), so the strict content policy stays. Stored values are kept in D1. `GET /settings` still returns them. The fields stay in the API (additive).
+- `buildSiteCode` and the screen code for the boxes are kept, behind `OWN_CODE_SWITCHED_ON = false`, so they can come back when the risk is solved (for example a separate address for the dashboard).
+- Tests: a saved Tag Manager ID and snippet no longer reach a reader page (nothing in the page parts, narrow policy, no frames, no wide `connect-src`); the route refuses each field; blanks are ignored; the screen shows no box. Four tests of D-142 were changed because they showed the removed behaviour (`apps/worker/test/site-code.test.ts` two, `packages/dashboard/src/pages/site-code.test.ts` four).
+- No migration.
+
+## D-147: A limit on sign-in emails
+
+**Status:** Accepted (Mridu, 31 Dec 2026: the MVP launch prompt, step 3)
+**Why:** `/auth/sign-in/magic-link` sent an email for every request. Someone could fill a person's inbox, and use up the owner's Resend allowance.
+**Decision:**
+- A Cloudflare rate limit binding, `SIGNIN_LIMITER`, 3 requests a minute for each IP address and email address pair. The key is a fingerprint (`fingerprint(FINGERPRINT_KEY, "signin:<day>:<ip>:<email>")`), like the sign-up limit (`subscribe-limit.ts`). Neither value is stored, logged or passed on in plain form. The email is trimmed and lower-cased. A request with no IP header is counted by email alone.
+- Over the limit, the Worker sends nothing and answers `200 {"status":true}`, the same as a normal request, for a known and an unknown address alike. A test compares the answers.
+- Only `POST /auth/sign-in/magic-link` is counted (also with a closing slash or other letter case). A body that is not readable passes through to Better Auth.
+- If the limiter is missing or fails, sign-in goes on. A fault must never lock the owner out.
+- The binding is in `cloudflare.config.ts` and in the config the setup and update commands write (namespace from the site name plus `-signin`). The browser tests run with a limit of 1000, because they sign in many times a minute.
+- **Known limit:** the key holds the email, so one IP address that tries many different addresses is not stopped. That needs a second counter by IP alone. It was not asked for.
+- No migration, no API change.
+
+## D-148: The helper agents start switched off on a new site
+
+**Status:** Accepted (Mridu, 31 Dec 2026: the MVP launch prompt, step 4)
+**Why:** Before this, a new site had both agents on with a 5 dollar cap. The Newsletter writing agent needs no key (Workers AI), so it could run before the owner decided anything.
+**Decision:**
+- The setup command saves `agents.controls` with both agents paused (cap 500 cents, kill switch off) as the last step, with `INSERT OR IGNORE`. The owner turns each one on from Agents in the dashboard. The setup wizard says so.
+- It is done by the setup command, not by a default in `packages/core` or a migration. A default in core would pause agents on every existing site without a saved row, and a migration would break the many tests that rebuild the database from migrations. The update command never changes it.
+- A Workers test saves the exact value setup writes and checks that both agents are refused with `paused`, that the owner can turn one on, and that the other stays off. A node test runs the SQL on a real SQLite table (also a second time, which keeps the owner's choice).
+- If the step fails, setup says so and tells the owner to pause the agents in the dashboard.
+- No migration, no API change.
 

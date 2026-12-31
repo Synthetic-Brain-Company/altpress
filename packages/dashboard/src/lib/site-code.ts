@@ -5,6 +5,13 @@ export const MAX_SITE_CODE_LENGTH = 10_000;
 const GA_ID = /^G-[A-Z0-9]{4,12}$/;
 const GTM_ID = /^GTM-[A-Z0-9]{4,10}$/;
 
+/**
+ * Before launch (D-146) the Tag Manager box and the three code boxes are hidden. The server
+ * refuses text in them and reader pages ignore what is saved. Turn this on again only when the
+ * server allows them again.
+ */
+export const OWN_CODE_SWITCHED_ON = false;
+
 export const CODE_FIELDS = ["gaId", "gtmId", "head", "bodyStart", "bodyEnd"] as const;
 const CUSTOM_FIELDS = ["head", "bodyStart", "bodyEnd"] as const;
 
@@ -33,6 +40,11 @@ export function codeDiff(saved: SiteCode, form: SiteCode): Partial<SiteCode> {
 
 export function codeChanged(saved: SiteCode, form: SiteCode): boolean {
   return Object.keys(codeDiff(saved, form)).length > 0;
+}
+
+/** True when Tag Manager or a code box has a saved value (kept, but not used before launch). */
+export function hasSavedSwitchedOffCode(code: SiteCode): boolean {
+  return code.gtmId !== "" || CUSTOM_FIELDS.some((field) => code[field] !== "");
 }
 
 /** True when any of the three code boxes has text. Then the page rules are widened. */

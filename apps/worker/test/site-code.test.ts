@@ -24,6 +24,10 @@ const db = () => createDb(env.DB);
 const OWNER: Actor = { type: "user", id: "usr_00000000000000000000000a", role: "owner" };
 const EDITOR: Actor = { type: "user", id: "usr_00000000000000000000000b", role: "editor" };
 
+const scriptSrc = (headers: Record<string, string>) =>
+  (headers["content-security-policy"] ?? "").split("; ").find((d) => d.startsWith("script-src")) ??
+  "";
+
 const EMPTY = { gaId: "", gtmId: "", head: "", bodyStart: "", bodyEnd: "" };
 const SNIPPET = '<script src="https://chat.example.com/widget.js"></script>';
 
@@ -150,12 +154,62 @@ describe("what a reader page gets", () => {
     expect(csp(built.headers)).toContain("form-action 'self'");
   });
 
-  it("reads what the owner saved", async () => {
-    await saveSiteCode(db(), OWNER, { gaId: "G-ABC123XYZ", head: "<meta name=a content=b>" });
+  it("reads the saved Google Analytics ID", async () => {
+    await saveSiteCode(db(), OWNER, { gaId: "G-ABC123XYZ" });
     const page = await readerPageCode(db());
     expect(page.parts.head).toContain("G-ABC123XYZ");
-    expect(page.parts.head).toContain("<meta name=a content=b>");
-    expect(csp(page.headers)).toContain("'unsafe-inline'");
+    expect(csp(page.headers)).toContain("'strict-dynamic'");
+    expect(scriptSrc(page.headers)).not.toContain("'unsafe-inline'");
+  });
+
+  // D-146: values saved before launch stay in the database, and no reader page uses them.
+  it("ignores a saved Tag Manager ID and saved code, and keeps them stored", async () => {
+    const saved = {
+      gaId: "G-ABC123XYZ",
+      gtmId: "GTM-ABC123",
+      head: "<meta name=a content=b>",
+      bodyStart: "<div id=start></div>",
+      bodyEnd: SNIPPET,
+    };
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .bind("site.code", JSON.stringify(saved), Date.now())
+      .run();
+    const page = await readerPageCode(db());
+    const everything = JSON.stringify(page);
+    for (const gone of [
+      "GTM-ABC123",
+      "gtm.js",
+      "ns.html",
+      "<meta name=a",
+      "id=start",
+      "chat.example",
+    ])
+      expect(everything).not.toContain(gone);
+    expect(page.parts.bodyStart).toBe("");
+    expect(page.parts.bodyEnd).toBe("");
+    // The Analytics ID still works, with the narrow policy.
+    expect(page.parts.head).toContain("G-ABC123XYZ");
+    expect(scriptSrc(page.headers)).not.toContain("'unsafe-inline'");
+    expect(scriptSrc(page.headers)).not.toContain("https:");
+    expect(scriptSrc(page.headers)).toContain("'strict-dynamic'");
+    expect(csp(page.headers)).not.toContain("frame-src");
+    expect(csp(page.headers).split("; ")).not.toContain("connect-src https:");
+    // Nothing was deleted.
+    expect(await readSiteCodeForServer(db())).toEqual(saved);
+    expect(await getSiteCode(db(), OWNER)).toEqual(saved);
+  });
+
+  it("gives exactly the strict page when only switched off values are saved", async () => {
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .bind(
+        "site.code",
+        JSON.stringify({ ...EMPTY, gtmId: "GTM-ABC123", head: SNIPPET }),
+        Date.now(),
+      )
+      .run();
+    const page = await readerPageCode(db());
+    expect(page.headers).toEqual({ ...READER_HEADERS });
+    expect(page.parts).toEqual({ head: "", bodyStart: "", bodyEnd: "" });
   });
 
   it("falls back to the strict page when the saved value is damaged", async () => {
@@ -272,15 +326,64 @@ describe("the settings route", () => {
     expect(((await first.json()) as { siteCode: unknown }).siteCode).toEqual(EMPTY);
     const saved = await settings("PATCH", {
       cookie: ownerCookie,
-      body: { siteCode: { gtmId: "GTM-ABC123", bodyEnd: SNIPPET } },
+      body: { siteCode: { gaId: "G-ABC123XYZ" } },
     });
     expect(saved.status).toBe(200);
     expect(((await saved.json()) as { siteCode: unknown }).siteCode).toEqual({
       ...EMPTY,
-      gtmId: "GTM-ABC123",
-      bodyEnd: SNIPPET,
+      gaId: "G-ABC123XYZ",
     });
-    expect(await readSiteCodeForServer(db())).toMatchObject({ gtmId: "GTM-ABC123" });
+    expect(await readSiteCodeForServer(db())).toMatchObject({ gaId: "G-ABC123XYZ" });
+  });
+
+  // D-146
+  it("refuses Tag Manager and code boxes with a plain message, and saves nothing", async () => {
+    for (const [field, value] of [
+      ["gtmId", "GTM-ABC123"],
+      ["head", SNIPPET],
+      ["bodyStart", "<b>x</b>"],
+      ["bodyEnd", SNIPPET],
+    ] as const) {
+      const refused = await settings("PATCH", {
+        cookie: ownerCookie,
+        // The Analytics ID in the same request must not be saved either.
+        body: { siteCode: { gaId: "G-ABC123XYZ", [field]: value } },
+      });
+      expect(refused.status).toBe(400);
+      const body = (await refused.json()) as {
+        error: { code: string; message: string; field: string };
+      };
+      expect(body.error.code).toBe("invalid_input");
+      expect(body.error.field).toBe(field);
+      expect(body.error.message).toContain("switched off");
+      expect(body.error.message).toContain("Google Analytics ID");
+    }
+    expect(await readSiteCodeForServer(db())).toEqual(EMPTY);
+  });
+
+  it("ignores empty values for the switched off fields and keeps what is stored", async () => {
+    const stored = { ...EMPTY, gtmId: "GTM-ABC123", head: SNIPPET };
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .bind("site.code", JSON.stringify(stored), Date.now())
+      .run();
+    const res = await settings("PATCH", {
+      cookie: ownerCookie,
+      body: {
+        siteCode: { gaId: "G-ABC123XYZ", gtmId: "", head: "", bodyStart: "  ", bodyEnd: "" },
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(await readSiteCodeForServer(db())).toEqual({ ...stored, gaId: "G-ABC123XYZ" });
+  });
+
+  it("still lets the owner read the stored values", async () => {
+    await env.DB.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .bind("site.code", JSON.stringify({ ...EMPTY, gtmId: "GTM-ABC123" }), Date.now())
+      .run();
+    const res = await settings("GET", { cookie: ownerCookie });
+    expect(((await res.json()) as { siteCode: { gtmId: string } }).siteCode.gtmId).toBe(
+      "GTM-ABC123",
+    );
   });
 
   it("answers 400 with the field for a bad ID, and for an unknown field", async () => {
