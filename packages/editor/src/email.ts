@@ -118,7 +118,7 @@ export function renderEmail(input: EmailInput): RenderedEmail {
   const origin = cleanOrigin(input.origin);
   const postUrl = cleanPostUrl(input.postUrl, origin);
   const preview = (input.preview ?? "").trim() || excerpt(input.doc, 140);
-  const body = holdBraces(renderHtml(input.doc, { origin }));
+  const body = holdBraces(renderHtml(input.doc, { origin, emailPictures: true }));
   const title = holdBraces(escapeHtml(input.title));
   const site = holdBraces(escapeHtml(input.siteName));
   const addressLines = (input.postalAddress ?? "")

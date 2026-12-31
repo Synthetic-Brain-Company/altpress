@@ -123,11 +123,22 @@ async function originalInstead(
   });
 }
 
+/** The file types an email program can show, by the type the picture was saved with. */
+const SAME_TYPE_OUTPUT: Record<string, "image/jpeg" | "image/png" | "image/webp"> = {
+  "image/jpeg": "image/jpeg",
+  "image/png": "image/png",
+  "image/webp": "image/webp",
+};
+
 /**
  * A smaller copy of a picture for `/media/{id}?w=800`. The original stays in R2 as it is. The copy
- * is made with the Images binding (never bigger than the original, always WebP) and kept in the
- * Worker cache under its own address. A picture never changes, so a copy never goes stale. If the
- * copy cannot be made, the original is sent for a short time instead.
+ * is made with the Images binding (never bigger than the original) and kept in the Worker cache
+ * under its own address. A picture never changes, so a copy never goes stale. If the copy cannot be
+ * made, the original is sent for a short time instead.
+ *
+ * The copy is WebP, which every browser shows. An email asks with `type=same` (D-139) and gets the
+ * type the picture was saved with, because classic Outlook cannot show WebP and a PNG may be
+ * see-through. A GIF is sent as it is, so it keeps its moving frames.
  */
 async function smallerCopy(
   env: Env,
@@ -135,8 +146,9 @@ async function smallerCopy(
   id: string,
   width: number,
   headers: Record<string, string>,
+  sameType = false,
 ): Promise<Response> {
-  const cacheKey = new Request(`${origin}/media/${id}?w=${width}`);
+  const cacheKey = new Request(`${origin}/media/${id}?w=${width}${sameType ? "&type=same" : ""}`);
   const cache = (caches as unknown as { default: Cache }).default;
   const kept = await cache.match(cacheKey).catch(() => undefined);
   if (kept) return kept;
@@ -147,17 +159,22 @@ async function smallerCopy(
   if (!object || !IMAGE_TYPES.some((known) => known === saved)) {
     return new Response("Not found", { status: 404 });
   }
+  // A moving picture would lose its frames in a copy, so it is sent as it is.
+  if (sameType && saved === "image/gif") {
+    return new Response(object.body, { headers: { ...headers, "content-type": saved } });
+  }
+  const format = sameType ? (SAME_TYPE_OUTPUT[saved ?? ""] ?? "image/webp") : "image/webp";
   let bytes: ArrayBuffer;
   try {
     const result = await env.IMAGES.input(object.body)
       .transform({ width, fit: "scale-down" })
-      .output({ format: "image/webp" });
+      .output({ format });
     bytes = await result.response().arrayBuffer();
   } catch {
     console.error("A smaller picture could not be made. The original is sent instead.");
     return originalInstead(env, id, saved, headers);
   }
-  const response = new Response(bytes, { headers: { ...headers, "content-type": "image/webp" } });
+  const response = new Response(bytes, { headers: { ...headers, "content-type": format } });
   await cache.put(cacheKey, response.clone()).catch(() => {
     console.error("A smaller picture could not be kept in the cache.");
   });
@@ -187,7 +204,9 @@ export function mediaFileRoute() {
       if (!(IMAGE_WIDTHS as readonly number[]).includes(width)) {
         return c.text(`Ask for one of these widths: ${IMAGE_WIDTHS.join(", ")}.`, 400);
       }
-      return smallerCopy(c.env, new URL(c.req.url).origin, id, width, headers);
+      // Only the exact value `same` counts, so there are two copies of a width at most.
+      const sameType = c.req.query("type") === "same";
+      return smallerCopy(c.env, new URL(c.req.url).origin, id, width, headers, sameType);
     }
     // A browser that already has the file asks with its tag. Only the tag is read to answer.
     const known = c.req.header("if-none-match");

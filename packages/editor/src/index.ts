@@ -1,4 +1,11 @@
-export { IMAGE_SIZES, IMAGE_WIDTHS, imageSrcset, safeUrl } from "./doc";
+export {
+  EMAIL_IMAGE_WIDTH,
+  emailImageSrc,
+  IMAGE_SIZES,
+  IMAGE_WIDTHS,
+  imageSrcset,
+  safeUrl,
+} from "./doc";
 export { type EmailInput, type RenderedEmail, renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "./email";
 export { escapeHtml, type RenderOptions, renderHtml } from "./html";
 export { type DocImage, extractImages } from "./images";

@@ -1702,3 +1702,15 @@ Entry format:
 - **The record.** `newsletter.images_checked` with the counts (`checked`, `broken`, `warning`) and no address.
 - **No migration.** One function in the editor package (`extractImages`), one in core, one route, the dashboard button and tests. At most 30 pictures per check, so one database query is enough.
 - **Not built:** making a smaller copy for the email (a later change would need Images binding work), a check on the Email panel of any post, a "total weight" warning (the total is shown, with no limit), a check of the file type (only PNG, JPEG, GIF and WebP can be uploaded already), and a limit on how often the button can be pressed.
+
+## D-139: Smaller pictures in the email
+
+**Status:** Proposed
+**Decision:**
+- **The problem.** The email used each picture at its full size (D-138). A 4000 pixel photo can be several MB, and the email is only 600 pixels wide. That makes the email slow to open on a phone.
+- **A very wide picture is sent as a smaller copy.** When a picture is wider than 1200 pixels, the email points at `/media/{id}?w=1200&type=same` instead of the original. 1200 is twice the 600 pixel column, so it is sharp on a high-density screen. A picture 1200 wide or less, or one whose width is not known, stays as it was. The `width` and `height` in the email follow the copy (1200 and the same shape), so the email does not jump when it loads. The reader site, the feed and the Markdown are not changed.
+- **`type=same` on the picture route (additive).** The existing `?w=` copy is always WebP. Classic Outlook on Windows cannot show WebP, and a PNG may be see-through, so for email the copy keeps the type the picture was saved with: PNG stays PNG, JPEG stays JPEG, WebP stays WebP. A GIF is sent as it is, so it keeps its moving frames. Only the exact value `same` counts. Any other value is ignored, so there are at most 2 copies of a width and nobody can fill the cache. The copy is kept in the Worker cache under its own address. If it cannot be made, the original is sent for 1 minute (D-053 fallback), so the picture always shows.
+- **Made on first use.** The copy is made the first time an email program asks for it, and kept. Nothing is made at send time, so a send is not slower and a failed copy cannot fail a send.
+- **No migration, no new package, no change to a stored post.** The post still holds the original address. Old issues that were already sent keep their original links.
+- **The picture check (D-138) is not changed yet.** It still warns about a file over 500,000 bytes and a picture over 1200 pixels wide, and says "Try a smaller one". For a picture wider than 1200 pixels that advice is no longer needed, because the email now shrinks it. I left the words alone because the tests of D-138 check them. Mridu to say if the check should stop warning about wide pictures.
+- **Not built:** making the copies in advance at send time, a copy of a picture 1200 wide or less (a heavy file of that width is still sent as it is), AVIF, and a smaller width for the email on a phone.
