@@ -300,7 +300,7 @@ export function newsletterRoutes(options: NewsletterRouteOptions = {}) {
   });
 
   /**
-   * Checks the pictures of a letter: big files, very wide pictures, missing alt text and missing
+   * Checks the pictures of a letter: big files, missing alt text and missing
    * files. It reads only the saved size of each picture. A person only. Nothing is kept. The answer
    * is advice and blocks nothing (D-138).
    */

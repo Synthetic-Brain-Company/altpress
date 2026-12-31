@@ -96,8 +96,8 @@ export function LetterImageCheck({
             : "Check the pictures"}
       </button>
       <p className="mt-1 text-xs text-muted">
-        This looks for big files, very wide pictures, missing alt text and missing files. It is only
-        advice. It does not stop you from sending.
+        This looks for big files, missing alt text and missing files. It is only advice. It does not
+        stop you from sending.
       </p>
       {run.isError ? (
         <p role="alert" className="mt-1 text-xs text-danger-ink">
