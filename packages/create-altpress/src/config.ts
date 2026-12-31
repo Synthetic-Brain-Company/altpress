@@ -50,6 +50,7 @@ export default defineConfig({
       AI: bindings.ai(),
       SEARCH_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(site.name))}, simple: { limit: 20, period: 60 } }),
       SUBSCRIBE_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(`${site.name}-subscribe`))}, simple: { limit: 5, period: 60 } }),
+      SIGNIN_LIMITER: bindings.rateLimit({ namespace: ${quote("rate limit number", rateLimitNamespace(`${site.name}-signin`))}, simple: { limit: 3, period: 60 } }),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),

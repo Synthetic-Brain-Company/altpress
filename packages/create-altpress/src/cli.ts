@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { nodeRunner } from "./cf.ts";
 import { downloadRelease, latestVersion } from "./download.ts";
+import { parseFlags } from "./flags.ts";
+import { copyLocal, localVersion } from "./local.ts";
 import { REGIONS, type Region, runSetup, SetupError } from "./setup.ts";
 import { runUpdate, VERSION_FILE } from "./update.ts";
 
@@ -37,27 +39,6 @@ function createAsk() {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-interface Flags {
-  dryRun: boolean;
-  version?: string;
-  dir: string;
-}
-
-function parseFlags(args: string[]): Flags {
-  const flags: Flags = { dryRun: false, dir: "." };
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index];
-    if (arg === "--dry-run") flags.dryRun = true;
-    else if (arg === "--version") flags.version = args[++index];
-    else if (arg && !arg.startsWith("-")) flags.dir = arg;
-    else
-      throw new SetupError(
-        `Unknown option "${arg}". Use --dry-run, --version <number>, or a folder name.`,
-      );
-  }
-  return flags;
-}
 
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
@@ -100,10 +81,17 @@ async function main() {
     if (exists && (await readdir(appDir)).length > 0) {
       throw new SetupError(`The folder ${appDir} is not empty. Pick an empty folder.`);
     }
-    const version = flags.version ?? (await latestVersion(fetch));
-    say(`\nDownloading AltPress ${version}...`);
+    const version = flags.from
+      ? await localVersion(resolve(flags.from))
+      : (flags.version ?? (await latestVersion(fetch)));
+    say(
+      flags.from
+        ? `\nCopying AltPress from ${resolve(flags.from)}...`
+        : `\nDownloading AltPress ${version}...`,
+    );
     try {
-      await downloadRelease(version, appDir, fetch, nodeRunner);
+      if (flags.from) await copyLocal(flags.from, appDir);
+      else await downloadRelease(version, appDir, fetch, nodeRunner);
     } catch (problem) {
       await rm(appDir, { recursive: true, force: true });
       throw problem;
@@ -124,11 +112,13 @@ async function updateMain(args: string[]) {
   try {
     await runUpdate({
       appDir: resolve(flags.dir),
-      version: flags.version,
+      version: flags.from ? await localVersion(resolve(flags.from)) : flags.version,
+      local: flags.from !== undefined,
       dryRun: flags.dryRun,
       runner: nodeRunner,
       fetch,
-      download: (version, dir) => downloadRelease(version, dir, fetch, nodeRunner),
+      download: (version, dir) =>
+        flags.from ? copyLocal(flags.from, dir) : downloadRelease(version, dir, fetch, nodeRunner),
       latest: () => latestVersion(fetch),
       confirm: async (question) => /^(y|yes)$/i.test((await ask.question(question)).trim()),
       log: (line) => console.log(line),

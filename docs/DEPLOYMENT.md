@@ -69,9 +69,10 @@ The setup command, in `packages/create-altpress`:
 4. Makes the master key, the fingerprint key and the Better Auth secret. The first deploy uploads them as Worker secrets from a short-lived file in the system temp folder (readable only by the owner). The file is removed when the deploy is done, even after a failure (D-068).
 5. Writes `cloudflare.config.ts`.
 6. Runs the migrations and deploys with the `cf` CLI.
-7. Prints the dashboard link and the first sign-in link.
+7. Makes the owner account and saves the first settings: both helper agents start switched off, and the owner turns them on from Agents in the dashboard (D-148).
+8. Prints the dashboard link and the first sign-in link.
 
-Needs Node 22 or newer and pnpm (`corepack enable`). `--dry-run` shows the steps and changes nothing. The command makes the first owner and prints the first sign-in link, because a new site cannot send email until Resend is connected (D-025).
+Needs Node 22 or newer and pnpm (`corepack enable`). `--dry-run` shows the steps and changes nothing. `--from <folder>` copies the app from a local copy of the code instead of downloading a release (D-145). The command makes the first owner and prints the first sign-in link, because a new site cannot send email until Resend is connected (D-025).
 
 Free plan works for a small blog. Imports, exports and agents need Workers Paid.
 
@@ -92,7 +93,7 @@ The update command is a second command of the same package as setup (`packages/c
 npm create altpress@latest update
 ```
 
-Add `-- --dry-run` to see the steps and change nothing, or `-- --version 1.2.0` to pick a version. (Built and tested with a fake `cf`. Not run against a real Cloudflare account yet, and the package is not published yet.)
+Add `-- --dry-run` to see the steps and change nothing, or `-- --version 1.2.0` to pick a version. With `--from <folder>` it installs a local copy of the code instead (the same option as setup), even when the version name is the same or older (D-145). (Built and tested with a fake `cf`. Not run against a real Cloudflare account yet, and the package is not published yet.)
 
 1. Checks which version is installed (the file `.altpress-version`, which setup and update write) and which is newest. The same version is "nothing to do". An older version is refused, because the database cannot go back.
 2. Shows the change notes of the releases in between (from the GitHub releases), and any step the owner must take.
@@ -113,9 +114,9 @@ AltPress has never run on a real Cloudflare account. This is how to make the fir
 
 **Part 1: make the release (about 10 minutes, on GitHub)**
 
-1. Merge every open PR you want in the release. The release PR sets the version to `0.1.0` (the first release note is in `.changeset/first-release.md`).
-2. After a merge to `main`, the Release workflow runs. It opens a pull request titled "chore: version packages". It holds the version number `0.1.0` and the change notes in `packages/create-altpress/CHANGELOG.md`. Read it, then merge it (squash). If the run fails with "GitHub Actions is not permitted to create or approve pull requests", turn on Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and approve pull requests", then re-run the failed run. (This happened on the first release, 21 Dec 2026.)
-3. The merge runs the Release workflow again. Its step "Tag the release" makes the tag `v0.1.0` and a GitHub release with generated notes. Look at the Releases page: you should see "AltPress 0.1.0". If you do not, open the Actions tab, open the Release run and read the step that failed.
+1. Merge every open PR you want in the release. The changesets decide the version. The launch prep PR has a `minor` changeset for the MVP (blog, newsletter, import and export), so the release PR sets the version to `0.2.0` (the first release note is in `.changeset/first-release.md`). The old v0.1.0 is older than the newsletter, so do not install it.
+2. After a merge to `main`, the Release workflow runs. It opens a pull request titled "chore: version packages". It holds the version number `0.2.0` and the change notes in `packages/create-altpress/CHANGELOG.md`. Read it, then merge it (squash). If the run fails with "GitHub Actions is not permitted to create or approve pull requests", turn on Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and approve pull requests", then re-run the failed run. (This happened on the first release, 21 Dec 2026.)
+3. The merge runs the Release workflow again. Its step "Tag the release" makes the tag `v0.2.0` and a GitHub release with generated notes. Look at the Releases page: you should see "AltPress 0.2.0". If you do not, open the Actions tab, open the Release run and read the step that failed.
 
 **Part 2: install it on your Cloudflare account (about 15 minutes, on your computer)**
 
@@ -124,11 +125,13 @@ You need: Node 22 or newer, pnpm (`corepack enable`), a Cloudflare account, and 
 1. Get the setup command (the package is not on npm yet, so run it from a copy of the code):
    - `git clone https://github.com/Synthetic-Brain-Company/altpress.git altpress-source`
    - `cd altpress-source`
-   - `git checkout v0.1.0`
+   - `git checkout v0.2.0` (the new release, once Part 1 is done)
    - `pnpm install`
 2. Run it. Give it an empty folder for your site, for example `node packages/create-altpress/src/cli.ts ../my-site`. Add `--dry-run` first to see the steps without changing anything.
+
+   **To try the code before there is a release**, use `--from` with the folder you cloned (it must be outside the site folder), for example `node packages/create-altpress/src/cli.ts --from ../altpress-source ../my-site`. Nothing is downloaded. The site then says it is on a version that ends in `-local`. To test a later change, pull it into `altpress-source`, then run the update command from the site folder with the same `--from`.
 3. Answer the questions: the name of your publication, your name, your email, where most readers are, and the site address (press Enter to use a free `workers.dev` address). A browser window opens for the Cloudflare sign-in.
-4. The command downloads `v0.1.0` into the folder, creates the database, the file bucket and the KV namespace, makes the secret keys, publishes the site, and makes your owner account. At the end it prints the dashboard address and a sign-in link. The link works once and lasts 15 minutes.
+4. The command downloads the release (or copies your local folder) into the folder, creates the database, the file bucket and the KV namespace, makes the secret keys, publishes the site, and makes your owner account. At the end it prints the dashboard address and a sign-in link. The link works once and lasts 15 minutes.
 5. Open the link. Then follow the setup steps in the dashboard to connect Resend, so the site can send email.
 
 **Part 3: check it**

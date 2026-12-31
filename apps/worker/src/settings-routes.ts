@@ -11,6 +11,7 @@ import {
   getSiteCode,
   getSiteDesign,
   RESEND_KEY_SECRET,
+  refuseSwitchedOffCode,
   saveBotCheck,
   saveEmailSettings,
   saveResendKey,
@@ -169,10 +170,13 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     if (!parsed.success) return c.json(issue(parsed.error), 400);
     const db = createDb(c.env.DB);
     const { email, design, siteCode, site, setup } = parsed.data;
+    // Tag Manager and own code are switched off before launch (D-146): text is refused, blanks
+    // are ignored. This runs first, so a refused change saves nothing.
+    const codeChange = siteCode ? refuseSwitchedOffCode(siteCode) : undefined;
     if (site?.name !== undefined) await saveSiteName(db, actor(c), site.name);
     await saveEmailSettings(db, keyRing(c.env), actor(c), email ?? {});
     if (design) await saveSiteDesign(db, actor(c), design);
-    if (siteCode) await saveSiteCode(db, actor(c), siteCode);
+    if (codeChange) await saveSiteCode(db, actor(c), codeChange);
     if (setup?.completed) await completeSetup(db, actor(c));
     return c.json(await snapshot(c));
   });

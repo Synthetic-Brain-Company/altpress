@@ -109,6 +109,7 @@ describe("runSetup", () => {
       "workers secrets list",
       `d1 query ${DB_ID}`,
       `d1 query ${DB_ID}`,
+      `d1 query ${DB_ID}`,
     ]);
     expect(calls[0]?.args.slice(0, 2)).toEqual(["pnpm", "install"]);
   });
@@ -194,11 +195,11 @@ describe("runSetup", () => {
     );
   });
 
-  it("creates the owner with two queries that have no double quotes", async () => {
+  it("creates the owner and the agent switches with three queries that have no double quotes", async () => {
     const { runner, calls } = fakeRunner();
     await runSetup(answers, options(runner));
     const queries = calls.filter((call) => call.args[3] === "d1" && call.args[4] === "query");
-    expect(queries).toHaveLength(2);
+    expect(queries).toHaveLength(3);
     for (const query of queries) {
       const sql = query.args[query.args.indexOf("--sql") + 1] ?? "";
       expect(sql).not.toContain('"');
@@ -207,6 +208,7 @@ describe("runSetup", () => {
     }
     expect(queries[0]?.args.join(" ")).toContain("'kavya@example.test'");
     expect(queries[1]?.args.join(" ")).toContain("char(34)");
+    expect(queries[2]?.args.join(" ")).toContain("agents.controls");
   });
 
   it("prints the first sign-in link once, at the end", async () => {

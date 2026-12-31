@@ -1,4 +1,4 @@
-import { readSiteCodeForServer, type SiteCode } from "@altpress/core";
+import { readSiteCodeForServer, type SiteCode, withoutSwitchedOffCode } from "@altpress/core";
 import type { Db } from "@altpress/db";
 import { READER_HEADERS } from "./reader";
 
@@ -92,7 +92,8 @@ export async function readerPageCode(
   db: Db,
 ): Promise<{ parts: SiteCodeParts; headers: Record<string, string> }> {
   try {
-    return await buildSiteCode(await readSiteCodeForServer(db));
+    // Saved Tag Manager and own code are kept but not used (D-146).
+    return await buildSiteCode(withoutSwitchedOffCode(await readSiteCodeForServer(db)));
   } catch {
     return { parts: NONE, headers: { ...READER_HEADERS } };
   }

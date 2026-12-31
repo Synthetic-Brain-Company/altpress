@@ -37,6 +37,12 @@ export default defineConfig({
         namespace: "1002",
         simple: { limit: 5, period: 60 },
       }),
+      // Sign-in emails for one IP address and email address together (D-147). The browser tests
+      // sign in many times a minute, so they get a high limit.
+      SIGNIN_LIMITER: bindings.rateLimit({
+        namespace: "1003",
+        simple: { limit: e2e ? 1000 : 3, period: 60 },
+      }),
       MASTER_KEY: bindings.secret(),
       FINGERPRINT_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),

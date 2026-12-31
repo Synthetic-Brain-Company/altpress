@@ -4,7 +4,7 @@ An open-source blog and newsletter that writers run on their own Cloudflare acco
 
 > Your words. Your audience. On your own press.
 
-**Status:** the first version is built and tested, but it has not been tried on a real site by writers yet. Own analytics (page views, reader timeline) come after the first version. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is left.
+**Status:** the first version (blog, newsletter, import and export) is built and tested, and ready for its first real install. It has not been tried on a real site by writers yet. To test a change before a release, install from a local copy with `--from` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Own analytics (page views, reader timeline) come after the first version. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is left.
 
 ## What it does (MVP, proposed)
 

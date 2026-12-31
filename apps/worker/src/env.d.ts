@@ -16,6 +16,8 @@ declare namespace Cloudflare {
     SEARCH_LIMITER: RateLimit;
     /** Counts sign-up form posts for each reader (by a daily hash, never the IP). The limit is set in the config. */
     SUBSCRIBE_LIMITER: RateLimit;
+    /** Counts sign-in emails for each IP address and email address together (by a hash, never in plain form). The limit is set in the config. */
+    SIGNIN_LIMITER: RateLimit;
     /** The public address of this site, for example https://example.com. Sign-in links use it. */
     SITE_URL: string;
     MASTER_KEY: string;
