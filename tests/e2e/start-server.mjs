@@ -1,7 +1,9 @@
 // Starts the site for the browser tests (D-144): local only, with made-up secrets, ENV=test so
 // emails go to the fake outbox, and the sample data (owner@example.com). Playwright runs this.
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, openSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const VARS = "apps/worker/.dev.vars";
 // Made-up secrets for this computer only. A file you made yourself is left alone.
@@ -27,9 +29,19 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
     process.exit(0);
   });
 }
-const server = spawn("pnpm", ["--filter", "@altpress/worker", "dev"], { stdio: "inherit" });
+// The site writes to a file, not to our output. Its helper programs outlive it and would keep our
+// output open, so Playwright would wait for them for ever when the tests end (seen on CI).
+const LOG = join(tmpdir(), "altpress-e2e-site.log");
+const logFd = openSync(LOG, "w");
+const server = spawn("pnpm", ["--filter", "@altpress/worker", "dev"], {
+  stdio: ["ignore", logFd, logFd],
+});
+closeSync(logFd);
 server.on("exit", async (code) => {
-  if (code !== 0) process.exit(code ?? 1);
+  if (code !== 0) {
+    console.error(readFileSync(LOG, "utf8"));
+    process.exit(code ?? 1);
+  }
   for (;;) {
     await new Promise((done) => setTimeout(done, 1000));
     try {
