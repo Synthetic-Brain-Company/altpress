@@ -17,6 +17,9 @@ const launchOptions = process.env.PW_CHROMIUM_PATH
 export default defineConfig({
   testDir: "tests/e2e",
   retries: 0,
+  // One line per test, so a slow run can be followed in the CI log.
+  reporter: [["list"]],
+  globalTimeout: 20 * 60_000,
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },

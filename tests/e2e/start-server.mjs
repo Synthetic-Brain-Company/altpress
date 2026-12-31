@@ -21,23 +21,13 @@ const stopSite = () =>
   spawnSync("pnpm", ["--filter", "@altpress/worker", "exec", "astro", "dev", "stop"], {
     stdio: "ignore",
   });
-// The server may stay attached to this script (as on CI), with child programs of its own. Stop the
-// whole group, or the run never ends because they still hold its output open.
-const server = spawn("pnpm", ["--filter", "@altpress/worker", "dev"], {
-  stdio: "inherit",
-  detached: true,
-});
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     stopSite();
-    try {
-      process.kill(-server.pid, "SIGTERM");
-    } catch {
-      // It was already gone.
-    }
     process.exit(0);
   });
 }
+const server = spawn("pnpm", ["--filter", "@altpress/worker", "dev"], { stdio: "inherit" });
 server.on("exit", async (code) => {
   if (code !== 0) process.exit(code ?? 1);
   for (;;) {
