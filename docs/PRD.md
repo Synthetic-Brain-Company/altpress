@@ -73,7 +73,7 @@ Lines written as "you" or "I suggest" are notes from the planning stage to Mridu
 |---|---|---|
 | Dashboard | Your posts, drafts, subscriber count and recent activity in one place. | Must |
 | Site settings and branding | Site name, logo, colours, fonts, social links. | Must |
-| First-party analytics | Page views, top posts and where readers come from, counted by AltPress itself with no cookies and no Google. | Must |
+| First-party analytics | Page views, top posts and where readers come from, counted by AltPress itself with no cookies and no Google. | Later (Mridu moved it after the MVP, D-141) |
 | Email stats | Sent, delivered, bounced and clicks for each newsletter. | Must (opens: Later) |
 | Revenue and growth reports | Paid-subscriber money, churn, growth charts. | Later |
 
@@ -302,7 +302,7 @@ Prices read on Cloudflare's and Resend's own pages on 2026-12-13.
 4. **Move in and move out:** Substack and WordPress importers, old-link redirects, full export, daily backups.
 5. **Agent door:** public API, MCP server, agent keys with limits, approval step, activity log, llms.txt.
 6. **First two agents:** Newsletter writing agent, then Research agent.
-7. **Polish and open beta:** first-party analytics, email stats, update command, docs, then invite a few writers to try it.
+7. **Polish and open beta:** email stats, update command, docs, then invite a few writers to try it. First-party analytics come after this (D-141).
 
 **Right after MVP:** paid subscriptions, welcome emails, site search, then the CRM agent.
 

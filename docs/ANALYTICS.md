@@ -2,6 +2,8 @@
 
 Repo copy of the Claude Doc "AltPress analytics plan" (revision 15), copied on 15 Dec 2026. The pictures stay in the Claude Doc and are named below in italics where they sit. **(proposed)** From now on this file is the master: change it here, in the same PR as the code, and keep the Claude Doc only as history.
 
+**Status (31 Dec 2026):** not built, and moved to after the MVP (D-141). Only delivery numbers per issue (D-086) and link clicks per issue (D-091) exist. Everything below is the plan for later.
+
 The privacy rules in this file are hard rules. They are repeated in `CLAUDE.md` > Hard rules 4 and checked by `pnpm test:privacy`.
 
 Lines written as "you" or "I suggest" are notes from the planning stage to Mridu. A choice is settled only when it says Mridu confirmed it, or when it is marked confirmed in `docs/DECISIONS.md`.

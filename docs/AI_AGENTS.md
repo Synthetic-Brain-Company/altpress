@@ -185,7 +185,7 @@ The Editing agent is a second pair of eyes before anything goes out: it marks gr
 1. **Split the draft into claims** with the frontier model ("which sentences state a fact?").
 2. **Check each claim** first against the research pack and the writer's own past posts in Vectorize, then by a fresh search through the Research agent's tools, then against Google's fact-check database.
 3. **Grammar and style**: a LanguageTool server for fast rule checks, then the model for tone and style-guide checks.
-4. **Link check**: a Queue sends a request to each link and flags anything not returning 200.
+4. **Link check**: a Queue sends a request to each link and flags anything not returning 200. *Built differently (D-137, D-138):* a "Check the links" and a "Check the pictures" button on the letter, started by a person, with no Queue, no saved result and no agent tool. They are advice only.
 5. **Results** saved as comments on the draft in D1, so the writer sees them in the editor.
 6. **Models**: frontier model for claims and style (quality matters here); `gpt-oss-20b` for sorting claims by risk.
 
