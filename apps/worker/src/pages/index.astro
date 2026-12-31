@@ -3,12 +3,13 @@ import { env } from "cloudflare:workers";
 import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import Reader from "../layouts/Reader.astro";
-import { dateText, READER_HEADERS, siteOrigin } from "../reader";
+import { dateText, siteOrigin } from "../reader";
+import { readerPageCode } from "../site-code";
 import { siteInfo } from "../site";
 
-for (const [name, value] of Object.entries(READER_HEADERS)) Astro.response.headers.set(name, value);
-
 const db = createDb(env.DB);
+const siteCode = await readerPageCode(db);
+for (const [name, value] of Object.entries(siteCode.headers)) Astro.response.headers.set(name, value);
 const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
 const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
@@ -26,6 +27,7 @@ try {
 ---
 
 <Reader
+    code={siteCode.parts}
   title={site.siteName}
   siteName={site.siteName}
   tagline={design.tagline}

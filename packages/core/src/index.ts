@@ -326,6 +326,16 @@ export {
 export { getSetting, readSettingForServer, setSetting } from "./settings";
 export { completeSetup, getSetupState, type SetupState, saveSiteName } from "./setup";
 export {
+  DEFAULT_SITE_CODE,
+  GA_ID_PATTERN,
+  GTM_ID_PATTERN,
+  getSiteCode,
+  MAX_SITE_CODE_LENGTH,
+  readSiteCodeForServer,
+  type SiteCode,
+  saveSiteCode,
+} from "./site-code";
+export {
   DEFAULT_SITE_DESIGN,
   DESIGN_ACCENTS,
   DESIGN_HEADINGS,

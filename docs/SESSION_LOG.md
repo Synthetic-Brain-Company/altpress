@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 125: Site code, Google Analytics and Tag Manager (branch `feat/site-code`)
+
+**Date:** 2026-12-31
+**Scope:** "have we updated the setup pages where authors will put the Exa API key? We also need options to include Google Tag Manager and Google Analytics ids ... Also need code/snippet injection in the header and body. For this make a decision, then update the relevant docs and then write code."
+**Assumptions:** Mridu chose the recommended answer to four questions: a new Settings > Site code page, Owner and person only, a narrow security rule for Google IDs and a wide one only for custom code, and the code loads for everyone with a consent warning to the owner. I added: three code boxes of up to 10,000 characters, the ID patterns in D-142, and reader pages only (five pages, not feeds, admin or emails).
+**Done:** D-142 and the docs first (API, SECURITY, ARCHITECTURE, ANALYTICS, PRD, SCREENS 29, ROADMAP). Then: `site-code.ts` in core (get, save, read for the server), the page code and header builder in the worker (`readerPageCode`, SHA-256 pinned start-up scripts), the layout and the five reader pages, `siteCode` on `GET` and `PATCH /settings`, the Site code page, the settings menu and route, and a line on the Exa key in wizard step 5. Tests: 22 Workers tests, 1 approval file (6 tests), dashboard tests. Mutation check: 19 changes, 1 survived (GTM minimum length), a test was added and now kills it.
+**Not tried:** a real Google Analytics or Tag Manager ID on a real site, and a real browser. The security rule for Tag Manager (`'strict-dynamic'` plus a hash) is built from Google's docs and has not been seen working.
+**Status:** Complete
+
+---
+
 ## Session 124: Bring the status docs up to date (branch `docs/refresh-status`)
 
 **Date:** 2026-12-31

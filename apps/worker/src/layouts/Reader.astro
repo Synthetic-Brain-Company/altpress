@@ -22,6 +22,8 @@ interface Props {
   query?: string;
   /** Show the newsletter sign-up form under the page (the "Show the sign-up form" site design choice). */
   signup?: boolean;
+  /** Code the owner added on Settings > Site code (D-142). Empty unless they set something. */
+  code?: { head: string; bodyStart: string; bodyEnd: string };
 }
 
 const {
@@ -39,6 +41,7 @@ const {
   noindex,
   query,
   signup,
+  code,
 } = Astro.props;
 const colours = accentFor({ accent });
 const canonical = origin && path ? `${origin}${path}` : undefined;
@@ -138,8 +141,10 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       ul.posts mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; }
     </style>
+    {code && code.head !== "" && <Fragment set:html={code.head} />}
   </head>
   <body>
+    {code && code.bodyStart !== "" && <Fragment set:html={code.bodyStart} />}
     <div class="wrap">
       <header class="site">
         <a class="name" href="/">{siteName}</a>
@@ -166,5 +171,6 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
         )}
       </main>
     </div>
+    {code && code.bodyEnd !== "" && <Fragment set:html={code.bodyEnd} />}
   </body>
 </html>

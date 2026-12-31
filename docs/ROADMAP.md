@@ -115,4 +115,4 @@ Done when: a few writers run their own AltPress and have updated it at least onc
 
 ## Right after the MVP
 
-Own analytics (D-141), paid subscriptions (Razorpay, then Stripe), welcome emails, site search, the CRM agent, outgoing webhooks, a "Deploy to Cloudflare" button.
+Own analytics (D-141), a reader consent banner, paid subscriptions (Razorpay, then Stripe), welcome emails, site search, the CRM agent, outgoing webhooks, a "Deploy to Cloudflare" button.

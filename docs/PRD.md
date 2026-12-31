@@ -75,6 +75,7 @@ Lines written as "you" or "I suggest" are notes from the planning stage to Mridu
 | Site settings and branding | Site name, logo, colours, fonts, social links. | Must |
 | First-party analytics | Page views, top posts and where readers come from, counted by AltPress itself with no cookies and no Google. | Later (Mridu moved it after the MVP, D-141) |
 | Email stats | Sent, delivered, bounced and clicks for each newsletter. | Must (opens: Later) |
+| Google Analytics, Tag Manager and code snippets | Paste a Google Analytics or Tag Manager ID, or code for the header or body of the reader site. Owner only. Added by Mridu on 31 Dec 2026 (D-142). | Must |
 | Revenue and growth reports | Paid-subscriber money, churn, growth charts. | Later |
 
 ### 5. Self-hosting and setup

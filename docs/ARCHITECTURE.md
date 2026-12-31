@@ -92,7 +92,7 @@ What this means for AltPress:
 - **React**, as one Astro page at `/admin` that loads the whole dashboard in the browser (Astro calls this a client-only island). Inside it, TanStack Router for screens and TanStack Query for data.
 - **Hono** handles every JSON route: the API, MCP, sign-in and webhooks.
 
-**How a reader page is made.** Astro runs the page on the server inside the Worker, reads the post from D1 in one batch, and returns plain HTML and CSS. No JavaScript is sent unless a part needs it (the subscribe box, the search box). The HTML is then cached at the edge (see Data).
+**How a reader page is made.** Astro runs the page on the server inside the Worker, reads the post from D1 in one batch, and returns plain HTML and CSS. No JavaScript is sent unless a part needs it (the subscribe box, the search box) or the owner has added a Google ID or code on Settings > Site code (D-142). The code is read once with the page and put in the head and body by the reader layout; the content policy for the page is built from the same setting. The HTML is then cached at the edge (see Data).
 
 **How the dashboard works.** The `/admin` page loads one React app. The app talks only to `/api/v1`, the same public API that agents use. So every button in the dashboard is also an API call an agent can make. That is how "every dashboard action can be done by an agent" from the MVP plan becomes true by design, not by extra work.
 
