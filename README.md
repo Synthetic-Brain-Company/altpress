@@ -4,7 +4,7 @@ An open-source blog and newsletter that writers run on their own Cloudflare acco
 
 > Your words. Your audience. On your own press.
 
-**Status:** planning is done and no app code exists yet. This repo holds the plan and the rules for building it. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** the first version is built and tested, but it has not been tried on a real site by writers yet. Own analytics (page views, reader timeline) come after the first version. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is left.
 
 ## What it does (MVP, proposed)
 

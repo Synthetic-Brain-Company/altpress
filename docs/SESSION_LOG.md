@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 124: Bring the status docs up to date (branch `docs/refresh-status`)
+
+**Date:** 2026-12-31
+**Scope:** "update the out of date docs based on what we have discussed. Analytics will come later."
+**Assumptions:** "Done" in the phase table means built and tested here, not tried on a real site. Phase 0 stays "In progress" because Mridu's tasks are open. I changed the Status line in `CLAUDE.md` because it said no code exists.
+**Done:** README, CLAUDE.md status line, ROADMAP (table, a "Where we are" section, phase 7, after the MVP), PRD (analytics row and build order), ANALYTICS (status note), DEPLOYMENT (CI paragraph), TESTING (privacy and e2e notes), AI_AGENTS (link check note), D-141. Docs only, so no changeset.
+**Found while reading:** `pnpm test:privacy` and `pnpm test:e2e` run no tests, `pnpm size` is a placeholder, and CI lacks the additive-migration check, the upgrade test and the dry-run build. Earlier "privacy: pass" results in the PRs only meant "no files". The privacy rules are still tested in `apps/worker/test` (for example `consent.test.ts`).
+**Status:** Complete
+
+---
+
 ## Session 123: Stop the wide picture warning (branch `fix/picture-check-wide`)
 
 **Date:** 2026-12-31

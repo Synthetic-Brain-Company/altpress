@@ -6,6 +6,34 @@ States: Not started · In progress · Done · Blocked
 
 | Phase | What | State |
 |---|---|---|
+| 0 | Repo setup | In progress (branch protection, the CLA bot and Renovate are Mridu's) |
+| 1 | Base: setup command, tables, owner sign-in, roles, settings | Done |
+| 2 | Write and publish | Done |
+| 3 | Newsletter | Done |
+| 4 | Move in and move out | Done |
+| 5 | Agent door | Done |
+| 6 | First two agents | In progress (a real run with Exa and Workers AI is left) |
+| 7 | Polish and open beta | In progress (own analytics moved after the MVP, owner docs and the beta are left) |
+
+"Done" means built and tested here. It does not mean tried on a real site. Phase 0 is not "Done" because Mridu's own tasks are still open.
+
+## Where we are (31 Dec 2026)
+
+**Not in place yet:**
+- Own analytics (site script, page views, reader timeline, Attention Score). Mridu moved them after the MVP (D-141). Only delivery numbers (D-086) and link clicks (D-091) exist.
+- Browser tests. `tests/e2e/` does not exist, and the end-to-end job passes with no tests. The journeys in `docs/TESTING.md` are not written.
+- A privacy test suite. `tests/privacy/` does not exist, so `pnpm test:privacy` passes with no files. Some privacy rules are tested inside `apps/worker/test` (consent, no IP stored), but not as that suite.
+- Size budgets. `pnpm size` only prints a notice.
+- In CI: the additive-migration check, the upgrade test, and the dry-run build. The dry-run build is run by hand before each PR.
+- Owner docs (a getting-started guide).
+
+**Never run for real:** Exa and Workers AI, a real Resend send of the test email, the first copy made by the real Images binding for email, real MCP clients (Claude, ChatGPT), and most new screens in a real browser (the trash lists, the publish warning, "Send a test to me", "Check the links", "Check the pictures").
+
+**Only Mridu can do:** branch protection, the CLA bot and its legal text, Renovate, GitHub secrets, a staging site, the AGPL text in `LICENSE`, the consent decision, Turnstile keys.
+
+**Next, in the order I would take it:** try the built parts on a real site and fix what breaks, then the browser tests and the privacy suite, then owner docs, then the beta with a few writers. Own analytics come after that.
+
+---|---|---|
 | 0 | Repo setup | In progress |
 | 1 | Base: setup command, tables, owner sign-in, roles, settings | In progress |
 | 2 | Write and publish | Not started |
@@ -79,7 +107,7 @@ Done when: each agent makes a useful draft, stays inside its budget, and can't p
 
 ## Phase 7: Polish and open beta
 
-Own analytics as in `docs/ANALYTICS.md` (pixel, link redirect, site script, timeline, Attention Score), email stats, the update command, owner docs. Invite a few writers.
+Email stats (built: delivery numbers D-086 and link clicks D-091), the update command (built, D-061), owner docs, invite a few writers. Own analytics from `docs/ANALYTICS.md` (site script, page views, timeline, Attention Score) moved to after the MVP (D-141).
 
 Done when: a few writers run their own AltPress and have updated it at least once.
 
@@ -87,4 +115,4 @@ Done when: a few writers run their own AltPress and have updated it at least onc
 
 ## Right after the MVP
 
-Paid subscriptions (Razorpay, then Stripe), welcome emails, site search, the CRM agent, outgoing webhooks, a "Deploy to Cloudflare" button.
+Own analytics (D-141), paid subscriptions (Razorpay, then Stripe), welcome emails, site search, the CRM agent, outgoing webhooks, a "Deploy to Cloudflare" button.

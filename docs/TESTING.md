@@ -61,6 +61,8 @@ A failing approval test means the change lets software act without a person. Fix
 
 ## The privacy tests (`pnpm test:privacy`)
 
+**Status (31 Dec 2026):** `tests/privacy/` does not exist yet, so this command passes with no files. Some of these rules are tested inside `apps/worker/test` (for example `consent.test.ts`), but not as one suite. The site script does not exist yet either (D-141).
+
 - The reader site sets no cookies and writes nothing to localStorage or IndexedDB. Session storage is used only after a consented email link.
 - No D1 table, queue message or log line holds an IP address. The test sends requests with a known IP and searches everything for it.
 - A subscriber without level-2 consent gets an email with no pixel and no personal link codes.
@@ -83,6 +85,8 @@ Real export files in `tests/fixtures/`: a Substack export zip and a WordPress WX
 ---
 
 ## End-to-end journeys (`pnpm test:e2e`)
+
+**Status (31 Dec 2026):** none of these are written. `tests/e2e/` does not exist, and the CI job passes with no tests.
 
 Each one runs in light and dark, at a phone width and a desktop width, with axe-core on every screen:
 

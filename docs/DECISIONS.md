@@ -1724,3 +1724,12 @@ Entry format:
 - The API answer is the same shape. Only the `notes` text for a wide picture is gone, and `status` is `ok` for a wide picture with no other problem. No field was removed or renamed. `WIDE_IMAGE_PIXELS` was removed from `packages/core` (it was only used by the check).
 - The D-138 tests that checked the wide warning were changed on Mridu's word: "warns about a picture wider than 1200 pixels, and only above" and "looks at the width and not the height" became one test that says a wide picture is `ok`. "gives all the notes for one picture" now expects 2 notes, not 3.
 
+## D-141: Own analytics move after the MVP, and the status docs are brought up to date
+
+**Status:** Accepted (Mridu, 31 Dec 2026: "Analytics will come later")
+**Decision:**
+- First-party analytics (site script, page views, top posts, reader timeline, Attention Score, `docs/ANALYTICS.md`) are moved from the MVP to right after it. `docs/PRD.md` lists the row as "Later". Email stats stay in the MVP: delivery numbers (D-086) and link clicks per issue (D-091) are built. The opens pixel and reader-level tracking wait with the analytics.
+- The privacy rules in `docs/ANALYTICS.md` and `CLAUDE.md` (Hard rules 4) stay as they are. They apply to anything built later.
+- The out-of-date status lines were corrected: `README.md`, the Status line in `CLAUDE.md` (it said no code exists), the phase table and phase 7 in `docs/ROADMAP.md`, the CI paragraph in `docs/DEPLOYMENT.md`, and notes in `docs/TESTING.md` and `docs/AI_AGENTS.md`.
+- **Things the update found that were not written down:** `pnpm test:privacy` and `pnpm test:e2e` pass with no test files, because `tests/privacy/` and `tests/e2e/` do not exist. `pnpm size` only prints a notice, so no size budget is checked. CI has no additive-migration check, no upgrade test and no dry-run build. They are now listed in `docs/ROADMAP.md` under "Where we are".
+
