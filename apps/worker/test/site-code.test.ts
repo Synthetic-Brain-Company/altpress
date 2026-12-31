@@ -459,8 +459,8 @@ describe("where the code is wired in", () => {
     expect(at("set:html={code.head}")).toBeGreaterThan(at("</style>"));
     expect(at("set:html={code.head}")).toBeLessThan(at("</head>"));
     expect(at("set:html={code.bodyStart}")).toBeGreaterThan(at("<body>"));
-    expect(at("set:html={code.bodyStart}")).toBeLessThan(at('<div class="wrap">'));
-    expect(at("set:html={code.bodyEnd}")).toBeGreaterThan(at("</main>"));
+    expect(at("set:html={code.bodyStart}")).toBeLessThan(at("<slot />"));
+    expect(at("set:html={code.bodyEnd}")).toBeGreaterThan(at("<slot />"));
     expect(at("set:html={code.bodyEnd}")).toBeLessThan(at("</body>"));
   });
 

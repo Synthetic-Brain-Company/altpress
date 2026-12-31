@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 129: Margin reader theme (branch `feat/theme-margin`)
+
+**Date:** 2026-12-31
+**Scope:** Prompt A, step 1: the small MIT theme kit, the Margin theme on all MVP reader pages, Margin as default, rename `theme-default` to `theme-margin`.
+**Done:**
+- `packages/theme-kit` (view types, `escapeHtml`, `contrastRatio`) and `packages/theme-margin` (CSS, markup, three font files with OFL text). Decision D-149.
+- Reader pages use views and the theme: home, post and plain pages, category, tag, search, not found. Sign-up steps and email choice pages are themed by `plain-page.ts`.
+- CSP has `font-src 'self'` (reader and sign-up pages). Guard hook and licence check know the new names. CLAUDE.md repo map, README, CONTRIBUTING, DEPLOYMENT updated.
+- Tests: theme-kit and theme-margin unit tests (contrast of every pair, no script, escaping, weight), Workers test for the themed small pages, `tests/e2e/reader.spec.ts` (axe on 8 pages in light and dark, wide and narrow, no script, no cookie, nothing from outside, menu, focus, dark follows device).
+- Changeset `theme-margin.md` (patch).
+**Not tried:** a real site. No picture of the design PDF pages 32 to 38 (404, dark mode, phone views) was compared by eye. Italic body text uses one italic file (weight 400).
+**Next:** merge, then `feat/theme-concrete`, and `feat/sample-content`.
+
 ## Session 128: MVP launch prep (branch `chore/mvp-launch-prep`)
 
 **Date:** 2026-12-31

@@ -5,8 +5,6 @@ import { siteInfo } from "./site";
 import { escapeHtml, page } from "./subscribe-routes";
 import { readUnsubscribeToken } from "./unsubscribe-token";
 
-const BUTTON = 'style="font: inherit; padding: 0.5rem 1rem"';
-
 function missing() {
   return page(
     "This link does not work",
@@ -35,7 +33,7 @@ export function unsubscribeRoutes() {
       "Stop these emails",
       `<form method="post" action="/unsubscribe/${encodeURIComponent(c.req.param("token"))}">
 <p>Press the button and we will never email you about ${escapeHtml(siteName)} again.</p>
-<p><button type="submit" ${BUTTON}>Stop these emails</button></p>
+<p><button type="submit">Stop these emails</button></p>
 </form>`,
     );
   });

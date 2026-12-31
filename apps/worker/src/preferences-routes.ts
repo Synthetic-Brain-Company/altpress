@@ -20,8 +20,6 @@ import { siteInfo } from "./site";
 import { overSubscribeLimit } from "./subscribe-limit";
 import { escapeHtml, page } from "./subscribe-routes";
 
-const BUTTON = 'style="font: inherit; padding: 0.5rem 1rem"';
-
 /**
  * The reader's own choices (D-093): `/preferences` asks for an address and mails a link, and
  * `/preferences/{code}` lets the reader say yes or no to reading insights. A reader is known by
@@ -40,7 +38,7 @@ export function preferencesRoutes() {
       `<p>Enter the address you get our emails at. We will send a link to it. The link works for ${PREFERENCES_LINK_MINUTES} minutes.</p>
 <form method="post" action="/preferences">
 <p><label>Email address <input type="email" name="email" required autocomplete="email"></label></p>
-<p><button type="submit" ${BUTTON}>Send me the link</button></p>
+<p><button type="submit">Send me the link</button></p>
 </form>`,
     ),
   );
@@ -102,7 +100,7 @@ export function preferencesRoutes() {
       "Your email choices",
       `<form method="post" action="/preferences/${encodeURIComponent(c.req.param("token"))}">
 <p><label><input type="checkbox" name="readingInsights" value="yes"${yes ? " checked" : ""}> ${escapeHtml(READING_INSIGHTS_WORDING.text(siteName))}</label></p>
-<p><button type="submit" ${BUTTON}>Save my choice</button></p>
+<p><button type="submit">Save my choice</button></p>
 </form>
 <p>To stop all emails, use the unsubscribe link at the bottom of any email.</p>`,
     );

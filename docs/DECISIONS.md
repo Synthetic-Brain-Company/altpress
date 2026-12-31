@@ -1827,3 +1827,18 @@ Entry format:
 - If the step fails, setup says so and tells the owner to pause the agents in the dashboard.
 - No migration, no API change.
 
+
+## D-149: Margin is the default reader theme, built on a small MIT theme kit
+
+**Date:** 2026-12-31. **Status:** Accepted by Mridu's brief (Prompt A, Margin first).
+
+- `packages/theme-default` is renamed `packages/theme-margin`. A new `packages/theme-kit` (MIT) holds the view types, `escapeHtml` and `contrastRatio`. A theme imports only Astro and the kit, never core, editor or db. `scripts/licences.mjs` and the guard hook know both names.
+- The app hands the theme finished HTML (the post body) and plain view objects. `apps/worker/src/theme.ts` builds them. The app keeps `<head>`, the security headers, caching and image sizes. The theme adds its CSS, its markup and its fonts.
+- Margin pages built: home, post (also plain pages), one category, one tag, search results, page not found. The sign-up steps and the email choices pages (check your email, confirm, manage subscription, unsubscribe) wear the same header, footer and CSS. A small middleware (`plain-page.ts`) wraps them, so the code of those pages and how they work did not change.
+- Waits until after the MVP: all categories, all tags, the newsletter sign-up page, the newsletter archive, one issue on the web, the author page, the paid post page, "pause for a month". The other three themes (Concrete and the rest) come after Margin is merged.
+- Light and dark come from one CSS file with `light-dark()`. The reader's device decides. There is no switch, because the reader site may not set cookies or use storage.
+- Fonts: Source Serif 4 and Inter, both OFL, self-hosted, Latin subset, only the weights used, `font-display: swap`, with the OFL text next to them. The files were cut from the official Google Fonts copies. The CSP now has `font-src 'self'`. Still no script, no frame, no other domain.
+- Header links go only to pages that exist: Home, Search, Subscribe. The footer has RSS, Search and Manage subscription. Reading time shows only when the owner leaves "show reading time" on.
+- The existing accent setting maps to the Margin accent (indigo is the Margin blue). "Headings: sans" uses Inter for titles. The old `design.theme` field (paper, column, ledger) only drives the dashboard preview. It is untouched. A real theme choice is part of the Concrete work.
+- Checks: every colour pair passes 4.5 to 1 in both modes for all five accents (tests in `theme-kit` and `theme-margin`); axe on every page in both modes at 1280 and 390 pixels; no script, no cookie, nothing from another address; weight with fonts under 80 KB before pictures (fonts 69 KB, and a long post is under 10 KB sent).
+- No API change, no migration.

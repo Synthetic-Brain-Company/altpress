@@ -5,11 +5,13 @@ import {
   readSiteDesignForServer,
   searchPublishedPosts,
 } from "@altpress/core";
+import { escapeHtml } from "@altpress/theme-kit";
 import { createDb } from "@altpress/db";
 import Reader from "../layouts/Reader.astro";
-import { dateText, siteOrigin, snippetParts } from "../reader";
+import { siteOrigin, snippetParts } from "../reader";
 import { readerPageCode } from "../site-code";
 import { siteInfo } from "../site";
+import { rowView, siteView, theme } from "../theme";
 
 const db = createDb(env.DB);
 const siteCode = await readerPageCode(db);
@@ -30,34 +32,21 @@ if (query) {
 ---
 
 <Reader
-    code={siteCode.parts}
+  code={siteCode.parts}
   title={`Search | ${site.siteName}`}
   siteName={site.siteName}
-  tagline={design.tagline}
   path="/search"
   origin={siteOrigin(env.SITE_URL)}
   accent={design.accent}
-  headings={design.headings}
-  query={query}
   noindex
 >
-  <h1>Search</h1>
-  {!query ? (
-    <p>Type a word or two to search the posts on this site.</p>
-  ) : hits.length === 0 ? (
-    <p>No posts found for “{query}”. Try fewer or different words.</p>
-  ) : (
-    <>
-      <p class="meta">{hits.length === 1 ? "1 post" : `${hits.length} posts`} found for “{query}”.</p>
-      <ul class="posts">
-        {hits.map((post) => (
-          <li>
-            <h2><a href={`/${post.slug}`}>{post.title}</a></h2>
-            <p>{snippetParts(post.snippet).map((part) => part.hit ? <mark>{part.text}</mark> : part.text)}</p>
-            <p><time datetime={post.publishedAt.toISOString()}>{dateText(post.publishedAt)}</time></p>
-          </li>
-        ))}
-      </ul>
-    </>
-  )}
+  <Fragment set:html={theme.search(siteView(site, design, "search"), {
+    query,
+    hitCount: query ? hits.length : null,
+    rows: hits.map((post) => rowView(post, {
+      summaryHtml: snippetParts(post.snippet)
+        .map((part) => (part.hit ? `<mark>${escapeHtml(part.text)}</mark>` : escapeHtml(part.text)))
+        .join(""),
+    })),
+  })} />
 </Reader>

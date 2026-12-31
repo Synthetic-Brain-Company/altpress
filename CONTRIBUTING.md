@@ -21,7 +21,7 @@ The full rules are in [CLAUDE.md](CLAUDE.md). They apply to people and to AI age
 6. Run the checks in [README.md](README.md#work-on-the-code), plus any listed in [docs/TESTING.md](docs/TESTING.md) for the parts you touched.
 7. Open a pull request into `main`. Its title is a conventional commit line, for example `feat: add magic link sign-in`.
 
-Ask before you add a package. Its licence must work with AGPL-3.0. Code in `packages/sdk` and `packages/theme-default` is MIT and must not import from any other AltPress package.
+Ask before you add a package. Its licence must work with AGPL-3.0. Code in `packages/sdk`, `packages/theme-kit` and `packages/theme-margin` is MIT and must not import from any other AltPress package.
 
 ## Rules that are never relaxed
 

@@ -19,6 +19,7 @@ import { keysRoutes } from "./keys-routes";
 import { mcpRoute } from "./mcp-route";
 import { mediaFileRoute, mediaRoutes } from "./media-routes";
 import { type NewsletterRouteOptions, newsletterRoutes } from "./newsletter-routes";
+import { plainPageTheme } from "./plain-page";
 import { postsRoutes } from "./posts-routes";
 import { preferencesRoutes } from "./preferences-routes";
 import { type ResearchRouteOptions, researchRoutes } from "./research-routes";
@@ -52,6 +53,9 @@ export function createApp(
   } = {},
 ) {
   const app = new Hono<{ Bindings: Env }>();
+
+  // The sign-up and email choice pages get the site theme (D-149).
+  app.use("*", plainPageTheme);
 
   app.get("/api/v1/health", (c) => c.json({ ok: true }));
 

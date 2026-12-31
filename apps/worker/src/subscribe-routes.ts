@@ -12,6 +12,7 @@ import { createDb } from "@altpress/db";
 import type { ResendAdmin } from "@altpress/email";
 import { Hono } from "hono";
 import { emailFor } from "./email";
+import { PLAIN_TITLE_HEADER } from "./plain-page";
 import { siteOrigin } from "./reader";
 import { gateFetch } from "./resend-gate";
 import { siteInfo } from "./site";
@@ -25,7 +26,7 @@ const HEADERS = {
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
   "content-security-policy":
-    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "referrer-policy": "no-referrer",
 };
 
@@ -33,19 +34,15 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/**
+ * A small page: a title and the words of the page. `plainPageTheme` (plain-page.ts) puts it into
+ * the site's theme before it is sent.
+ */
 export function page(title: string, body: string, status = 200): Response {
-  return new Response(
-    `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title></head>
-<body style="font-family: system-ui, sans-serif; max-width: 36rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5">
-<h1>${escapeHtml(title)}</h1>
-${body}
-<p><a href="/">Back to the home page</a></p>
-</body>
-</html>`,
-    { status, headers: HEADERS },
-  );
+  return new Response(body, {
+    status,
+    headers: { ...HEADERS, [PLAIN_TITLE_HEADER]: encodeURIComponent(title) },
+  });
 }
 
 /** What the subscribe form sent: a form post from the reader site, or JSON from a script. */
@@ -77,7 +74,7 @@ async function readBody(
 const CHALLENGE_HEADERS = {
   ...HEADERS,
   "content-security-policy":
-    "default-src 'none'; script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 };
 
 /** The step page: a Turnstile check, with the email carried along. Only this page loads Turnstile, so reader pages stay free of scripts. */
@@ -88,7 +85,7 @@ function challengePage(email: string, siteKey: string): Response {
 <form method="post" action="/subscribe">
 <input type="hidden" name="email" value="${escapeHtml(email)}">
 <div class="cf-turnstile" data-sitekey="${escapeHtml(siteKey)}"></div>
-<p><button type="submit" style="font: inherit; padding: 0.5rem 1rem">Subscribe</button></p>
+<p><button type="submit">Subscribe</button></p>
 </form>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`,
   );
@@ -231,7 +228,7 @@ export function subscribeRoutes(
       "Confirm your subscription",
       `<form method="post" action="/confirm/${encodeURIComponent(token)}">
 <p><label><input type="checkbox" name="readingInsights" value="yes"> ${escapeHtml(READING_INSIGHTS_WORDING.text(siteName))}</label></p>
-<p><button type="submit" style="font: inherit; padding: 0.5rem 1rem">Confirm my subscription</button></p>
+<p><button type="submit">Confirm my subscription</button></p>
 </form>`,
     );
   });

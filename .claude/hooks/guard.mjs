@@ -83,8 +83,8 @@ if (tool === "Edit" || tool === "Write" || tool === "MultiEdit") {
   }
 
   // Licence boundary: MIT packages never import AGPL packages.
-  const isMitPackage = /\/packages\/(theme-default|sdk)\//.test(file) || /\/embed\//.test(file);
-  const agplImport = /from\s+["']@altpress\/(?!sdk|theme-default)[\w-]+["']|require\(\s*["']@altpress\/(?!sdk|theme-default)[\w-]+["']\s*\)/;
+  const isMitPackage = /\/packages\/(theme-margin|theme-kit|sdk)\//.test(file) || /\/embed\//.test(file);
+  const agplImport = /from\s+["']@altpress\/(?!sdk|theme-kit|theme-margin)[\w-]+["']|require\(\s*["']@altpress\/(?!sdk|theme-kit|theme-margin)[\w-]+["']\s*\)/;
   if (isMitPackage && agplImport.test(newText)) {
     deny("MIT packages can't import AGPL packages (CLAUDE.md > Hard rules 8).");
   }
