@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 123: Stop the wide picture warning (branch `fix/picture-check-wide`)
+
+**Date:** 2026-12-31
+**Scope:** "go with stopping the wide picture warning" (the question in PR #127).
+**Assumptions:** only the width warning goes. The big file warning stays, because a PNG copy can still be heavy (D-140).
+**Done:** removed the width note and `WIDE_IMAGE_PIXELS` from the picture check, the help text, API.md. D-140. Changeset added.
+**Existing tests changed (Mridu named this change):** in `apps/worker/test/letter-image-check.test.ts` two tests became one ("does not warn about a wide picture"), and "gives all the notes for one picture" expects 2 notes. In `letter-image-check.test.ts` (dashboard) the help text line lost "very wide pictures".
+**Status:** Complete
+
+---
+
 ## Session 122: Smaller pictures in the email (branch `feat/email-smaller-pictures`)
 
 **Date:** 2026-12-30

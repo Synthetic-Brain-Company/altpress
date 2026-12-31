@@ -7,13 +7,11 @@ import { type Actor, assertAllowed } from "./permissions";
 export const MAX_CHECKED_IMAGES = 30;
 /** A file bigger than this is slow to load in an email. */
 export const HEAVY_IMAGE_BYTES = 500_000;
-/** An email is 600 pixels wide. Twice that is enough for a sharp screen. */
-export const WIDE_IMAGE_PIXELS = 1200;
 
 /**
  * What the check found for one picture.
  * - `broken`: the file is not on the site, so the letter would show an empty box.
- * - `warning`: it works, and something is worth a look (big file, very wide, no alt text).
+ * - `warning`: it works, and something is worth a look (big file, no alt text).
  * - `ok`: nothing to say.
  */
 export type ImageStatus = "ok" | "warning" | "broken";
@@ -89,11 +87,6 @@ export async function checkImages(
     if (file.bytes > HEAVY_IMAGE_BYTES) {
       notes.push(
         `The file is ${sizeWords(file.bytes)}. A big picture makes the email slow to open. Try a smaller one.`,
-      );
-    }
-    if (file.width > WIDE_IMAGE_PIXELS) {
-      notes.push(
-        `It is ${file.width} pixels wide. An email shows it at 600 pixels, or 1200 on a sharp screen.`,
       );
     }
     if (picture.alt === "") {

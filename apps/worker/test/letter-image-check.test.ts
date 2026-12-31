@@ -217,26 +217,17 @@ describe("POST /api/v1/newsletter-drafts/{id}/image-check", () => {
     expect((await run(letter.id)).images[0]?.notes[0]).toContain("The file is 1.3 MB.");
   });
 
-  it("warns about a picture wider than 1200 pixels, and only above", async () => {
+  it("does not warn about a wide picture, because the email sends a smaller copy (D-139)", async () => {
     const letter = await makeLetter();
     await addPicture(1, { width: 3000, height: 2000 });
-    await addPicture(2, { width: 1200, height: 800 });
+    await addPicture(2, { width: 20_000, height: 100 });
     await setPictures(letter.postId, [{ src: at(1) }, { src: at(2) }]);
     const found = await run(letter.id);
-    expect(found.images[0]).toMatchObject({ status: "warning" });
-    expect(found.images[0]?.notes).toEqual([
-      "It is 3000 pixels wide. An email shows it at 600 pixels, or 1200 on a sharp screen.",
+    expect(found.images.map((i) => [i.status, i.notes])).toEqual([
+      ["ok", []],
+      ["ok", []],
     ]);
-    expect(found.images[1]?.status).toBe("ok");
-  });
-
-  it("looks at the width and not the height", async () => {
-    const letter = await makeLetter();
-    await addPicture(1, { width: 800, height: 3000 });
-    await addPicture(2, { width: 3000, height: 500 });
-    await setPictures(letter.postId, [{ src: at(1) }, { src: at(2) }]);
-    const found = await run(letter.id);
-    expect(found.images.map((i) => i.status)).toEqual(["ok", "warning"]);
+    expect(found.images[0]).toMatchObject({ width: 3000, height: 2000 });
   });
 
   it("warns about a picture with no alt text", async () => {
@@ -261,7 +252,9 @@ describe("POST /api/v1/newsletter-drafts/{id}/image-check", () => {
     await setPictures(letter.postId, [{ src: at(1), alt: "" }]);
     const found = await run(letter.id);
     expect(found.images[0]?.status).toBe("warning");
-    expect(found.images[0]?.notes).toHaveLength(3);
+    expect(found.images[0]?.notes).toHaveLength(2);
+    expect(found.images[0]?.notes[0]).toContain("The file is 2 MB.");
+    expect(found.images[0]?.notes[1]).toContain("no alt text");
   });
 
   it("says a picture whose file is gone is missing", async () => {

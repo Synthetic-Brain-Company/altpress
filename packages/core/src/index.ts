@@ -141,7 +141,6 @@ export {
   type ImageResult,
   type ImageStatus,
   MAX_CHECKED_IMAGES,
-  WIDE_IMAGE_PIXELS,
 } from "./image-check";
 export { IMAGE_TYPES, type ImageInfo, type ImageType, readImageInfo } from "./image-info";
 export {

@@ -1714,3 +1714,13 @@ Entry format:
 - **No migration, no new package, no change to a stored post.** The post still holds the original address. Old issues that were already sent keep their original links.
 - **The picture check (D-138) is not changed yet.** It still warns about a file over 500,000 bytes and a picture over 1200 pixels wide, and says "Try a smaller one". For a picture wider than 1200 pixels that advice is no longer needed, because the email now shrinks it. I left the words alone because the tests of D-138 check them. Mridu to say if the check should stop warning about wide pictures.
 - **Not built:** making the copies in advance at send time, a copy of a picture 1200 wide or less (a heavy file of that width is still sent as it is), AVIF, and a smaller width for the email on a phone.
+
+## D-140: The picture check stops warning about wide pictures
+
+**Status:** Proposed (Mridu asked for it on 31 Dec 2026)
+**Decision:**
+- Since D-139 the email sends a 1200 pixel copy of any picture wider than 1200 pixels, so a wide picture is no longer a problem for the reader. "Check the pictures" (D-138) no longer warns about width. The picture's width and height are still shown.
+- The "big file" warning stays (a file over 500,000 bytes). It is not removed for wide pictures, because a PNG copy keeps its type and can still be heavy. The check looks at the original file, so it may warn a little more than needed for a wide photo that shrinks well.
+- The API answer is the same shape. Only the `notes` text for a wide picture is gone, and `status` is `ok` for a wide picture with no other problem. No field was removed or renamed. `WIDE_IMAGE_PIXELS` was removed from `packages/core` (it was only used by the check).
+- The D-138 tests that checked the wide warning were changed on Mridu's word: "warns about a picture wider than 1200 pixels, and only above" and "looks at the width and not the height" became one test that says a wide picture is `ok`. "gives all the notes for one picture" now expects 2 notes, not 3.
+

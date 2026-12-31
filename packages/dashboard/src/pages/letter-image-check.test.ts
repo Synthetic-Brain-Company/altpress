@@ -179,7 +179,7 @@ describe("LetterImageCheck", () => {
   });
 
   it("says what it looks for and that it is only advice", () => {
-    expect(html).toContain("big files, very wide pictures, missing alt text and missing files");
+    expect(html).toContain("big files, missing alt text and missing files");
     expect(html).toContain("It is only advice. It does not stop you from sending.");
   });
 
