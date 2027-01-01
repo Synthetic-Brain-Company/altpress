@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 136: post settings panel and the address (branch `fix/settings-panel-buttons`)
+
+**Date:** 2027-01-01
+**Scope:** Mridu sent a picture of the post settings panel (cover buttons squeezed), then said the address does not follow the title and should not come last. Decision D-156.
+**Done:**
+- Cover buttons stay on one line; the row wraps. A draft's address follows its title (server rule in `packages/core`), the panel shows the new address at once, and the Address field is first in the panel.
+- Tests written first and seen to fail: the browser test for the buttons, and 3 of the 9 server tests.
+**Not tried:** a real browser at the same zoom and font as Mridu's screen (the buttons were checked at a 320 px window).
+**Next:** analytics. Mridu asked for a plan from `docs/ANALYTICS.md`, no code yet.
+
 ## Session 135: prettier setup output (branch `feat/pretty-setup-output`)
 
 **Date:** 2027-01-01

@@ -1915,3 +1915,13 @@ Entry format:
 - **Old Windows consoles** get `+`, `x` and `-\|/` instead of the marks and dots.
 - **Sign-in step.** The browser sign-in step has no spinner, because the sign-in program writes to the same screen.
 - **Not tried.** A real install with the new output. It was checked with a fake runner and a real timer.
+
+## D-156: The address of a draft follows its title, and the post settings are tidied
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (three problems seen in the post editor).
+
+- **The address follows the title.** A post made as "Untitled post" kept `/untitled-post` for good, even after the writer typed a title. Now `updatePost` gives a draft a new address from its new title when all of these are true: the post is a draft, it was never live (the activity log has no `post.published` for it, because taking a post down clears its publish time), and its address is the title's address, with the number or short code `freeSlug` adds when it is taken. A live post, a post that was live once, and an address the writer typed by hand are never changed. A `slug` sent in the same request wins.
+- **API.** `PATCH /posts/{id}` with a `title` can now also change `slug` in the answer for such a draft. No field was added or removed, so this is not a breaking change (CLAUDE.md, rule 7). `docs/API.md` says so.
+- **The address is the first field** of the post settings, above Organise. It was the last field under SEO. The hint says it follows the title until the writer types their own. The editor passes each saved address to the panel, so it changes while the panel is open.
+- **Cover picture buttons.** "Change picture", "Your pictures" and "Remove" broke into two lines in the narrow panel, and the icon sat on the words. The buttons keep their words on one line (`whitespace-nowrap`, `shrink-0`), and the row goes to a second line when it is too narrow.
+- **Tests.** `slug-follows-title.test.ts` (9, in workerd), `post-settings-cover.test.ts`, and two browser tests in `settings-panel.spec.ts`. The button test fails without the fix (the words spill 9 px out of the button at a 320 px window). Two older tests said a draft keeps its address when the title changes (`tests/approval/edit-delete.test.ts` and `apps/worker/test/edit-delete.test.ts`). That is the behaviour Mridu asked to change, so they now say the draft follows its title and a live post keeps its address. The PR has the `approved-test-change` label.

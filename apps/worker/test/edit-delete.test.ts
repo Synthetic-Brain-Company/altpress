@@ -57,10 +57,9 @@ async function newDraft(cookie: string, title = "A draft") {
 beforeEach(resetDatabase);
 
 describe("PATCH /api/v1/posts/{id}", () => {
-  it("changes the fields that are sent and keeps the slug", async () => {
+  it("changes the fields that are sent, and the address of a draft follows the title", async () => {
     const cookie = await signIn("owner@example.com", "owner");
     const id = await newDraft(cookie, "Old title");
-    const before = (await (await call(`/posts/${id}`, { cookie })).json()) as { slug: string };
     const response = await call(`/posts/${id}`, {
       cookie,
       method: "PATCH",
@@ -69,8 +68,21 @@ describe("PATCH /api/v1/posts/{id}", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { title: string; slug: string; subtitle: string };
     expect(body.title).toBe("New title");
-    expect(body.slug).toBe(before.slug);
+    // The address of a draft that was never live follows its title (D-156).
+    expect(body.slug).toBe("new-title");
     expect(body.subtitle).toBe("");
+  });
+
+  it("keeps an address the writer typed when the title changes", async () => {
+    const cookie = await signIn("owner@example.com", "owner");
+    const id = await newDraft(cookie, "Old title");
+    await call(`/posts/${id}`, { cookie, method: "PATCH", body: { slug: "chosen-address" } });
+    const response = await call(`/posts/${id}`, {
+      cookie,
+      method: "PATCH",
+      body: { title: "New title" },
+    });
+    expect(((await response.json()) as { slug: string }).slug).toBe("chosen-address");
   });
 
   it("answers 400 for an empty body, an unknown field and a bad value", async () => {

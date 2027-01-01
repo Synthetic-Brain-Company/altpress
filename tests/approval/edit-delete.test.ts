@@ -53,15 +53,18 @@ async function refusal(promise: Promise<unknown>) {
 beforeEach(resetDatabase);
 
 describe("editing a post", () => {
-  it("lets an owner and an editor change any post, live or not, and keeps the slug", async () => {
+  it("lets an owner and an editor change any post, live or not, and keeps the slug of a live post", async () => {
     const post = await draftFrom(author, "Original title");
     for (const actor of [owner, editor]) {
       const changed = await updatePost(db(), actor, post.id, {
         title: `By ${actor.type}`.slice(0, 20),
       });
-      expect(changed.slug).toBe(post.slug);
+      // The address of a draft that was never live follows its title (D-156).
+      expect(changed.slug).toBe("by-user");
     }
     await publishPost(db(), owner, post.id);
+    const renamed = await updatePost(db(), editor, post.id, { title: "A new headline" });
+    expect(renamed.slug).toBe("by-user");
     const live = await updatePost(db(), editor, post.id, { subtitle: "Fixed a typo" });
     expect(live.status).toBe("published");
     expect(live.subtitle).toBe("Fixed a typo");

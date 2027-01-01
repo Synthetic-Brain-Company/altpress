@@ -108,6 +108,8 @@ export function PostEditor({ id }: { id: string }) {
 function EditorBody({ post }: { post: PostDetail }) {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(post.title);
+  // A draft's address follows its title, so each save can bring a new one (D-156).
+  const [slug, setSlug] = useState(post.slug);
   const [subtitle, setSubtitle] = useState(post.subtitle);
   const [status, setStatus] = useState(post.status);
   const [saveState, setSaveState] = useState<SaveState>("saved");
@@ -233,7 +235,8 @@ function EditorBody({ post }: { post: PostDetail }) {
     setSaveState("saving");
     const run = (async () => {
       try {
-        await editorApi.save(post.id, sending);
+        const saved = await editorApi.save(post.id, sending);
+        setSlug(saved.slug);
         savedRef.current = sending;
         setProblem(null);
         void queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -745,7 +748,7 @@ function EditorBody({ post }: { post: PostDetail }) {
       />
 
       <PostSettings
-        post={post}
+        post={{ ...post, slug }}
         status={status}
         title={title}
         open={settingsOpen}
