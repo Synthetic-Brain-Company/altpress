@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 139: floating menu and "/" menu, PR 3 of 15 (branch `feat/editor-floating-and-slash-menus`)
+
+**Date:** 2027-01-01
+**Scope:** Editor PR of the 15-PR plan. Stacked on PR #148 (which is stacked on #147). Decision D-159.
+**Done:**
+- A small menu over selected words (Tiptap `BubbleMenu`), and a "/" block menu with filter, arrow keys, Enter, Escape and mouse. No new package.
+- Fixed a flaky browser test in PR #148 (keyboard selection was not seen by the editor in slow CI runs). The fix was merged forward into this branch.
+- Tests written first and seen to fail: `slash-menu.test.ts` and the three browser journeys.
+**Not done:** agent actions in the "/" menu (side panel PR), more blocks (PR 4).
+**Next:** PR 4 of 15, stacked on this one: tables, task lists, callouts, image captions and the other blocks.
+
 ## Session 138: editor links and text styles, PR 2 of 15 (branch `feat/editor-links-and-styles`)
 
 **Date:** 2027-01-01
