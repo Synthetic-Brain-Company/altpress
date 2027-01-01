@@ -7,6 +7,7 @@ import {
   rangeLabel,
   rowAction,
   statusView,
+  viewAddress,
 } from "./posts";
 
 const NOW = new Date("2026-12-17T10:00:00Z");
@@ -127,6 +128,14 @@ describe("rowAction", () => {
     expect(rowAction({ status: "draft" })?.id).toBe("publish");
     expect(rowAction({ status: "published" })?.id).toBe("unpublish");
     expect(rowAction({ status: "scheduled" })).toBeNull();
+  });
+});
+
+describe("viewAddress", () => {
+  it("gives a live post its public address, and nothing to any other post", () => {
+    expect(viewAddress({ status: "published", slug: "the-upi-fee" })).toBe("/the-upi-fee");
+    expect(viewAddress({ status: "draft", slug: "the-upi-fee" })).toBeNull();
+    expect(viewAddress({ status: "scheduled", slug: "the-upi-fee" })).toBeNull();
   });
 });
 
