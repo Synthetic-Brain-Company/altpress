@@ -1,26 +1,40 @@
 {
   "name": "create-altpress",
   "version": "0.2.0",
-  "private": true,
+  "description": "Set up AltPress, a self-hosted blog and newsletter, on your own Cloudflare account.",
   "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Synthetic-Brain-Company/altpress.git",
+    "directory": "packages/create-altpress"
+  },
+  "homepage": "https://github.com/Synthetic-Brain-Company/altpress#readme",
+  "bugs": {
+    "url": "https://github.com/Synthetic-Brain-Company/altpress/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
-    ".": "./src/index.ts"
-  },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
-  },
-  "devDependencies": {
-    "@types/node": "26.6.12"
-  },
-  "dependencies": {
-    "@altpress/ids": "workspace:*"
+    ".": "./dist/index.js"
   },
   "bin": {
     "create-altpress": "./dist/cli.js"
   },
   "files": [
     "dist"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm build"
+  },
+  "devDependencies": {
+    "@altpress/ids": "workspace:*",
+    "@types/node": "26.6.12"
+  }
 }

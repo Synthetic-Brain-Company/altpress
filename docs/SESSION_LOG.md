@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 132: create-altpress on npm (branch `chore/npm-package`)
+
+**Date:** 2027-01-01
+**Scope:** make `create-altpress` publishable, so `npm create altpress@latest` can work.
+**Done:**
+- Public package settings, own ID maker instead of `@altpress/ids`, a build before pack, tests that keep it self-contained. Decision D-152. `docs/DEPLOYMENT.md` says how to make the token.
+- Packed the package, installed the tarball alone in an empty folder and ran `--dry-run`: it works.
+**Not tried:** a real publish. It needs `NPM_TOKEN`, which only Mridu can make. The release PR #137 was opened by hand because the organization blocks the workflow from doing it.
+**Next:** Mridu adds `NPM_TOKEN`, merges this and the next release PR. Then step 2 of the real install.
+
 ## Session 131: Sample content (branch `feat/sample-content`)
 
 **Date:** 2027-01-01

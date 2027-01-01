@@ -183,11 +183,10 @@ importers:
         version: link:../ids
 
   packages/create-altpress:
-    dependencies:
+    devDependencies:
       '@altpress/ids':
         specifier: workspace:*
         version: link:../ids
-    devDependencies:
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12

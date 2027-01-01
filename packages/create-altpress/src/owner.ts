@@ -1,4 +1,4 @@
-import { generateId } from "@altpress/ids";
+import { generateId } from "./ids.ts";
 
 const LINK_MINUTES = 15;
 const TOKEN_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
