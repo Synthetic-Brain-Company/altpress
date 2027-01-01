@@ -1971,3 +1971,19 @@ Entry format:
 - **Not in this PR.** Image captions, embeds and the divider styles (PR 4 covers only these three blocks; the rest waits for a later decision so each PR stays small).
 - **Tests.** `packages/editor/src/blocks.test.ts` (10, seen to fail first), `slash-menu.test.ts` (extended, seen to fail first) and `tests/e2e/editor-blocks.spec.ts` (4 journeys, including a reader view of a published post). `tests/e2e/editor-menus.spec.ts` now expects 11 blocks in the menu (a count change, not a weaker test).
 
+## D-161: The publish drawer
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (a writer could not email a post while publishing it, and the drawer from `docs/SCREENS.md` screen 8 was never built).
+
+- **What opens.** Publish and Schedule, on a draft, open a drawer from the right. It replaces the old "Publish, then confirm" step and the inline time box. A scheduled post still uses the old inline "Change time" box.
+- **Where does it go.** "Site only" (the default, so nobody emails readers by accident) or "Site and email".
+- **Who gets the email.** The topic (chosen for the writer only when there is just one), the subject line and the preview text. The subject and preview are saved on the post before anything goes out, so the settings drawer shows the same words.
+- **When.** Now, or at a set time.
+- **The main button names the action:** "Publish now", "Publish and send to 4,210 readers", "Schedule for Mon 9:00".
+- **Checks.** A list with an icon and a word for each line ("Ready", "Advice", "Fix first"). Blocks: no text, no confirmed reader, no topic chosen. Advice only: no title of its own, a subject over 70 characters, the sender domain (from the existing sender check). The agent-text warning (D-128) moved here, with "Show it" and "Accept agent text". It stays advice.
+- **Order of work.** Save the text, save the email fields that changed, publish or schedule, then queue the email. If the post cannot be published, no email is queued. If only the email fails, the post stays live and the drawer says so and points to "Email to readers".
+- **An email needs a live post.** The API queues an email only for a live post (`docs/API.md`), so "Site and email" is off while "At a set time" is chosen, and the drawer says why. The writer emails the post from the live post after it goes live. Sending an email at the moment a scheduled post goes live needs a server change and waits for a later decision.
+- **No API change.** The drawer uses the same `/api/v1` calls as before. A post is still emailed once.
+- **Existing tests.** No test changed. The publish journey still clicks Publish, then "Publish now".
+- **Tests.** `lib/publish-drawer.test.ts` (14), `tests/e2e/publish-drawer.spec.ts` (4 journeys). All seen to fail first.
+

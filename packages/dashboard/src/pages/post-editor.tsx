@@ -79,6 +79,7 @@ import { type Block, filterBlocks, slashQuery } from "../lib/slash-menu";
 import { AgentTextNote } from "./agent-text-note";
 import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
+import { PublishDrawer } from "./publish-drawer";
 import { ResearchDrawer } from "./research-drawer";
 
 const SAVE_ICONS: Record<SaveState, LucideIcon> = {
@@ -161,7 +162,6 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [status, setStatus] = useState(post.status);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [problem, setProblem] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [scheduledAt, setScheduledAt] = useState(post.scheduledAt);
   const [scheduling, setScheduling] = useState(false);
@@ -172,12 +172,26 @@ function EditorBody({ post }: { post: PostDetail }) {
   // The settings drawer. It keeps its own state, so it can be closed and opened again.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
+  // The publish drawer: where the post goes, who gets the email and when. The email fields live
+  // here too, so the settings drawer shows what the publish drawer saved.
+  const [publishOpen, setPublishOpen] = useState<"now" | "later" | null>(null);
+  const publishButton = useRef<HTMLButtonElement>(null);
+  // True after "Show it" in the drawer, so the next and previous buttons stay while the writer reads.
+  const [reviewingAgent, setReviewingAgent] = useState(false);
+  const [emailFields, setEmailFields] = useState({
+    subject: post.emailSubject,
+    preview: post.emailPreview,
+  });
   // The research drawer: the writer adds a pack's confirmed facts to the text.
   const [researchOpen, setResearchOpen] = useState(false);
   const researchButton = useRef<HTMLButtonElement>(null);
   const cursorPlaced = useRef(false);
   // True while the text holds words that an agent wrote and no person has edited yet (D-126).
   const [agentBlocks, setAgentBlocks] = useState(0);
+  // The review ends when no agent text is left, or when the drawer opens again.
+  useEffect(() => {
+    if (agentBlocks === 0 || publishOpen !== null) setReviewingAgent(false);
+  }, [agentBlocks, publishOpen]);
   // Which of those parts holds the cursor, 0 when none does (D-135).
   const [agentPosition, setAgentPosition] = useState(0);
   // The box under the toolbar for the address of a link (Link button, or Ctrl K).
@@ -399,28 +413,26 @@ function EditorBody({ post }: { post: PostDetail }) {
     };
   }, [flush]);
 
-  async function publish() {
-    if (adding > 0) {
-      setProblem("A picture is still being added. Wait a moment, then try again.");
-      return;
+  function acceptAgent() {
+    const accepted = editor ? acceptAgentText(editor.state) : null;
+    if (editor && accepted) editor.view.dispatch(accepted);
+  }
+
+  function showFirstAgent() {
+    const shown = editor ? showFirstAgentBlock(editor.state) : null;
+    if (editor && shown) {
+      editor.view.dispatch(shown);
+      editor.view.focus();
     }
-    setPublishing(true);
-    setProblem(null);
+  }
+
+  // Saves the text for the publish drawer. A sentence comes back when the post cannot go out yet.
+  async function saveForPublish(): Promise<string | null> {
+    if (adding > 0) return "A picture is still being added. Wait a moment, then try again.";
     await flush();
-    if (!sameDraft(draftRef.current, savedRef.current)) {
-      setPublishing(false);
-      setConfirming(false);
-      return;
-    }
-    try {
-      const result = await postsApi.publish(post.id);
-      setStatus(result.status);
-      void queryClient.invalidateQueries({ queryKey: ["posts"] });
-    } catch (error) {
-      setProblem(problemText(error));
-    }
-    setPublishing(false);
-    setConfirming(false);
+    return sameDraft(draftRef.current, savedRef.current)
+      ? null
+      : "The post could not be saved, so it was not published. Try again in a moment.";
   }
 
   // Saves the text first, then runs `work`. A post that could not be saved is never published.
@@ -441,7 +453,6 @@ function EditorBody({ post }: { post: PostDetail }) {
       }
     }
     setPublishing(false);
-    setConfirming(false);
     setScheduling(false);
   }
 
@@ -775,39 +786,21 @@ function EditorBody({ post }: { post: PostDetail }) {
             </button>
           </span>
         ) : view.kind === "publish" ? (
-          confirming ? (
-            <span className="flex gap-2">
-              <button
-                type="button"
-                disabled={publishing}
-                onClick={() => void publish()}
-                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-              >
-                {view.confirm}
-              </button>
-              <button
-                type="button"
-                disabled={publishing}
-                onClick={() => setConfirming(false)}
-                className={BUTTON}
-              >
-                Cancel
-              </button>
-            </span>
-          ) : (
-            <span className="flex gap-2">
-              <button type="button" onClick={openScheduling} className={BUTTON}>
-                Schedule
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-              >
-                {view.label}
-              </button>
-            </span>
-          )
+          <span className="flex gap-2">
+            <button type="button" onClick={() => setPublishOpen("later")} className={BUTTON}>
+              Schedule
+            </button>
+            <button
+              ref={publishButton}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={publishOpen !== null}
+              onClick={() => setPublishOpen("now")}
+              className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
+            >
+              {view.label}
+            </button>
+          </span>
         ) : view.kind === "scheduled" ? (
           <span className="flex items-center gap-2">
             <span className="flex items-center gap-1 rounded-full border border-subtle bg-selected px-2 py-0.5 text-xs text-accent-ink">
@@ -945,13 +938,7 @@ function EditorBody({ post }: { post: PostDetail }) {
         <AgentTextNote
           blocks={agentBlocks}
           position={agentPosition}
-          onShowFirst={() => {
-            const shown = editor ? showFirstAgentBlock(editor.state) : null;
-            if (editor && shown) {
-              editor.view.dispatch(shown);
-              editor.view.focus();
-            }
-          }}
+          onShowFirst={showFirstAgent}
           onNext={() => {
             const moved = editor ? showNeighbourAgentBlock(editor.state, "next") : null;
             if (editor && moved) {
@@ -966,11 +953,8 @@ function EditorBody({ post }: { post: PostDetail }) {
               editor.view.focus();
             }
           }}
-          publishing={confirming || scheduling}
-          onAccept={() => {
-            const accepted = editor ? acceptAgentText(editor.state) : null;
-            if (editor && accepted) editor.view.dispatch(accepted);
-          }}
+          publishing={scheduling || reviewingAgent}
+          onAccept={acceptAgent}
         />
       ) : null}
 
@@ -1024,8 +1008,39 @@ function EditorBody({ post }: { post: PostDetail }) {
         }}
       />
 
+      <PublishDrawer
+        post={{ id: post.id, emailSubject: emailFields.subject, emailPreview: emailFields.preview }}
+        title={title}
+        hasText={editor ? !editor.isEmpty : false}
+        initialWhen={publishOpen === "later" ? "later" : "now"}
+        open={publishOpen !== null}
+        onClose={() => setPublishOpen(null)}
+        returnFocus={publishButton}
+        save={saveForPublish}
+        agentBlocks={agentBlocks}
+        onShowAgent={() => {
+          setPublishOpen(null);
+          setReviewingAgent(true);
+          showFirstAgent();
+        }}
+        onAcceptAgent={acceptAgent}
+        onDone={(result, fields) => {
+          setStatus(result.post.status);
+          setScheduledAt(result.post.scheduledAt);
+          setEmailFields(fields);
+          void queryClient.invalidateQueries({ queryKey: ["posts"] });
+          void queryClient.invalidateQueries({ queryKey: ["issues"] });
+        }}
+      />
+
       <PostSettings
-        post={{ ...post, slug }}
+        key={`${emailFields.subject}\u0000${emailFields.preview}`}
+        post={{
+          ...post,
+          slug,
+          emailSubject: emailFields.subject,
+          emailPreview: emailFields.preview,
+        }}
         status={status}
         title={title}
         open={settingsOpen}

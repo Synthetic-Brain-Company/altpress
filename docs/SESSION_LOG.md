@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 141: publish drawer, PR 5 of 15 (branch `feat/publish-drawer`)
+
+**Date:** 2027-01-01
+**Scope:** Stacked on PR #150 (tasks, tables, callouts). Decision D-161.
+**Done:**
+- Publish and Schedule open a drawer: where it goes, who gets the email, subject and preview, when, a checks list, and a main button that names the action and the reader count.
+- A writer can now publish and email in one step. The agent-text warning moved into the drawer.
+- Tests written first and seen to fail: 14 unit tests and 4 browser journeys (run on desktop and phone, light and dark).
+**Not done:** email at the moment a scheduled post goes live (needs a server change), "email only", the email preview (PR 8).
+**Next:** PR 6 of 15, stacked on this one: the look of the dashboard (shared parts, layout, screens pictures).
+
 ## Session 140: task lists, tables and callouts, PR 4 of 15 (branch `feat/editor-more-blocks`)
 
 **Date:** 2027-01-01
