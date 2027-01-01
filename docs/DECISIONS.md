@@ -1872,3 +1872,14 @@ Entry format:
 - Export: samples are left out of the zip and its summary unless the owner sends `?includeSamples=true` (the "Include sample posts" box, off by default).
 - Known edge: if the writer moves every sample to the trash and then empties the trash by hand, the sample pictures stay in the library, and the banner does not show, because it counts posts and pages. They can be deleted as pictures. The install also costs one request more CPU on a site's first visit. Nothing was tried on a real Cloudflare site.
 - Tests changed: `setup.test.ts` now expects a fourth `d1 query` (the flag) before the agents statement, and `update.test.ts` got one new test. No test was weakened.
+
+## D-152: create-altpress goes to npm, built from the repo, with no other AltPress package inside
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request.
+
+- `packages/create-altpress` is no longer `private`. It has a description, repository, `engines.node >=22`, `publishConfig.access: public`, `files: ["dist"]`, and `exports` and `bin` that point at `dist`. `prepack` runs the build, because the release step does not build.
+- It had one dependency, `@altpress/ids` (private, not on npm), used for two IDs in `owner.ts`. A published package cannot depend on it. The package now has its own `generateId` in `src/ids.ts` (Node `randomBytes`, same alphabet and length, no bias). `@altpress/ids` is a dev dependency, and a test checks both make the same kind of ID. The published package has no dependencies at all.
+- A test (`publish-ready.test.ts`) keeps it that way: public, no dependencies, and every import is a file of its own or `node:`.
+- Publishing stays in CI (hard rule 1). The Release workflow already publishes with `NPM_TOKEN`. A human makes the token and saves it as a repository secret. The workflow files were not changed.
+- The release PR must be opened by hand for now: the organization blocks GitHub Actions from opening pull requests (1 Jan 2027).
+- Checked here: `pnpm pack` makes a 16 file tarball, and installing that tarball alone in an empty folder runs `create-altpress --dry-run` to the end. Not checked: a real publish, and `npm create altpress@latest` from the real registry.
