@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   AlertCircle,
@@ -9,21 +9,30 @@ import {
   Bold,
   CalendarClock,
   Check,
+  Code,
   Heading2,
   Heading3,
   History,
   ImagePlus,
   Italic,
+  Link2,
   List,
   ListOrdered,
   Loader,
   type LucideIcon,
+  Minus,
   Pencil,
   Quote,
+  Redo2,
+  RemoveFormatting,
   Search,
   Settings2,
+  Strikethrough,
+  Underline as UnderlineIcon,
+  Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LinkBar } from "../components/link-bar";
 import {
   AGENT_INSERT_META,
   AgentText,
@@ -133,12 +142,16 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [agentBlocks, setAgentBlocks] = useState(0);
   // Which of those parts holds the cursor, 0 when none does (D-135).
   const [agentPosition, setAgentPosition] = useState(0);
+  // The box under the toolbar for the address of a link (Link button, or Ctrl K).
+  const [linkOpen, setLinkOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // A click on a link inside the editor must not leave the page. Links made by typing an
+      // address and a space get https:// in front.
+      StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }),
       Picture,
       AgentText,
       Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
@@ -146,6 +159,18 @@ function EditorBody({ post }: { post: PostDetail }) {
     content: editableContent(post.content),
     editorProps: {
       attributes: { class: "post-text", "aria-label": "Post text", role: "textbox" },
+      handleKeyDown: (_view, event) => {
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          !event.shiftKey &&
+          event.key.toLowerCase() === "k"
+        ) {
+          event.preventDefault();
+          setLinkOpen(true);
+          return true;
+        }
+        return false;
+      },
       // A picture dropped or pasted into the text is uploaded and put where it landed. A file that
       // is not a picture is refused here, so the browser does not leave the page to open it.
       handleDrop: (view, event, _slice, moved) => {
@@ -398,51 +423,128 @@ function EditorBody({ post }: { post: PostDetail }) {
     editor?.commands.updateAttributes("image", { alt });
   }
 
+  // Which buttons are on, and whether undo and redo can do anything. Only a change in these
+  // redraws the page, not every key the writer types.
+  const on = useEditorState({
+    editor,
+    selector: ({ editor: current }) => ({
+      bold: current?.isActive("bold") ?? false,
+      italic: current?.isActive("italic") ?? false,
+      underline: current?.isActive("underline") ?? false,
+      strike: current?.isActive("strike") ?? false,
+      code: current?.isActive("code") ?? false,
+      link: current?.isActive("link") ?? false,
+      h2: current?.isActive("heading", { level: 2 }) ?? false,
+      h3: current?.isActive("heading", { level: 3 }) ?? false,
+      bullets: current?.isActive("bulletList") ?? false,
+      numbers: current?.isActive("orderedList") ?? false,
+      quote: current?.isActive("blockquote") ?? false,
+      canUndo: current?.can().undo() ?? false,
+      canRedo: current?.can().redo() ?? false,
+    }),
+  });
+
   const view = publishView(status);
   const SaveIcon = SAVE_ICONS[saveState];
-  const tools: { label: string; icon: LucideIcon; active: boolean; run: () => void }[] = editor
+  const tools: {
+    label: string;
+    icon: LucideIcon;
+    active: boolean;
+    disabled?: boolean;
+    run: () => void;
+  }[] = editor
     ? [
+        {
+          label: "Undo",
+          icon: Undo2,
+          active: false,
+          disabled: !on.canUndo,
+          run: () => editor.chain().focus().undo().run(),
+        },
+        {
+          label: "Redo",
+          icon: Redo2,
+          active: false,
+          disabled: !on.canRedo,
+          run: () => editor.chain().focus().redo().run(),
+        },
         {
           label: "Bold",
           icon: Bold,
-          active: editor.isActive("bold"),
+          active: on.bold,
           run: () => editor.chain().focus().toggleBold().run(),
         },
         {
           label: "Italic",
           icon: Italic,
-          active: editor.isActive("italic"),
+          active: on.italic,
           run: () => editor.chain().focus().toggleItalic().run(),
+        },
+        {
+          label: "Underline",
+          icon: UnderlineIcon,
+          active: on.underline,
+          run: () => editor.chain().focus().toggleUnderline().run(),
+        },
+        {
+          label: "Strikethrough",
+          icon: Strikethrough,
+          active: on.strike,
+          run: () => editor.chain().focus().toggleStrike().run(),
+        },
+        {
+          label: "Code",
+          icon: Code,
+          active: on.code,
+          run: () => editor.chain().focus().toggleCode().run(),
+        },
+        {
+          label: "Link",
+          icon: Link2,
+          active: on.link,
+          run: () => setLinkOpen(true),
         },
         {
           label: "Heading",
           icon: Heading2,
-          active: editor.isActive("heading", { level: 2 }),
+          active: on.h2,
           run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
         },
         {
           label: "Small heading",
           icon: Heading3,
-          active: editor.isActive("heading", { level: 3 }),
+          active: on.h3,
           run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
         },
         {
           label: "Bulleted list",
           icon: List,
-          active: editor.isActive("bulletList"),
+          active: on.bullets,
           run: () => editor.chain().focus().toggleBulletList().run(),
         },
         {
           label: "Numbered list",
           icon: ListOrdered,
-          active: editor.isActive("orderedList"),
+          active: on.numbers,
           run: () => editor.chain().focus().toggleOrderedList().run(),
         },
         {
           label: "Quote",
           icon: Quote,
-          active: editor.isActive("blockquote"),
+          active: on.quote,
           run: () => editor.chain().focus().toggleBlockquote().run(),
+        },
+        {
+          label: "Divider",
+          icon: Minus,
+          active: false,
+          run: () => editor.chain().focus().setHorizontalRule().run(),
+        },
+        {
+          label: "Clear formatting",
+          icon: RemoveFormatting,
+          active: false,
+          run: () => editor.chain().focus().unsetAllMarks().clearNodes().run(),
         },
       ]
     : [];
@@ -621,17 +723,18 @@ function EditorBody({ post }: { post: PostDetail }) {
       <div
         role="toolbar"
         aria-label="Text formatting"
-        className={`mt-6 gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
+        className={`mt-6 flex-wrap gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
       >
-        {tools.map(({ label, icon: Icon, active, run }) => (
+        {tools.map(({ label, icon: Icon, active, disabled, run }) => (
           <button
             key={label}
             type="button"
             aria-label={label}
             aria-pressed={active}
             title={label}
+            disabled={disabled}
             onClick={run}
-            className={`flex size-8 items-center justify-center rounded-md hover:bg-hover ${
+            className={`flex size-8 items-center justify-center rounded-md hover:bg-hover disabled:opacity-40 ${
               active ? "bg-selected text-accent-ink" : "text-muted"
             }`}
           >
@@ -667,6 +770,10 @@ function EditorBody({ post }: { post: PostDetail }) {
           </span>
         ) : null}
       </div>
+
+      {linkOpen && editor && !unsupported ? (
+        <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />
+      ) : null}
 
       {pictureAlt !== null && !unsupported ? (
         <div className="mt-2 flex flex-col gap-1">
