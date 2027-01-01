@@ -164,6 +164,8 @@ On the right, the email preview switches between desktop and phone, and between 
 
 Ideas from: the preview and test steps in Kit and beehiiv.
 
+Built so far (D-164): the screen at `/posts/{id}/email`, opened from the editor. Subject line and preview text with length notes, the sender (from email settings), "Send a test to me", a desktop and phone frame, and a light and dark mail app view (the dark one is a guess). Not built: reply-to address, when the last test arrived.
+
 *Picture in the Claude Doc: Email preview, light theme*
 
 *Picture in the Claude Doc: Email preview, dark theme*

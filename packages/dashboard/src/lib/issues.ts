@@ -42,6 +42,14 @@ export interface SenderCheck {
   message: string;
 }
 
+/** What the email preview screen shows. The subject and preview text are what readers will see. */
+export interface EmailPreviewItem {
+  subject: string;
+  preview: string;
+  html: string;
+  text: string;
+}
+
 export interface IssuesPage {
   data: IssueItem[];
   nextCursor: string | null;
@@ -67,6 +75,13 @@ export const issuesApi = {
   test: (postId: string) =>
     call<{ sent: true }>(
       "/test",
+      { method: "POST", body: JSON.stringify({ postId }) },
+      "/api/v1/issues",
+    ),
+  /** The post as an email, built and not sent. For the email preview screen. */
+  preview: (postId: string) =>
+    call<EmailPreviewItem>(
+      "/preview",
       { method: "POST", body: JSON.stringify({ postId }) },
       "/api/v1/issues",
     ),

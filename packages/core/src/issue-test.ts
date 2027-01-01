@@ -29,6 +29,40 @@ export interface TestEmailJob {
   content: string;
 }
 
+/** The fields an email is made from. */
+export type EmailPost = Omit<TestEmailJob, "to">;
+
+async function loadEmailPost(db: Db, postId: string): Promise<EmailPost & { isSample: boolean }> {
+  const [post] = await db
+    .select({
+      title: posts.title,
+      emailSubject: posts.emailSubject,
+      emailPreview: posts.emailPreview,
+      slug: posts.slug,
+      content: posts.content,
+      kind: posts.kind,
+      isSample: posts.isSample,
+    })
+    .from(posts)
+    .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
+    .limit(1);
+  if (post?.kind !== "post") throw new CoreError("not_found", "No post has this ID.");
+  return post;
+}
+
+/**
+ * What the email preview screen shows: a post as an email, built but never sent. Only an Owner or
+ * an Editor as a person, like a test email. It changes nothing, so it writes nothing to the
+ * activity log. A draft and a sample post can be previewed, because nothing leaves the screen.
+ */
+export async function loadEmailPreview(db: Db, actor: Actor, postId: string): Promise<EmailPost> {
+  assertAllowed(actor, "issues.send");
+  if (actor.type !== "user") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+  return loadEmailPost(db, postId);
+}
+
 /**
  * Lets a person see a post as an email, in their own inbox. Only an Owner or an Editor (a person
  * who may send), and only to their own address, so it can never reach a reader. A key is refused:
@@ -52,20 +86,7 @@ export async function sendTestEmail(
     .where(eq(user.id, actor.id))
     .limit(1);
   if (!person) throw new CoreError("not_found", "Your account could not be found.");
-  const [post] = await db
-    .select({
-      title: posts.title,
-      emailSubject: posts.emailSubject,
-      emailPreview: posts.emailPreview,
-      slug: posts.slug,
-      content: posts.content,
-      kind: posts.kind,
-      isSample: posts.isSample,
-    })
-    .from(posts)
-    .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
-    .limit(1);
-  if (post?.kind !== "post") throw new CoreError("not_found", "No post has this ID.");
+  const post = await loadEmailPost(db, postId);
   // A test email never reaches a reader, but a sample post is never emailed in any way (D-151).
   if (post.isSample) throw new CoreError("conflict", SAMPLE_NOT_EMAILED);
   await deliver({

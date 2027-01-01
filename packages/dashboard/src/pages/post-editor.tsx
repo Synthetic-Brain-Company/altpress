@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
@@ -23,6 +23,7 @@ import {
   ListOrdered,
   Loader,
   type LucideIcon,
+  Mail,
   Minus,
   Pencil,
   Quote,
@@ -155,6 +156,7 @@ export function PostEditor({ id }: { id: string }) {
 
 function EditorBody({ post }: { post: PostDetail }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [title, setTitle] = useState(post.title);
   // A draft's address follows its title, so each save can bring a new one (D-156).
   const [slug, setSlug] = useState(post.slug);
@@ -424,6 +426,16 @@ function EditorBody({ post }: { post: PostDetail }) {
       editor.view.dispatch(shown);
       editor.view.focus();
     }
+  }
+
+  // The email preview is built from the saved post, so the text is saved first.
+  async function openEmailPreview() {
+    await flush();
+    if (!sameDraft(draftRef.current, savedRef.current)) {
+      setProblem("The post could not be saved, so the preview would be out of date. Try again.");
+      return;
+    }
+    void navigate({ to: "/posts/$id/email", params: { id: post.id } });
   }
 
   // Saves the text for the publish drawer. A sentence comes back when the post cannot go out yet.
@@ -746,6 +758,16 @@ function EditorBody({ post }: { post: PostDetail }) {
           >
             <Search size={14} aria-hidden />
             Research
+          </button>
+        )}
+        {unsupported ? null : (
+          <button
+            type="button"
+            onClick={() => void openEmailPreview()}
+            className={`${BUTTON} gap-1.5`}
+          >
+            <Mail size={14} aria-hidden />
+            Email preview
           </button>
         )}
         <button
