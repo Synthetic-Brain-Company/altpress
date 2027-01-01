@@ -56,12 +56,19 @@ test("the address of a new post follows its title and sits at the top of the set
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const address = page.getByRole("textbox", { name: "Address" });
   await expect(address).toHaveValue(/^untitled-post/);
+  // The "Saved" label can already be on the screen, so wait for the save itself.
+  const nextSave = () =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && /\/api\/v1\/posts\/pst_/.test(response.url()),
+    );
 
-  // The panel is open while the title is typed and saved: the address changes in front of the writer.
+  // The writer types a title with the panel closed. The next time it opens, the address has changed.
   await page.getByRole("button", { name: "Close post settings" }).click();
   const title = `A new beginning ${Date.now().toString(36)}`;
+  const titleSaved = nextSave();
   await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await titleSaved;
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(address).toHaveValue(title.toLowerCase().replaceAll(" ", "-"));
 
@@ -72,12 +79,14 @@ test("the address of a new post follows its title and sits at the top of the set
   expect(top).toBeLessThan(tags);
 
   // An address typed by hand stays when the title changes again.
+  const addressSaved = nextSave();
   await address.fill("my-own-address");
   await address.blur();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  expect((await addressSaved).status()).toBe(200);
   await page.getByRole("button", { name: "Close post settings" }).click();
+  const secondTitleSaved = nextSave();
   await page.getByRole("textbox", { name: "Title", exact: true }).fill(`${title} again`);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await secondTitleSaved;
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(address).toHaveValue("my-own-address");
   expect(problems).toEqual([]);
