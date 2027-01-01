@@ -1,5 +1,5 @@
 {
-  "name": "create-altpress",
+  "name": "@altpress/altpress",
   "version": "0.2.1",
   "description": "Set up AltPress, a self-hosted blog and newsletter, on your own Cloudflare account.",
   "license": "AGPL-3.0-only",
@@ -20,7 +20,7 @@
     ".": "./dist/index.js"
   },
   "bin": {
-    "create-altpress": "./dist/cli.js"
+    "altpress": "./dist/cli.js"
   },
   "files": [
     "dist"

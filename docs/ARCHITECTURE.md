@@ -82,7 +82,7 @@ What this means for AltPress:
 
 **Plans for owners.** A blog with no newsletter and low traffic can run on Free. Anyone sending a newsletter, importing a big archive or using the agents should be on Workers Paid. It costs $5 a month and includes 10 million requests and 30 million CPU milliseconds.
 
-**How a self-hoster deploys.** `npm create altpress@latest` runs a setup script. It signs in to Cloudflare, creates the D1 database, R2 bucket, KV namespace, queues and secrets, writes `cloudflare.config.ts`, and deploys with Cloudflare's new `cf` CLI (the tool that is taking over from Wrangler in 2026). Updates are `npx altpress update`: pull the new version, run database migrations, deploy. A "Deploy to Cloudflare" button comes after the MVP.
+**How a self-hoster deploys.** `npx @altpress/altpress@latest` runs a setup script. It signs in to Cloudflare, creates the D1 database, R2 bucket, KV namespace, queues and secrets, writes `cloudflare.config.ts`, and deploys with Cloudflare's new `cf` CLI (the tool that is taking over from Wrangler in 2026). Updates are `npx altpress update`: pull the new version, run database migrations, deploy. A "Deploy to Cloudflare" button comes after the MVP.
 
 ## Framework: Astro for pages, React for the dashboard, Hono for the API
 

@@ -105,7 +105,7 @@ async function main() {
   );
 }
 
-/** `create-altpress update`: updates the site in this folder (or the folder named). */
+/** `altpress update`: updates the site in this folder (or the folder named). */
 async function updateMain(args: string[]) {
   const flags = parseFlags(args);
   const ask = createAsk();

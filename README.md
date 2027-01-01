@@ -19,7 +19,7 @@ The full list is in [docs/PRD.md](docs/PRD.md).
 ## Install (once the first release exists)
 
 ```
-npm create altpress@latest
+npx @altpress/altpress@latest
 ```
 
 The setup command signs in to Cloudflare, creates what your site needs on your own account and deploys it. To update later:

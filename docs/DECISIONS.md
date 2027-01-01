@@ -1883,3 +1883,14 @@ Entry format:
 - Publishing stays in CI (hard rule 1). The Release workflow already publishes with `NPM_TOKEN`. A human makes the token and saves it as a repository secret. The workflow files were not changed.
 - The release PR must be opened by hand for now: the organization blocks GitHub Actions from opening pull requests (1 Jan 2027).
 - Checked here: `pnpm pack` makes a 16 file tarball, and installing that tarball alone in an empty folder runs `create-altpress --dry-run` to the end. Not checked: a real publish, and `npm create altpress@latest` from the real registry.
+
+## D-153: The npm package is called `@altpress/altpress`
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request. Changes D-152 in the name only.
+
+- Mridu does not want `create-altpress`. The project owns the `@altpress` npm org, so the package is `@altpress/altpress` (public, inside the org). The plain name `altpress` was free too, but it is outside the org.
+- The owner command is now `npx @altpress/altpress@latest` (or `pnpm dlx`). `npm create altpress` does not work any more: `npm create` only finds a package named `create-altpress`, and `npm create @altpress` would look for `@altpress/create`. README, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` and `docs/DEPLOYMENT.md` say the new command.
+- The command inside the package is `altpress` (`altpress update`). The folder `packages/create-altpress` keeps its name, so paths in the workflow, the `--from` check and the docs do not change.
+- `NPM_TOKEN` must belong to a member of the `@altpress` org who may publish.
+- The empty placeholder `create-altpress` (version `0.0.0-stage`) is on Mridu's npm account. Nothing is published under that name. A pending `create-altpress@0.2.1` must not be approved.
+- Not tried: a real publish under the new name.
