@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 146: reader profile and list health, PR 10 of 15 (branch `feat/subscribers-screens`)
+
+**Date:** 2027-01-01
+**Scope:** Branched from `main` after Mridu merged #155. Decision D-166.
+**Done:**
+- A reader profile drawer on the Subscribers page, with a timeline of what we keep. New read-only route `GET /api/v1/subscribers/{id}` (additive, in `docs/API.md`).
+- A List health page with bounce rate, spam reports, never confirmed and quiet readers, and a banner. Worked out from the counts, no new route.
+**Not done:** quiet readers and the "still want this?" email, topics and "reads to the end" columns, bulk actions.
+**Next:** PR 11, the post report and issue report.
+
 ## Session 145: editor side panel, PR 9 of 15 (branch `feat/editor-side-panel`)
 
 **Date:** 2027-01-01

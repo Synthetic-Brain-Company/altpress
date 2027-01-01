@@ -4,6 +4,7 @@ import {
   csvLine,
   eraseSubscriber,
   exportSubscribersPage,
+  getSubscriber,
   listSubscribers,
   RESEND_KEY_SECRET,
   recordSubscribersExport,
@@ -139,6 +140,20 @@ export function subscribersRoutes(
   app.get("/count", async (c) =>
     c.json(await countSubscribers(createDb(c.env.DB), c.get("actor"))),
   );
+
+  /** One reader with the story we keep (D-166). Same permission as the list. */
+  app.get("/:id", async (c) => {
+    const profile = await getSubscriber(createDb(c.env.DB), c.get("actor"), c.req.param("id"));
+    return c.json({
+      data: {
+        ...present(profile),
+        timeline: profile.timeline.map((event) => ({
+          kind: event.kind,
+          at: event.at.toISOString(),
+        })),
+      },
+    });
+  });
 
   app.onError((caught, c) => {
     if (caught instanceof CoreError) {

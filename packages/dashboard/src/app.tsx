@@ -26,6 +26,7 @@ import { EmailPreview } from "./pages/email-preview";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
 import { Labels } from "./pages/labels";
+import { ListHealth } from "./pages/list-health";
 import { Media } from "./pages/media";
 import { Newsletter } from "./pages/newsletter";
 import { NewsletterWriting } from "./pages/newsletter-writing";
@@ -54,6 +55,7 @@ const TITLES = {
   "/posts": "Posts",
   "/newsletter": "Newsletter",
   "/subscribers": "Subscribers",
+  "/subscribers/health": "Subscribers › List health",
   "/analytics": "Analytics",
   "/agents": "Agents",
   "/agents/research": "Agents › Research",
@@ -274,6 +276,7 @@ const routeTree = rootRoute.addChildren([
     emailPreviewRoute,
     page("/newsletter", Newsletter),
     page("/subscribers", Subscribers),
+    page("/subscribers/health", ListHealth),
     soon("/analytics"),
     page("/agents", Agents),
     page("/agents/research", Research),

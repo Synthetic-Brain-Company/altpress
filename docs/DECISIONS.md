@@ -2034,3 +2034,15 @@ Entry format:
 - **Not built.** Post history and a Preview button for drafts (they need a new table and a safe private link, so they come in a later PR), and agent actions in the "/" menu.
 - **Tests.** `tests/e2e/editor-panel.spec.ts` (4 journeys), `lib/word-count.test.ts`. The older tests for the two drawers were changed to match the panel.
 
+## D-166: Reader profile, List health and what they can show today
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (screens 12, 13 and 15 of the Claude Doc).
+
+- **Reader profile.** Clicking an address on the Subscribers page opens a drawer with the email, status, where they came from, the dates they asked and confirmed, whether they agreed to reading insights, and a timeline. The drawer says plainly that emails opened and posts read to the end are not counted yet, and shows no zeros.
+- **Timeline uses only facts we keep.** Asked to join, the one reminder for imported people, confirmed, and each reading insights answer (agreed or taken back). Newest first. A later PR adds opens and clicks, only for readers who agreed (D-092).
+- **New route, additive.** `GET /api/v1/subscribers/{id}`, same permission as the list (Owner, Editor, or a key with `subscribers:read`, never `subscribers:count` alone). `getSubscriber` in `packages/core` has the last word. `docs/API.md` is updated.
+- **List health.** A page at `/subscribers/health`, linked from the Subscribers page. It is worked out from the counts by status, so it needs no new route. Bounce rate and spam rate use everyone who ever confirmed (confirmed, unsubscribed, bounced and complained), because they are the only people who were sent mail. Limits: bounce under 2%, spam reports under 0.3% (the limit Gmail and Yahoo ask for). A banner says "Your list is in good shape", "Your list needs attention" or, with nobody confirmed yet, "Not enough readers to judge yet". Each card has an icon and a word, never colour alone.
+- **Not built.** Quiet readers and the "still want this?" email (they need reading data, and nothing may go out without the writer sending it), topics and "reads to the end" columns, ticking rows and bulk actions, city on the profile, and reply notes.
+- **Small move.** The status chip moved to `components/status-chip.tsx` so the list and the drawer share it.
+- **Tests.** `apps/worker/test/subscriber-profile.test.ts` (6, seen to fail first), `lib/list-health.test.ts`, `lib/reader-profile.test.ts`, `tests/e2e/reader-profile-health.spec.ts` (6 journeys; the three that click in the dashboard are tagged `@desktop` until the phone layout is built).
+

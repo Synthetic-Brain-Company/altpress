@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  consents,
   type Db,
   desc,
   eq,
@@ -304,6 +305,50 @@ export async function listSubscribers(
       readingInsights: insights.has(row.id),
     })),
     nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null,
+  };
+}
+
+/** One event in a reader's story. `at` is when it happened. */
+export type TimelineKind =
+  "asked" | "reminded" | "confirmed" | "insights_agreed" | "insights_withdrawn";
+
+export interface ReaderProfile extends SubscriberItem {
+  /** What we know happened, newest first. Only facts we keep: no opens or clicks yet. */
+  timeline: { kind: TimelineKind; at: Date }[];
+}
+
+/**
+ * One reader with the story we can tell from what we keep: when they asked to join, the one
+ * reminder for imported people, when they confirmed, and each answer to the reading insights
+ * question. Same permission as the list. There is no token, IP or Resend ID.
+ */
+export async function getSubscriber(db: Db, actor: Actor, id: string): Promise<ReaderProfile> {
+  assertAllowed(actor, "subscribers.read");
+  const [row] = await db.select().from(subscribers).where(eq(subscribers.id, id));
+  if (!row) throw new CoreError("not_found", "No reader has this ID.");
+  const answers = await db
+    .select({ given: consents.given, at: consents.createdAt })
+    .from(consents)
+    .where(eq(consents.subscriberId, id))
+    .orderBy(asc(consents.createdAt), sql`rowid`);
+  const timeline: ReaderProfile["timeline"] = [{ kind: "asked", at: row.requestedAt }];
+  if (row.remindedAt) timeline.push({ kind: "reminded", at: row.remindedAt });
+  if (row.confirmedAt) timeline.push({ kind: "confirmed", at: row.confirmedAt });
+  for (const answer of answers) {
+    timeline.push({ kind: answer.given ? "insights_agreed" : "insights_withdrawn", at: answer.at });
+  }
+  // Newest first. A stable sort keeps the order of events with the same time.
+  timeline.sort((a, b) => b.at.getTime() - a.at.getTime());
+  const now = answers.length > 0 && answers[answers.length - 1]?.given === true;
+  return {
+    id: row.id,
+    email: row.email,
+    status: row.status,
+    source: row.source,
+    joinedAt: row.requestedAt,
+    confirmedAt: row.confirmedAt,
+    readingInsights: now,
+    timeline,
   };
 }
 
