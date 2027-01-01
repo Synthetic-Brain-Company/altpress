@@ -108,6 +108,18 @@ article .head .lead{margin:0}
 .body hr{border:0;border-top:3px solid var(--text);margin:40px 0}
 .body pre{overflow-x:auto;padding:16px;background:var(--surface);border:3px solid var(--text);font:400 14px/1.6 var(--mono)}
 .body code{font:400 0.85em var(--mono)}
+.body ul[data-task-list]{list-style:none;padding-left:0}
+.body ul[data-task-list] li{padding-left:0}
+.body ul[data-task-list] li::before{content:none}
+.body [data-task-list] p,.body td p,.body th p{margin:0}
+.body [data-table]{overflow-x:auto}
+.body table{border-collapse:collapse;width:100%;font:400 15px/1.5 var(--body)}
+.body th,.body td{padding:8px 12px;border:3px solid var(--text);text-align:left;vertical-align:top}
+.body th{background:var(--yellow);color:var(--black);font-weight:700}
+.body aside[data-callout]{padding:16px 24px;border:3px solid var(--text);border-left-width:12px;background:var(--surface)}
+.body aside[data-callout="warning"]{background:var(--yellow);color:var(--black)}
+.body aside[data-callout]>*{margin:0}
+.body aside[data-callout]>*+*{margin-top:12px}
 ul.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:32px 0 0;padding:0}
 ul.tags a{display:inline-block;padding:2px 8px;border:3px solid var(--text);background:var(--surface);font:400 13px/1.5 var(--mono);text-decoration:none}
 ul.tags a:hover{text-decoration:underline}

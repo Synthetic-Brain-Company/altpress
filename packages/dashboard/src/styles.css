@@ -234,6 +234,79 @@ html {
   padding: 0.1em 0.3em;
   font-size: 0.92em;
 }
+.post-text ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.post-text li[data-checked] {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.post-text li[data-checked] > label {
+  margin-top: 0.3rem;
+}
+.post-text li[data-checked] > div {
+  flex: 1;
+}
+.post-text li[data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.post-text table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.post-text th,
+.post-text td {
+  position: relative;
+  border: 1px solid var(--border-control);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.post-text th {
+  background: var(--bg-element);
+  font-weight: 600;
+}
+.post-text td > *,
+.post-text th > * {
+  margin: 0;
+}
+.post-text .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-text);
+  opacity: 0.12;
+  content: "";
+  pointer-events: none;
+}
+.post-text aside[data-callout] {
+  border-left: 4px solid var(--accent-text);
+  border-radius: 0.375rem;
+  background: var(--bg-element);
+  padding: 0.75rem 1rem;
+}
+.post-text aside[data-callout="warning"] {
+  border-left-color: var(--danger-text);
+}
+.post-text aside[data-callout]::before {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  content: "Note";
+}
+.post-text aside[data-callout="tip"]::before {
+  content: "Tip";
+}
+.post-text aside[data-callout="warning"]::before {
+  content: "Warning";
+}
+.post-text aside[data-callout] > * + * {
+  margin-top: 0.5rem;
+}
 .post-text hr {
   border: 0;
   border-top: 1px solid var(--border-subtle);

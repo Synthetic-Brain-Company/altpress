@@ -23,7 +23,7 @@ test("typing a slash on an empty line opens the block menu, and a block can be c
   await page.keyboard.type("/");
   const menu = page.getByRole("listbox", { name: "Blocks" });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("option")).toHaveCount(8);
+  await expect(menu.getByRole("option")).toHaveCount(11);
 
   // Typing narrows the list. Arrow keys move, Enter chooses, and the typed "/head" is removed.
   await page.keyboard.type("head");

@@ -1,4 +1,5 @@
 import { altText, mediaSrc, type Node, readDoc, safeUrl } from "./doc";
+import { calloutTone } from "./html";
 
 /** Characters that would turn plain words into Markdown. A backslash in front keeps them as words. */
 export function escapeMarkdown(text: string): string {
@@ -62,6 +63,26 @@ function blocks(nodes: Node[]): string {
     .join("\n\n");
 }
 
+/** One table cell on one line. A line break or a bar would break the row, so they become a space or `\|`. */
+function cellText(cell: Node): string {
+  return cell.content
+    .map((child) => child.content.map(inline).join(""))
+    .join(" ")
+    .replace(/\s*\n\s*/g, " ")
+    .trim();
+}
+
+/** A pipe table. Markdown needs a header line, so the first row is the header. */
+function table(node: Node): string {
+  const rows = node.content.map((row) => row.content.map(cellText));
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  if (rows.length === 0 || width === 0) return "";
+  const line = (cells: string[]) =>
+    `| ${Array.from({ length: width }, (_, index) => cells[index] ?? "").join(" | ")} |`;
+  const [head = [], ...body] = rows;
+  return [line(head), line(Array(width).fill("---")), ...body.map(line)].join("\n");
+}
+
 function block(node: Node): string {
   switch (node.type) {
     case "paragraph":
@@ -84,6 +105,19 @@ function block(node: Node): string {
           return indent(itemBlocks(item.content), " ".repeat(label.length), label);
         })
         .join("\n");
+    }
+    case "taskList":
+      return node.content
+        .map((item) =>
+          indent(itemBlocks(item.content), "  ", item.attrs.checked === true ? "- [x] " : "- [ ] "),
+        )
+        .join("\n");
+    case "table":
+      return table(node);
+    case "callout": {
+      const tone = calloutTone(node.attrs.tone);
+      const label = `${tone.charAt(0).toUpperCase()}${tone.slice(1)}`;
+      return indent(`**${label}**\n\n${blocks(node.content)}`, "> ");
     }
     case "codeBlock": {
       const code = node.content.map((child) => child.text ?? "").join("");
