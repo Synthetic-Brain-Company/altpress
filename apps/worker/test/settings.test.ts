@@ -338,6 +338,7 @@ describe("site design", () => {
 
   it("starts with the defaults", async () => {
     expect(await read()).toEqual({
+      readerTheme: "margin",
       theme: "paper",
       accent: "indigo",
       headings: "serif",
@@ -356,6 +357,7 @@ describe("site design", () => {
       design: { headings: "sans", showReadingTime: true },
     });
     expect(await read()).toEqual({
+      readerTheme: "margin",
       theme: "ledger",
       accent: "teal",
       headings: "sans",

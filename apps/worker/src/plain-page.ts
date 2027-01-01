@@ -3,7 +3,7 @@ import { createDb } from "@altpress/db";
 import { escapeHtml } from "@altpress/theme-kit";
 import type { MiddlewareHandler } from "hono";
 import { siteInfo } from "./site";
-import { siteView, theme, themeCss } from "./theme";
+import { siteView, themeCss, themeFor } from "./theme";
 
 /**
  * The sign-up steps and the email choices are small pages made in `subscribe-routes.ts` with
@@ -27,8 +27,8 @@ export const plainPageTheme: MiddlewareHandler<{ Bindings: Env }> = async (c, ne
   c.res = new Response(
     `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${themeCss(design.accent)}</style></head>
-<body>${theme.message(siteView(site, design), title, bodyHtml)}</body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${themeCss(design)}</style></head>
+<body>${themeFor(design).message(siteView(site, design), title, bodyHtml)}</body>
 </html>`,
     { status: c.res.status, headers },
   );

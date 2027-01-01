@@ -1,9 +1,8 @@
 import type { SiteDesign } from "./settings-api";
 
-export const THEMES: { id: SiteDesign["theme"]; label: string }[] = [
-  { id: "paper", label: "Paper" },
-  { id: "column", label: "Column" },
-  { id: "ledger", label: "Ledger" },
+export const READER_THEMES: { id: SiteDesign["readerTheme"]; label: string; about: string }[] = [
+  { id: "margin", label: "Margin", about: "Quiet and simple. The writing comes first." },
+  { id: "concrete", label: "Concrete", about: "Bold type, hard borders, black and yellow." },
 ];
 
 export const ACCENTS: { id: SiteDesign["accent"]; label: string; color: string }[] = [

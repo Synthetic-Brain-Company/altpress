@@ -25,6 +25,7 @@
     "@altpress/ids": "workspace:*",
     "@altpress/importers": "workspace:*",
     "@altpress/mcp": "workspace:*",
+    "@altpress/theme-concrete": "workspace:*",
     "@altpress/theme-kit": "workspace:*",
     "@altpress/theme-margin": "workspace:*",
     "@astrojs/cloudflare": "15.0.0",

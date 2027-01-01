@@ -360,7 +360,7 @@ Ideas from: the MCP and agent key plan in the tech stack doc.
 
 Theme, accent colour, heading font, tagline and what shows on the home page, with a live preview of the public site on the right. The preview switches between desktop and phone. Like the email preview, it always stays in light theme.
 
-There are three starting themes, called Paper, Column and Ledger in this draft. The sign-up box is part of the preview, so the writer sees how readers will join.
+There are two themes: Margin (the default) and Concrete (D-150). Each has a small picture on its choice card. The preview draws the chosen theme. The Paper, Column and Ledger drafts are not built. When Concrete is chosen, a note says it ignores the accent colour and the headings choice. The sign-up box is part of the preview, so the writer sees how readers will join.
 
 Ideas from: Ghost's design settings, which show changes next to the controls.
 

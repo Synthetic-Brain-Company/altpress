@@ -143,3 +143,12 @@ export interface Theme {
   /** A plain message page: the sign-up steps and the email choices. `bodyHtml` is finished and safe. */
   message(site: SiteView, title: string, bodyHtml: string): string;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A short date like "18 Dec 2026" from an ISO date, in UTC like the app's own dates. Falls back to the text given. */
+export function shortDate(iso: string, fallback = ""): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return fallback;
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}

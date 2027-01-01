@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, escapeHtml, MIN_TEXT_CONTRAST } from "./index";
+import { contrastRatio, escapeHtml, MIN_TEXT_CONTRAST, shortDate } from "./index";
 
 describe("contrastRatio", () => {
   it("is 21 for black on white and 1 for the same colour", () => {
@@ -29,5 +29,15 @@ describe("escapeHtml", () => {
   });
   it("leaves plain text alone", () => {
     expect(escapeHtml("A quiet page")).toBe("A quiet page");
+  });
+});
+
+describe("shortDate", () => {
+  it("writes day, short month and year in UTC", () => {
+    expect(shortDate("2026-12-18T00:00:00.000Z")).toBe("18 Dec 2026");
+    expect(shortDate("2026-01-05T23:59:59.000Z")).toBe("5 Jan 2026");
+  });
+  it("gives back the fallback for a date it cannot read", () => {
+    expect(shortDate("not a date", "soon")).toBe("soon");
   });
 });

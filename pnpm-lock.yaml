@@ -89,6 +89,9 @@ importers:
       '@altpress/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
+      '@altpress/theme-concrete':
+        specifier: workspace:*
+        version: link:../../packages/theme-concrete
       '@altpress/theme-kit':
         specifier: workspace:*
         version: link:../../packages/theme-kit
@@ -294,6 +297,12 @@ importers:
   packages/payments: {}
 
   packages/sdk: {}
+
+  packages/theme-concrete:
+    dependencies:
+      '@altpress/theme-kit':
+        specifier: workspace:*
+        version: link:../theme-kit
 
   packages/theme-kit: {}
 

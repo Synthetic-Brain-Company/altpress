@@ -31,6 +31,9 @@ export interface WebhookStatus {
 }
 
 export interface SiteDesign {
+  /** The look readers see. */
+  readerTheme: "margin" | "concrete";
+  /** Older field. The reader site does not use it. */
   theme: "paper" | "column" | "ledger";
   accent: "indigo" | "teal" | "red" | "brown" | "ink";
   headings: "serif" | "sans";

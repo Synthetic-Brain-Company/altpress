@@ -1,4 +1,5 @@
 ---
+import type { SiteDesign } from "@altpress/core";
 import { themeCss } from "../theme";
 
 interface Props {
@@ -8,7 +9,8 @@ interface Props {
   /** The post's address on this site, like /my-post. Used for the canonical link. */
   path?: string;
   origin?: string;
-  accent: "indigo" | "teal" | "red" | "brown" | "ink";
+  /** Which theme draws the page, and the owner's accent. */
+  design: Pick<SiteDesign, "readerTheme" | "accent">;
   markdownPath?: string;
   /** Set on a post page: the day it went live, as an ISO date. Makes the page an article. */
   publishedTime?: string;
@@ -26,14 +28,14 @@ const {
   description,
   path,
   origin,
-  accent,
+  design,
   markdownPath,
   publishedTime,
   image,
   noindex,
   code,
 } = Astro.props;
-const css = themeCss(accent);
+const css = themeCss(design);
 const canonical = origin && path ? `${origin}${path}` : undefined;
 ---
 

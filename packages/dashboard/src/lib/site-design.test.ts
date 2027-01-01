@@ -3,6 +3,7 @@ import type { SiteDesign } from "./settings-api";
 import { accentColor, designChanged, designDiff } from "./site-design";
 
 const saved: SiteDesign = {
+  readerTheme: "margin",
   theme: "paper",
   accent: "indigo",
   headings: "serif",
