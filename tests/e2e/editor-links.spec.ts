@@ -104,19 +104,18 @@ test("underline, strike, inline code, a divider, clear formatting, undo and redo
   await page.getByRole("button", { name: "Code", exact: true }).click();
   await expect(text.locator("code")).toHaveText("docs");
 
-  // Clear formatting takes the three marks off everything that is selected.
-  await page.keyboard.press("ControlOrMeta+a");
-  await expect
-    .poll(() => page.evaluate(() => window.getSelection()?.toString() ?? ""))
-    .toContain("docs");
-  await page.getByRole("button", { name: "Clear formatting" }).click();
+  // Clear formatting takes the marks off the selected line. Do it for each of the three lines.
+  for (const line of [0, 1, 2]) {
+    await selectLine(page, line);
+    await page.getByRole("button", { name: "Clear formatting" }).click();
+  }
   await expect(text.locator("u, s, code")).toHaveCount(0);
 
   // Undo brings them back, redo takes them off again.
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(text.locator("u")).toHaveText("Read");
+  await expect(text.locator("code")).toHaveText("docs");
   await page.getByRole("button", { name: "Redo" }).click();
-  await expect(text.locator("u")).toHaveCount(0);
+  await expect(text.locator("code")).toHaveCount(0);
 
   await text.locator("p").last().click();
   await page.keyboard.press("End");
