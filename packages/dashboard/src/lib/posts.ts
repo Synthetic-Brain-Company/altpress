@@ -108,6 +108,11 @@ export function rowAction(
   return null;
 }
 
+/** The public address of a live post. Every other post is not on the site yet, so it has none. */
+export function viewAddress(post: Pick<PostItem, "status" | "slug">): string | null {
+  return post.status === "published" ? `/${post.slug}` : null;
+}
+
 export interface StatusView {
   label: string;
   tone: "draft" | "agent" | "scheduled" | "published";

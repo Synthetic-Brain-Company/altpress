@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 137: open and edit posts, PR 1 of 15 (branch `feat/open-and-edit-posts`)
+
+**Date:** 2027-01-01
+**Scope:** Mridu found the app unfinished: no way to edit a post, no newsletter option while publishing, a thin dashboard and a basic editor. I wrote a plan of 15 PRs. Mridu said yes to the free Tiptap packages, left the order to me, and asked for stacked PRs merged in order. Decision D-157.
+**Done:**
+- The title in the posts list is a link to the editor. Each row has Edit, and a live post has View. The table scrolls sideways on a narrow window.
+- Tests written first and seen to fail: the browser test and the `viewAddress` test. The browser test also found the phone problem.
+**Not done:** a Preview button for drafts (no route for it yet). It moves to the editor side panel PR.
+**Next:** PR 2 of 15, stacked on this one.
+
 ## Session 136: post settings panel and the address (branch `fix/settings-panel-buttons`)
 
 **Date:** 2027-01-01

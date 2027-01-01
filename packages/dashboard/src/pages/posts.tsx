@@ -1,5 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, CalendarClock, Check, FlaskConical, Pencil, Search, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Bot,
+  CalendarClock,
+  Check,
+  ExternalLink,
+  FlaskConical,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { categoriesApi } from "../lib/categories";
 import {
@@ -14,6 +24,7 @@ import {
   rowAction,
   statusView,
   TABS,
+  viewAddress,
 } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { tagsApi, tagsSummary } from "../lib/tags";
@@ -280,126 +291,157 @@ export function Posts() {
           ) : null}
         </p>
       ) : (
-        <table className="mt-3 w-full table-fixed text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-subtle text-xs text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium">
-                Title
-              </th>
-              <th scope="col" className="w-32 py-2 pr-3 font-medium">
-                Status
-              </th>
-              <th scope="col" className="w-32 py-2 pr-3 font-medium">
-                Tags
-              </th>
-              <th scope="col" className="w-44 py-2 pr-3 font-medium">
-                Date
-              </th>
-              <th scope="col" className="w-32 py-2 pr-3 font-medium">
-                Goes to
-              </th>
-              <th scope="col" className="w-64 py-2 text-right font-medium">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((post) => (
-              <tr key={post.id} className="border-b border-subtle hover:bg-hover">
-                <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
-                  {post.title}
-                  {post.kind === "page" ? (
-                    <span className="ml-2 text-xs font-normal text-muted">Page</span>
-                  ) : null}
-                  {post.isSample ? (
-                    <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-subtle px-2 py-0.5 text-xs font-normal text-muted">
-                      <FlaskConical size={11} aria-hidden />
-                      Sample
-                    </span>
-                  ) : null}
-                </td>
-                <td className="py-2.5 pr-3">
-                  <StatusChip post={post} />
-                </td>
-                <td className="overflow-hidden py-2.5 pr-3 text-ellipsis whitespace-nowrap text-muted">
-                  {(() => {
-                    const { first, more } = tagsSummary(post.tags);
-                    return first === null ? (
-                      <span>None</span>
-                    ) : (
-                      <span title={post.tags.map((item) => item.name).join(", ")}>
-                        {first}
-                        {more > 0 ? ` +${more}` : ""}
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[60rem] table-fixed text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-subtle text-xs text-muted">
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Title
+                </th>
+                <th scope="col" className="w-32 py-2 pr-3 font-medium">
+                  Status
+                </th>
+                <th scope="col" className="w-32 py-2 pr-3 font-medium">
+                  Tags
+                </th>
+                <th scope="col" className="w-44 py-2 pr-3 font-medium">
+                  Date
+                </th>
+                <th scope="col" className="w-32 py-2 pr-3 font-medium">
+                  Goes to
+                </th>
+                <th scope="col" className="w-80 py-2 text-right font-medium">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((post) => (
+                <tr key={post.id} className="border-b border-subtle hover:bg-hover">
+                  <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
+                    <Link
+                      to="/posts/$id"
+                      params={{ id: post.id }}
+                      className="hover:text-accent-ink hover:underline"
+                    >
+                      {post.title}
+                    </Link>
+                    {post.kind === "page" ? (
+                      <span className="ml-2 text-xs font-normal text-muted">Page</span>
+                    ) : null}
+                    {post.isSample ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-subtle px-2 py-0.5 text-xs font-normal text-muted">
+                        <FlaskConical size={11} aria-hidden />
+                        Sample
                       </span>
-                    );
-                  })()}
-                </td>
-                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateLabel(post)}</td>
-                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                  {deliveryLabel(post.delivery)}
-                </td>
-                <td className="py-2.5 text-right">
-                  {(() => {
-                    const action = rowAction(post);
-                    if (confirming?.id === post.id) {
-                      const label =
-                        confirming.kind === "delete" ? "Delete now" : (action?.confirm ?? "");
-                      return (
-                        <span className="inline-flex flex-col items-end gap-1">
-                          {confirming.kind === "delete" ? (
-                            <span className="text-xs text-muted">
-                              {deleteWarning(post)} {TRASH_NOTE}
-                            </span>
-                          ) : null}
-                          <span className="inline-flex gap-2">
-                            <button
-                              type="button"
-                              className={PAGE_BUTTON}
-                              disabled={change.isPending}
-                              onClick={() => change.mutate({ id: post.id, kind: confirming.kind })}
-                            >
-                              {label}
-                            </button>
-                            <button
-                              type="button"
-                              className={PAGE_BUTTON}
-                              disabled={change.isPending}
-                              onClick={() => setConfirming(null)}
-                            >
-                              Cancel
-                            </button>
-                          </span>
+                    ) : null}
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <StatusChip post={post} />
+                  </td>
+                  <td className="overflow-hidden py-2.5 pr-3 text-ellipsis whitespace-nowrap text-muted">
+                    {(() => {
+                      const { first, more } = tagsSummary(post.tags);
+                      return first === null ? (
+                        <span>None</span>
+                      ) : (
+                        <span title={post.tags.map((item) => item.name).join(", ")}>
+                          {first}
+                          {more > 0 ? ` +${more}` : ""}
                         </span>
                       );
-                    }
-                    return (
-                      <span className="inline-flex gap-2">
-                        {action ? (
+                    })()}
+                  </td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateLabel(post)}</td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
+                    {deliveryLabel(post.delivery)}
+                  </td>
+                  <td className="py-2.5 text-right">
+                    {(() => {
+                      const action = rowAction(post);
+                      if (confirming?.id === post.id) {
+                        const label =
+                          confirming.kind === "delete" ? "Delete now" : (action?.confirm ?? "");
+                        return (
+                          <span className="inline-flex flex-col items-end gap-1">
+                            {confirming.kind === "delete" ? (
+                              <span className="text-xs text-muted">
+                                {deleteWarning(post)} {TRASH_NOTE}
+                              </span>
+                            ) : null}
+                            <span className="inline-flex gap-2">
+                              <button
+                                type="button"
+                                className={PAGE_BUTTON}
+                                disabled={change.isPending}
+                                onClick={() =>
+                                  change.mutate({ id: post.id, kind: confirming.kind })
+                                }
+                              >
+                                {label}
+                              </button>
+                              <button
+                                type="button"
+                                className={PAGE_BUTTON}
+                                disabled={change.isPending}
+                                onClick={() => setConfirming(null)}
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="inline-flex gap-2">
+                          <Link
+                            to="/posts/$id"
+                            params={{ id: post.id }}
+                            className={`${PAGE_BUTTON} gap-1.5`}
+                            aria-label={`Edit ${post.title}`}
+                          >
+                            <Pencil size={13} aria-hidden />
+                            Edit
+                          </Link>
+                          {viewAddress(post) ? (
+                            <a
+                              href={viewAddress(post) ?? "/"}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`${PAGE_BUTTON} gap-1.5`}
+                              aria-label={`View ${post.title} on the site`}
+                            >
+                              <ExternalLink size={13} aria-hidden />
+                              View
+                            </a>
+                          ) : null}
+                          {action ? (
+                            <button
+                              type="button"
+                              className={PAGE_BUTTON}
+                              aria-label={`${action.label} ${post.title}`}
+                              onClick={() => setConfirming({ id: post.id, kind: action.id })}
+                            >
+                              {action.label}
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             className={PAGE_BUTTON}
-                            aria-label={`${action.label} ${post.title}`}
-                            onClick={() => setConfirming({ id: post.id, kind: action.id })}
+                            aria-label={`Delete ${post.title}`}
+                            onClick={() => setConfirming({ id: post.id, kind: "delete" })}
                           >
-                            {action.label}
+                            Delete
                           </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className={PAGE_BUTTON}
-                          aria-label={`Delete ${post.title}`}
-                          onClick={() => setConfirming({ id: post.id, kind: "delete" })}
-                        >
-                          Delete
-                        </button>
-                      </span>
-                    );
-                  })()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                        </span>
+                      );
+                    })()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="mt-3 flex items-center justify-between text-xs text-muted">

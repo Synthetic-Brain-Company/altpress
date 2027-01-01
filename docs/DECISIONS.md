@@ -1925,3 +1925,13 @@ Entry format:
 - **The address is the first field** of the post settings, above Organise. It was the last field under SEO. The hint says it follows the title until the writer types their own. The editor passes each saved address to the panel, so it changes while the panel is open.
 - **Cover picture buttons.** "Change picture", "Your pictures" and "Remove" broke into two lines in the narrow panel, and the icon sat on the words. The buttons keep their words on one line (`whitespace-nowrap`, `shrink-0`), and the row goes to a second line when it is too narrow.
 - **Tests.** `slug-follows-title.test.ts` (9, in workerd), `post-settings-cover.test.ts`, and two browser tests in `settings-panel.spec.ts`. The button test fails without the fix (the words spill 9 px out of the button at a 320 px window). Two older tests said a draft keeps its address when the title changes (`tests/approval/edit-delete.test.ts` and `apps/worker/test/edit-delete.test.ts`). That is the behaviour Mridu asked to change, so they now say the draft follows its title and a live post keeps its address. The PR has the `approved-test-change` label.
+
+## D-157: Writers can open a post from the list, and the next PRs are stacked
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (no way to edit a post, and a plan of 15 PRs to finish the core).
+
+- **Open and edit.** In the posts list the title is now a link to the editor, and each row has an Edit button. A live post also has a View button that opens its public page in a new tab. Before this, the only way into the editor was "New post".
+- **The table scrolls sideways** on a narrow window. It has a minimum width, so the title is never squeezed to nothing. The browser test failed on a phone window without this (another cell covered the title link).
+- **Preview of a draft is not in this PR.** The site has no route that shows a draft, and one needs a safe link that only the owner can open. It is planned with the editor side panel.
+- **Stacked PRs (Mridu, 2027-01-01).** For the 15-PR plan, each PR is branched from the one before it and opened against `main`, so work does not wait for a merge. Mridu merges them in order. The repo uses merge commits (not squash), so each next branch already holds the earlier commits and merges without conflicts. If a fix lands on an earlier PR, it is merged forward into the later branches (no rebase, no force-push). This is an exception to "always branch from an up-to-date `main`" in CLAUDE.md for this series only, so CLAUDE.md is not changed.
+- **Tests.** `tests/e2e/posts-list.spec.ts` (fails without the fix, passes on desktop and phone windows) and `viewAddress` in `packages/dashboard/src/lib/posts.test.ts`.
