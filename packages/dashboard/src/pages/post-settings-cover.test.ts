@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, createRef } from "react";
+import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PostSettings } from "./post-settings";
@@ -32,8 +32,7 @@ function render(cover: boolean) {
         status: "draft",
         title: "The UPI fee",
         open: true,
-        onClose: () => {},
-        returnFocus: createRef<HTMLElement>(),
+        view: "post",
       }),
     ),
   ).replaceAll("<!-- -->", "");
@@ -78,7 +77,8 @@ describe("the address in the post settings", () => {
     expect(address).toBeGreaterThan(-1);
     expect(address).toBeLessThan(html.indexOf('id="settings-organise"'));
     expect(html.indexOf('id="seo-address"')).toBeLessThan(html.indexOf('id="settings-organise"'));
-    expect(html.indexOf('id="settings-seo"')).toBeGreaterThan(html.indexOf('id="seo-address"'));
+    // The SEO section is on the SEO tab now, so the address is not under it.
+    expect(html).not.toContain('id="settings-seo"');
   });
 
   it("says that it follows the title", () => {

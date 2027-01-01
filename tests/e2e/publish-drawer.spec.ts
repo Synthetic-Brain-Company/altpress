@@ -146,11 +146,11 @@ test("Site and email names the readers, asks for the topic, publishes, then queu
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
   expect(sent).toEqual([{ postId: expect.stringMatching(/^pst_/), topicId: "top_b" }]);
 
-  // The subject line was saved on the post: the settings drawer shows it.
+  // The subject line was saved on the post: the SEO tab of the side panel shows it.
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(
-    page.getByRole("dialog", { name: /settings/i }).getByLabel("Subject line"),
-  ).toHaveValue("A better subject");
+  const panel = page.getByRole("complementary", { name: "Post panel" });
+  await panel.getByRole("tab", { name: "SEO" }).click();
+  await expect(panel.getByLabel("Subject line")).toHaveValue("A better subject");
   expect(problems).toEqual([]);
 });
 

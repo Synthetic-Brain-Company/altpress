@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 145: editor side panel, PR 9 of 15 (branch `feat/editor-side-panel`)
+
+**Date:** 2027-01-01
+**Scope:** Branched from `main` after Mridu merged #154. Decision D-165. Mridu chose to split the old PR 9: this PR has the side panel and word count. History and the draft preview come later.
+**Done:**
+- One side panel with Post, Research and SEO tabs, beside the text on a wide screen and full screen on a phone. It replaces the two pop-up drawers.
+- A word count and reading time on the Post tab.
+- Older unit and browser tests for the two drawers were changed to match the panel (the behaviour they checked is kept: cover buttons, address at the top, subject line saved).
+**Not done:** post history, draft preview, agent actions in the "/" menu.
+**Next:** the history and draft preview PR (needs a table and a private link), then PR 10: subscribers, reader profile, list health.
+
 ## Session 144: email preview screen, PR 8 of 15 (branch `feat/email-preview`)
 
 **Date:** 2027-01-01
