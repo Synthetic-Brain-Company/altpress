@@ -1935,3 +1935,14 @@ Entry format:
 - **Preview of a draft is not in this PR.** The site has no route that shows a draft, and one needs a safe link that only the owner can open. It is planned with the editor side panel.
 - **Stacked PRs (Mridu, 2027-01-01).** For the 15-PR plan, each PR is branched from the one before it and opened against `main`, so work does not wait for a merge. Mridu merges them in order. The repo uses merge commits (not squash), so each next branch already holds the earlier commits and merges without conflicts. If a fix lands on an earlier PR, it is merged forward into the later branches (no rebase, no force-push). This is an exception to "always branch from an up-to-date `main`" in CLAUDE.md for this series only, so CLAUDE.md is not changed.
 - **Tests.** `tests/e2e/posts-list.spec.ts` (fails without the fix, passes on desktop and phone windows) and `viewAddress` in `packages/dashboard/src/lib/posts.test.ts`.
+
+## D-158: The editor gets links, more text styles, undo and redo (no new package)
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (the editor is not powerful, no way to add links).
+
+- **No new package.** Mridu said yes to the free Tiptap packages, but Tiptap 3's `StarterKit` already has links, underline, strike, code, dividers and undo. Only the buttons were missing, so nothing was added to `package.json`.
+- **New toolbar buttons:** Undo, Redo, Underline, Strikethrough, Code, Link, Divider and Clear formatting. Undo and Redo are greyed out when there is nothing to do.
+- **Links.** The Link button and Ctrl K (Cmd K on a Mac) open a small box under the toolbar. It takes the address, with Apply link, Remove link and Cancel. Escape closes it and returns to the text. It is disabled with a note when no words are selected. A site name such as `example.com` gets `https://` in front, and an email address gets `mailto:`. An address that cannot be used (`javascript:`, `data:`, `//host`, spaces) is refused in the box with a reason. The server still drops unsafe links when it saves (`safeUrl`), so the box is a help, not the guard. A click on a link inside the editor does not leave the page.
+- **Toolbar state.** The pressed and greyed states come from `useEditorState`, so the page redraws only when one of them changes, not on every key.
+- **Tests.** `link-address.test.ts` (8) and `tests/e2e/editor-links.spec.ts` (3 journeys; they failed before the buttons existed; they pass on desktop and phone windows, light and dark).
+- **Found on the way, not fixed.** In the test browser, pressing Home and then the right arrow moves the cursor to the end of the line, also on the code before this change. The browser tests therefore select text with `selectText` and not with arrow keys. It is not known if a writer can meet this.

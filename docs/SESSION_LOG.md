@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 138: editor links and text styles, PR 2 of 15 (branch `feat/editor-links-and-styles`)
+
+**Date:** 2027-01-01
+**Scope:** Editor PR of the 15-PR plan. Stacked on `feat/open-and-edit-posts` (PR #147). Decision D-158.
+**Done:**
+- Toolbar: Undo, Redo, Underline, Strikethrough, Code, Link, Divider, Clear formatting. Link box with Ctrl K, address check, Remove link. No new package (Tiptap 3 `StarterKit` has them).
+- Tests written first and seen to fail: the address cleaner and three browser journeys.
+**Found:** in the test browser the cursor jumps to the end after Home then an arrow key (also before this change). Browser tests select with `selectText` instead. Not known if a writer meets it.
+**Next:** PR 3 of 15, stacked on this one: the floating menu on selected text and the "/" block menu.
+
 ## Session 137: open and edit posts, PR 1 of 15 (branch `feat/open-and-edit-posts`)
 
 **Date:** 2027-01-01
