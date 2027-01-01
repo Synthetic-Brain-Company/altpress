@@ -16,9 +16,9 @@ async function newPostWithText(page: Page, words: string) {
   await expect(text).toContainText(words.split("\n")[0] ?? words);
 }
 
-/** Selects the whole text of one line, the way a mouse drag would. */
+/** Selects the whole text of one line with a triple click, so the editor sees it at once. */
 async function selectLine(page: Page, index: number) {
-  await page.locator(".ProseMirror p").nth(index).selectText();
+  await page.locator(".ProseMirror p").nth(index).click({ clickCount: 3 });
 }
 
 const saved = (page: Page) =>
@@ -106,6 +106,9 @@ test("underline, strike, inline code, a divider, clear formatting, undo and redo
 
   // Clear formatting takes the three marks off everything that is selected.
   await page.keyboard.press("ControlOrMeta+a");
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.toString() ?? ""))
+    .toContain("docs");
   await page.getByRole("button", { name: "Clear formatting" }).click();
   await expect(text.locator("u, s, code")).toHaveCount(0);
 
