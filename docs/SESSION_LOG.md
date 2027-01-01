@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 142: posts list as designed, PR 6 of 15 (branch `feat/posts-list-look`)
+
+**Date:** 2027-01-01
+**Scope:** Stacked on PR #151 (publish drawer). Decision D-162. PRs #147 to #150 were merged by Mridu in order with no conflicts, which confirmed the stacking approach.
+**Done:**
+- The posts list has one "..." menu per row, tag pills and no "None". The screens file is saved as pictures in `docs/screens/`.
+- Browser tests on all four projects.
+**Changed plan:** the shared-parts PR and the Home PR become separate, smaller PRs. Shared parts without a user would be dead code, so each one is added where a screen first needs it (the row menu here).
+**Next:** PR 7 of 15, stacked on this one: Home with the reader numbers and the last send.
+
 ## Session 141: publish drawer, PR 5 of 15 (branch `feat/publish-drawer`)
 
 **Date:** 2027-01-01

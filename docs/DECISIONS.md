@@ -1987,3 +1987,13 @@ Entry format:
 - **Existing tests.** No test changed. The publish journey still clicks Publish, then "Publish now".
 - **Tests.** `lib/publish-drawer.test.ts` (14), `tests/e2e/publish-drawer.spec.ts` (4 journeys). All seen to fail first.
 
+## D-162: The posts list as designed, and the screen pictures saved in the repo
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (the dashboard looked unfinished next to the screens file).
+
+- **One menu per row.** The row had up to four wide buttons (Edit, View, Publish or Take down, Delete) and a long word such as "Take down" wrapped. Now each row ends in one small "..." menu with Edit, View on the site (live posts only), Publish or Take down, and Delete. The title is still a link into the editor. Asking first still works the same way: Publish, Take down and Delete show their confirm line in the row, and Cancel leaves the post as it was.
+- **Tags as pills.** The first tag is a small pill with "+N" for the rest. A post with no tags shows nothing, not the word "None".
+- **Not built here.** Tick boxes and bulk actions, the Author and Sent-by-email filters, the Columns picker and the Views and Attention columns. The last two need the analytics work, which is after the 15 PRs.
+- **Pictures in the repo.** The design file's pages are saved as small JPG files in `docs/screens/`, with an index (`docs/screens/README.md`). Page 1 is left out because its byline shows a full personal name. About 2.3 MB.
+- **Tests.** `tests/e2e/posts-list.spec.ts`: the first journey now opens a post from the row menu instead of an Edit button (same check, new control), and two new journeys cover the menu, the tag pills, the confirm lines and the draft menu.
+
