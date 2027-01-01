@@ -104,6 +104,14 @@ const STYLE = `body{margin:0;background:#f6f6f4}
 .wrap figure{margin:16px 0}
 .wrap blockquote{margin:16px 0;padding-left:16px;border-left:3px solid #d8d8d4;color:#4a4a47}
 .wrap pre{overflow:auto;padding:12px;background:#f1f1ee}
+.wrap ul[data-task-list]{list-style:none;padding-left:0}
+.wrap li p{margin:4px 0}
+.wrap table{border-collapse:collapse;width:100%;margin:16px 0}
+.wrap th,.wrap td{border:1px solid #d8d8d4;padding:8px;text-align:left;vertical-align:top}
+.wrap th{background:#f1f1ee}
+.wrap td p,.wrap th p{margin:0}
+.wrap aside[data-callout]{margin:16px 0;padding:8px 16px;border-left:4px solid #3f37bd;background:#f1f1ee}
+.wrap aside[data-callout="warning"]{border-left-color:#b45309}
 .foot{margin-top:32px;padding-top:16px;border-top:1px solid #e4e4e0;color:#6b6b66;font-size:13px}`;
 
 /**

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 140: task lists, tables and callouts, PR 4 of 15 (branch `feat/editor-more-blocks`)
+
+**Date:** 2027-01-01
+**Scope:** Editor PR of the 15-PR plan. Stacked on PR #149 (which sits on #148 and #147). Decision D-160.
+**Done:**
+- Task lists, tables and callouts in the editor, in the "/" menu, with small control strips for tables and callouts.
+- Web HTML, email HTML, Markdown and plain text render all three. Margin, Concrete and the email styles cover them.
+- Packages: `@tiptap/extension-table` added, `@tiptap/extension-list` listed. Lockfile committed, licence check passes.
+- Tests written first and seen to fail: renderer tests, "/" menu tests and four browser journeys (24 runs on desktop and phone, light and dark, all green).
+**Not done:** image captions, embeds (a later PR in this series).
+**Next:** PR 5 of 15, stacked on this one: the publish drawer.
+
 ## Session 139: floating menu and "/" menu, PR 3 of 15 (branch `feat/editor-floating-and-slash-menus`)
 
 **Date:** 2027-01-01

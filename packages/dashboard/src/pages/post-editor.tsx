@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TableKit } from "@tiptap/extension-table";
 import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
@@ -33,6 +35,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalloutControls, TableControls } from "../components/block-controls";
 import { LinkBar } from "../components/link-bar";
 import { SlashMenu } from "../components/slash-menu";
 import {
@@ -44,6 +47,7 @@ import {
   showFirstAgentBlock,
   showNeighbourAgentBlock,
 } from "../lib/agent-text";
+import { CALLOUT_TONES, Callout, type CalloutTone } from "../lib/callout-extension";
 import {
   type Draft,
   defaultScheduleValue,
@@ -206,6 +210,12 @@ function EditorBody({ post }: { post: PostDetail }) {
       // A click on a link inside the editor must not leave the page. Links made by typing an
       // address and a space get https:// in front.
       StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }),
+      // Task lists, tables and callouts (D-160). A table cannot be dragged wider: its columns share
+      // the width of the page, so it reads the same on the site and in an email.
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      TableKit.configure({ table: { resizable: false } }),
+      Callout,
       Picture,
       AgentText,
       Placeholder.configure({ placeholder: "Start writing. Press / for blocks." }),
@@ -518,6 +528,10 @@ function EditorBody({ post }: { post: PostDetail }) {
       bullets: current?.isActive("bulletList") ?? false,
       numbers: current?.isActive("orderedList") ?? false,
       quote: current?.isActive("blockquote") ?? false,
+      inTable: current?.isActive("table") ?? false,
+      callout: current?.isActive("callout")
+        ? (CALLOUT_TONES.find((tone) => tone === current.getAttributes("callout").tone) ?? "note")
+        : null,
       canUndo: current?.can().undo() ?? false,
       canRedo: current?.can().redo() ?? false,
     }),
@@ -565,6 +579,15 @@ function EditorBody({ post }: { post: PostDetail }) {
         break;
       case "quote":
         chain.toggleBlockquote();
+        break;
+      case "task-list":
+        chain.toggleTaskList();
+        break;
+      case "table":
+        chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+        break;
+      case "callout":
+        chain.wrapIn("callout", { tone: "note" });
         break;
       case "code-block":
         chain.toggleCodeBlock();
@@ -896,6 +919,10 @@ function EditorBody({ post }: { post: PostDetail }) {
 
       {linkOpen && editor && !unsupported ? (
         <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />
+      ) : null}
+      {on.inTable && editor && !unsupported ? <TableControls editor={editor} /> : null}
+      {on.callout && editor && !unsupported ? (
+        <CalloutControls editor={editor} tone={on.callout satisfies CalloutTone} />
       ) : null}
 
       {pictureAlt !== null && !unsupported ? (

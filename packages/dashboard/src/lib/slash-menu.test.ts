@@ -32,13 +32,20 @@ describe("filterBlocks", () => {
 
   it("narrows by the words of the label, in any letter case", () => {
     expect(filterBlocks("HEAD").map((block) => block.id)).toEqual(["heading", "small-heading"]);
-    expect(filterBlocks("list").map((block) => block.id)).toEqual(["bullets", "numbers"]);
+    expect(filterBlocks("list").map((block) => block.id)).toEqual([
+      "bullets",
+      "numbers",
+      "task-list",
+    ]);
   });
 
   it("also finds a block by a word a writer may use for it", () => {
     expect(filterBlocks("h2").map((block) => block.id)).toEqual(["heading"]);
     expect(filterBlocks("photo").map((block) => block.id)).toEqual(["picture"]);
     expect(filterBlocks("line").map((block) => block.id)).toContain("divider");
+    expect(filterBlocks("todo").map((block) => block.id)).toEqual(["task-list"]);
+    expect(filterBlocks("grid").map((block) => block.id)).toEqual(["table"]);
+    expect(filterBlocks("warning").map((block) => block.id)).toEqual(["callout"]);
   });
 
   it("gives an empty list when nothing matches", () => {

@@ -1957,3 +1957,17 @@ Entry format:
 - **Not in this PR.** Agent actions in the "/" menu ("Ask Research agent", "Turn into newsletter", from the screens picture). They come with the editor side panel PR. Blocks such as tables, task lists and callouts come in PR 4.
 - **Toolbar buttons keep the text focus** when clicked (`onMouseDown` is stopped), so the selection is not lost.
 - **Tests.** `slash-menu.test.ts` (8, seen to fail first) and `tests/e2e/editor-menus.spec.ts` (3 journeys, seen to fail first).
+
+## D-160: Task lists, tables and callouts in the post editor
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (the editor should offer the blocks Tiptap offers).
+
+- **New packages.** `@tiptap/extension-table` (new) and `@tiptap/extension-list` (already in the tree through StarterKit, now listed in the dashboard's own `package.json`). Both are MIT. Versions match the other Tiptap packages (3.35.2). `node scripts/licences.mjs` passes.
+- **Blocks.** Task list (each item has a tick box), Table (3 by 3 with a header row, cells can span), Callout (a note, a tip or a warning, holds ordinary blocks). All three are in the "/" menu. While the cursor is in a table or a callout, a small strip above the text shows what can be done (add or delete a row or column, header row, delete table; change tone, remove callout).
+- **Tables cannot be dragged wider.** Column width is shared evenly, so a table reads the same on the site and in an email. No merge or split buttons yet; the reader site does keep a span that arrives from an import or an agent (1 to 20).
+- **Stored as Tiptap JSON** like every other block: `taskList` and `taskItem` (`checked`), `table`, `tableRow`, `tableHeader`, `tableCell` (`colspan`, `rowspan`), `callout` (`tone`: `note`, `tip`, `warning`). Adding node types is additive, so the API stays the same (`docs/API.md` does not list block types).
+- **Every renderer in `packages/editor` knows them.** Web and email HTML: a list with a word and a sign for each state ("Done" or "Not done", a picture role with a label, so colour is never the only hint), a table inside a box that scrolls sideways, and a note box that begins with the tone word. Markdown: `- [x]` items, pipe tables (the first row is the header, a bar in a cell is escaped), and a quote that starts with the tone. Plain text: the words, one per line. A tone or span that is not on the allowed list is dropped, so text from an import never reaches a tag.
+- **Themes.** Margin and Concrete style the three blocks. Email has its own styles and is always light.
+- **Not in this PR.** Image captions, embeds and the divider styles (PR 4 covers only these three blocks; the rest waits for a later decision so each PR stays small).
+- **Tests.** `packages/editor/src/blocks.test.ts` (10, seen to fail first), `slash-menu.test.ts` (extended, seen to fail first) and `tests/e2e/editor-blocks.spec.ts` (4 journeys, including a reader view of a published post). `tests/e2e/editor-menus.spec.ts` now expects 11 blocks in the menu (a count change, not a weaker test).
+

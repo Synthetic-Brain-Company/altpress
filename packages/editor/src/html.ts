@@ -74,6 +74,22 @@ function children(node: Node, options: RenderOptions): string {
   return node.content.map((child) => renderNode(child, options)).join("");
 }
 
+/** A table cell may span a few columns or rows. Anything else is left off, so no text reaches the tag. */
+function span(node: Node): string {
+  const one = (name: string, value: unknown) => {
+    const n = Number(value);
+    return Number.isInteger(n) && n > 1 && n <= 20 ? ` ${name}="${n}"` : "";
+  };
+  return one("colspan", node.attrs.colspan) + one("rowspan", node.attrs.rowspan);
+}
+
+/** The tones a callout can have. Anything else is a note. */
+export const CALLOUT_TONES = ["note", "tip", "warning"] as const;
+
+export function calloutTone(value: unknown): (typeof CALLOUT_TONES)[number] {
+  return CALLOUT_TONES.find((tone) => tone === value) ?? "note";
+}
+
 function renderNode(node: Node, options: RenderOptions): string {
   switch (node.type) {
     case "text":
@@ -98,6 +114,33 @@ function renderNode(node: Node, options: RenderOptions): string {
     }
     case "listItem":
       return `<li>${children(node, options)}</li>`;
+    case "taskList":
+      return `<ul data-task-list>${children(node, options)}</ul>`;
+    case "taskItem": {
+      const done = node.attrs.checked === true;
+      const sign = `<span role="img" aria-label="${done ? "Done" : "Not done"}">${done ? "☑" : "☐"}</span>`;
+      const [first, ...rest] = node.content;
+      // The sign sits in the first line of the item, so it needs no style to stay beside the words.
+      const head =
+        first?.type === "paragraph"
+          ? `<p>${sign} ${children(first, options)}</p>`
+          : `<p>${sign}</p>${first ? renderNode(first, options) : ""}`;
+      const tail = rest.map((child) => renderNode(child, options)).join("");
+      return `<li data-checked="${done}">${head}${tail}</li>`;
+    }
+    case "table":
+      return `<div data-table><table><tbody>${children(node, options)}</tbody></table></div>`;
+    case "tableRow":
+      return `<tr>${children(node, options)}</tr>`;
+    case "tableHeader":
+      return `<th scope="col"${span(node)}>${children(node, options)}</th>`;
+    case "tableCell":
+      return `<td${span(node)}>${children(node, options)}</td>`;
+    case "callout": {
+      const tone = calloutTone(node.attrs.tone);
+      const label = `${tone.charAt(0).toUpperCase()}${tone.slice(1)}`;
+      return `<aside role="note" data-callout="${tone}"><p><strong>${label}</strong></p>${children(node, options)}</aside>`;
+    }
     case "codeBlock":
       return `<pre><code>${escapeHtml(node.content.map((child) => child.text ?? "").join(""))}</code></pre>`;
     case "hardBreak":

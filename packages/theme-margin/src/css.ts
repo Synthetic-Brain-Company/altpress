@@ -66,6 +66,16 @@ h1.title{margin:0 0 16px;font-size:clamp(32px,6vw,42px);line-height:1.15}
 .body hr{border:0;border-top:1px solid var(--line);margin:40px 0}
 .body pre{overflow-x:auto;padding:16px;background:var(--surface);border:1px solid var(--line);font:400 15px/1.6 ui-monospace,Menlo,Consolas,monospace}
 .body code{font:400 0.85em ui-monospace,Menlo,Consolas,monospace}
+.body ul[data-task-list]{list-style:none;padding-left:0}
+.body [data-task-list] p,.body td p,.body th p{margin:0}
+.body [data-table]{overflow-x:auto}
+.body table{border-collapse:collapse;width:100%;font:400 16px/1.5 var(--sans)}
+.body th,.body td{padding:8px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}
+.body th{background:var(--surface);font-weight:600}
+.body aside[data-callout]{padding:16px 20px;border-left:4px solid var(--accent);background:var(--surface)}
+.body aside[data-callout="warning"]{border-left-color:var(--text)}
+.body aside[data-callout]>*{margin:0}
+.body aside[data-callout]>*+*{margin-top:12px}
 ul.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:32px 0 0;padding:0}
 ul.tags a{display:inline-block;padding:4px 12px;border:1px solid var(--field);border-radius:4px;color:var(--grey);font:400 13px/1.5 var(--sans);text-decoration:none}
 ul.tags a:hover{color:var(--text);text-decoration:underline}
