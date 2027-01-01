@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Approval } from "./approvals";
 import {
   greeting,
+  lastSendCard,
   needsYou,
   type SetupFacts,
   setupPercent,
@@ -9,6 +10,7 @@ import {
   subline,
   tiles,
 } from "./home";
+import type { IssueItem } from "./issues";
 import type { PostItem } from "./posts";
 
 const NOW = new Date("2026-12-15T10:00:00Z");
@@ -85,14 +87,104 @@ describe("subline", () => {
   });
 });
 
+function issue(over: Partial<IssueItem>): IssueItem {
+  return {
+    id: "iss_1",
+    postId: "pst_a",
+    postTitle: "Why Delhi rents jump every March",
+    status: "sent",
+    scheduledFor: null,
+    sentAt: "2026-12-09T07:00:00Z",
+    recipientCount: 4180,
+    failure: "",
+    delivery: { delivered: 4168, bounced: 3, complained: 1 },
+    clicks: { counted: 612, filtered: 40 },
+    createdAt: "2026-12-08T10:00:00Z",
+    ...over,
+  };
+}
+
+const COUNTS = { all: 9, draft: 4, scheduled: 1, published: 4 };
+
 describe("tiles", () => {
-  it("shows the post counts and the requests that wait", () => {
-    expect(tiles({ all: 9, draft: 4, scheduled: 1, published: 4 }, 3)).toEqual([
-      { label: "Published", value: 4 },
-      { label: "Drafts", value: 4 },
-      { label: "Scheduled", value: 1 },
-      { label: "Waiting for your OK", value: 3 },
+  it("shows readers first, then posts, requests and the last send", () => {
+    expect(
+      tiles({
+        counts: COUNTS,
+        waiting: 3,
+        readers: { confirmed: 4210, pending: 12 },
+        lastSend: issue({}),
+      }),
+    ).toEqual([
+      { label: "Subscribers", value: "4,210", note: "12 waiting to confirm" },
+      { label: "Published", value: "4", note: "4 drafts, 1 scheduled" },
+      { label: "Waiting for your OK", value: "3", note: "Requests from agents" },
+      { label: "Delivered, last send", value: "99.7%", note: "3 bounced, 1 marked as spam" },
     ]);
+  });
+
+  it("leaves the reader tiles out for someone who cannot see readers", () => {
+    const list = tiles({ counts: COUNTS, waiting: 0, readers: null, lastSend: null });
+    expect(list.map((tile) => tile.label)).toEqual(["Published", "Waiting for your OK"]);
+    expect(list[1]).toMatchObject({ value: "0", note: "Nothing is waiting" });
+  });
+
+  it("says so when nothing was sent, or Resend has not reported yet", () => {
+    const base = { counts: COUNTS, waiting: 0, readers: { confirmed: 1, pending: 0 } };
+    const none = tiles({ ...base, lastSend: null }).at(-1);
+    expect(none).toEqual({ label: "Delivered, last send", value: "–", note: "Nothing sent yet" });
+    const wait = tiles({
+      ...base,
+      lastSend: issue({ delivery: { delivered: 0, bounced: 0, complained: 0 } }),
+    }).at(-1);
+    expect(wait).toEqual({
+      label: "Delivered, last send",
+      value: "–",
+      note: "No report from Resend yet",
+    });
+  });
+
+  it("says one reader, one draft and one bounce in the singular", () => {
+    const list = tiles({
+      counts: { all: 2, draft: 1, scheduled: 0, published: 1 },
+      waiting: 0,
+      readers: { confirmed: 1, pending: 1 },
+      lastSend: issue({ recipientCount: 1, delivery: { delivered: 0, bounced: 1, complained: 0 } }),
+    });
+    expect(list[0]?.note).toBe("1 waiting to confirm");
+    expect(list[1]?.note).toBe("1 draft, 0 scheduled");
+    expect(list[3]?.note).toBe("1 bounced");
+  });
+});
+
+describe("lastSendCard", () => {
+  it("names the post and the day, with four numbers", () => {
+    const card = lastSendCard(issue({}), NOW, "UTC");
+    expect(card?.title).toBe("Last send: Why Delhi rents jump every March");
+    expect(card?.when).toBe("Sent Wed 9 Dec, 7:00 AM to 4,180 readers");
+    expect(card?.stats).toEqual([
+      { label: "Delivered", value: "4,168", note: "99.7%" },
+      { label: "Bounced", value: "3", note: "0.1%" },
+      { label: "Marked as spam", value: "1", note: "0.0%" },
+      { label: "Link clicks", value: "612", note: "counted" },
+    ]);
+    expect(card?.scannerNote).toBe("40 more clicks look like a mail scanner and are not counted.");
+  });
+
+  it("has no scanner note when no click was filtered, and dashes when Resend has not reported", () => {
+    const card = lastSendCard(
+      issue({ clicks: { counted: 1, filtered: 0 }, delivery: undefined }),
+      NOW,
+      "UTC",
+    );
+    expect(card?.scannerNote).toBeNull();
+    expect(card?.stats[0]).toEqual({ label: "Delivered", value: "–", note: "" });
+    expect(card?.stats[3]).toEqual({ label: "Link clicks", value: "1", note: "counted" });
+  });
+
+  it("gives nothing for no issue, or for one that was not sent", () => {
+    expect(lastSendCard(null, NOW, "UTC")).toBeNull();
+    expect(lastSendCard(issue({ status: "failed", sentAt: null }), NOW, "UTC")).toBeNull();
   });
 });
 

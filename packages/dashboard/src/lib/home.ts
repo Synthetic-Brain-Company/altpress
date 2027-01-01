@@ -1,4 +1,5 @@
 import { type Approval, askedBy } from "./approvals";
+import { type IssueItem, issueWhen, readersLabel } from "./issues";
 import { dateLabel, type PostCounts, type PostItem } from "./posts";
 
 /** "Good morning, Kavya". The first name only. No name gives a plain greeting. */
@@ -29,17 +30,122 @@ export function subline(
 
 export interface Tile {
   label: string;
-  value: number;
+  /** The big number, already formatted ("4,210", "99.7%", or "–" when there is none). */
+  value: string;
+  /** One small line under it. */
+  note: string;
 }
 
-/** The four numbers at the top. They come from posts and approvals, the only data that exists yet. */
-export function tiles(counts: PostCounts, waiting: number): Tile[] {
-  return [
-    { label: "Published", value: counts.published },
-    { label: "Drafts", value: counts.draft },
-    { label: "Scheduled", value: counts.scheduled },
-    { label: "Waiting for your OK", value: waiting },
-  ];
+const count = (value: number) => value.toLocaleString("en-US");
+const plural = (value: number, word: string) => `${count(value)} ${word}${value === 1 ? "" : "s"}`;
+const percent = (part: number, whole: number) => `${((part / whole) * 100).toFixed(1)}%`;
+
+/**
+ * The numbers at the top. Someone who cannot see readers (`readers` is null) gets no reader tiles,
+ * and `lastSend` is null when nothing was sent. Opens and reading time need analytics (docs/ANALYTICS.md),
+ * so they are not here.
+ */
+export function tiles(input: {
+  counts: PostCounts;
+  waiting: number;
+  readers: { confirmed: number; pending: number } | null;
+  lastSend: IssueItem | null;
+}): Tile[] {
+  const list: Tile[] = [];
+  if (input.readers) {
+    list.push({
+      label: "Subscribers",
+      value: count(input.readers.confirmed),
+      note: `${count(input.readers.pending)} waiting to confirm`,
+    });
+  }
+  list.push(
+    {
+      label: "Published",
+      value: count(input.counts.published),
+      note: `${plural(input.counts.draft, "draft")}, ${count(input.counts.scheduled)} scheduled`,
+    },
+    {
+      label: "Waiting for your OK",
+      value: count(input.waiting),
+      note: input.waiting > 0 ? "Requests from agents" : "Nothing is waiting",
+    },
+  );
+  if (input.readers) list.push(deliveredTile(input.lastSend));
+  return list;
+}
+
+function deliveredTile(send: IssueItem | null): Tile {
+  const label = "Delivered, last send";
+  if (send?.status !== "sent") return { label, value: "–", note: "Nothing sent yet" };
+  const { delivered, bounced, complained } = send.delivery ?? {
+    delivered: 0,
+    bounced: 0,
+    complained: 0,
+  };
+  if (delivered === 0 && bounced === 0 && complained === 0) {
+    return { label, value: "–", note: "No report from Resend yet" };
+  }
+  const problems = [
+    bounced > 0 ? `${count(bounced)} bounced` : "",
+    complained > 0 ? `${count(complained)} marked as spam` : "",
+  ].filter(Boolean);
+  return {
+    label,
+    value: send.recipientCount ? percent(delivered, send.recipientCount) : "–",
+    note: problems.length > 0 ? problems.join(", ") : "No bounces or spam reports",
+  };
+}
+
+export interface SendStat {
+  label: string;
+  value: string;
+  note: string;
+}
+
+export interface LastSendCard {
+  title: string;
+  when: string;
+  stats: SendStat[];
+  /** Clicks that look like a mail scanner are named, not counted. Null when there were none. */
+  scannerNote: string | null;
+}
+
+/** The "Last send" card, or null when no email has gone out. */
+export function lastSendCard(
+  send: IssueItem | null,
+  now: Date = new Date(),
+  timeZone?: string,
+): LastSendCard | null {
+  if (send?.status !== "sent") return null;
+  const total = send.recipientCount;
+  const share = (value: number) => (total ? percent(value, total) : "");
+  const delivery = send.delivery;
+  const clicks = send.clicks;
+  const stat = (label: string, value: number | undefined): SendStat => ({
+    label,
+    value: value === undefined ? "–" : count(value),
+    note: value === undefined ? "" : share(value),
+  });
+  const filtered = clicks?.filtered ?? 0;
+  return {
+    title: `Last send: ${send.postTitle}`,
+    when: `${issueWhen(send, now, timeZone)}${total === null ? "" : ` to ${readersLabel(total)}`}`,
+    stats: [
+      stat("Delivered", delivery?.delivered),
+      stat("Bounced", delivery?.bounced),
+      stat("Marked as spam", delivery?.complained),
+      {
+        label: "Link clicks",
+        value: clicks ? count(clicks.counted) : "–",
+        note: clicks ? "counted" : "",
+      },
+    ],
+    scannerNote:
+      filtered > 0
+        ? `${count(filtered)} more ${filtered === 1 ? "click looks" : "clicks look"} like a mail scanner and ${filtered === 1 ? "is" : "are"} not counted.`
+        : null,
+  };
 }
 
 export interface NeedsItem {

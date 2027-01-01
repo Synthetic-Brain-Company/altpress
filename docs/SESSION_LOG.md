@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 143: Home with reader numbers, PR 7 of 15 (branch `feat/home-numbers`)
+
+**Date:** 2027-01-01
+**Scope:** Stacked on PR #152 (posts list). Decision D-163.
+**Done:**
+- Home has Subscribers and Delivered tiles and a Last send card. The old "shows here when built" line is gone.
+- Reader parts hide for people who cannot see readers.
+- Tests first: unit cases for the tiles and the card, 3 browser journeys on four projects (12 runs).
+**Not done:** attention and finished-read numbers and charts (analytics, after the 15 PRs).
+**Next:** PR 8 of 15, stacked on this one: the email preview screen and its checks.
+
 ## Session 142: posts list as designed, PR 6 of 15 (branch `feat/posts-list-look`)
 
 **Date:** 2027-01-01

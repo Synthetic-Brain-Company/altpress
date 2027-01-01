@@ -1997,3 +1997,14 @@ Entry format:
 - **Pictures in the repo.** The design file's pages are saved as small JPG files in `docs/screens/`, with an index (`docs/screens/README.md`). Page 1 is left out because its byline shows a full personal name. About 2.3 MB.
 - **Tests.** `tests/e2e/posts-list.spec.ts`: the first journey now opens a post from the row menu instead of an Edit button (same check, new control), and two new journeys cover the menu, the tag pills, the confirm lines and the draft menu.
 
+## D-163: Home shows the reader numbers and the last send
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (Home still said "reader numbers show here when the newsletter is built", but the newsletter was built long ago).
+
+- **Four tiles.** Subscribers (confirmed readers, and how many wait to confirm), Published (and the drafts and scheduled posts), Waiting for your OK, and Delivered for the last send (a percentage, with the bounces and spam reports). Each tile has one small note line. The old tiles for Drafts and Scheduled became the note under Published.
+- **Last send card.** Under "Needs you": the post, when it went out and to how many readers, then Delivered, Bounced, Marked as spam and Link clicks with shares. If some clicks look like a mail scanner, a line says they are not counted (D-091).
+- **Readers are owner and editor only.** For anyone else the two reader tiles and the card stay out of sight, as the old page did for setup steps. No new API: it uses `GET /subscribers/count` and `GET /issues`.
+- **Not here.** Attention minutes, finished reads, opens, and the small charts in the drawings. They need the analytics work, which is after the 15 PRs. Opens are not shown because they need the reader's consent (`docs/ANALYTICS.md`).
+- **Existing test changed.** `lib/home.test.ts` > "tiles": the function now takes reader and send facts and returns a value and a note. The old checks (the four post numbers and the waiting count) are still checked, in the new shape. No check was weakened.
+- **Tests.** `lib/home.test.ts` (new cases, seen to fail first) and `tests/e2e/home-numbers.spec.ts` (3 journeys).
+
