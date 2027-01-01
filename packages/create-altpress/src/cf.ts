@@ -37,9 +37,14 @@ export function spawnPlan(
   return { command: [command, ...args].map(quote).join(" "), args: [], shell: true };
 }
 
+/** A failed command shows at most this many lines and characters. The reason can come late (D-154). */
+const REASON_LINES = 14;
+const REASON_CHARS = 1500;
+
 /**
- * What a failed command said, in a few lines. The real reason comes after the progress lines, so
- * the text starts at the first line that says "error". Without such a line, it is the last lines.
+ * What a failed command said. The real reason comes after the progress lines, so the text starts at
+ * the first line that says "error", and goes on for a few more lines: Cloudflare puts the cause of
+ * a half-done deploy after a heading. Without such a line, it is the last 4 lines.
  */
 export function failureReason(result: { stdout: string; stderr: string }): string {
   const lines = `${result.stdout}\n${result.stderr}`
@@ -47,8 +52,10 @@ export function failureReason(result: { stdout: string; stderr: string }): strin
     .map((line) => line.trim())
     .filter(Boolean);
   const first = lines.findIndex((line) => /error/i.test(line));
-  const chosen = (first >= 0 ? lines.slice(first, first + 4) : lines.slice(-4)).join(" ");
-  return chosen.length > 300 ? `${chosen.slice(0, 300)}...` : chosen;
+  const chosen = (first >= 0 ? lines.slice(first, first + REASON_LINES) : lines.slice(-4)).join(
+    " ",
+  );
+  return chosen.length > REASON_CHARS ? `${chosen.slice(0, REASON_CHARS)}...` : chosen;
 }
 
 export const nodeRunner: Runner = {
