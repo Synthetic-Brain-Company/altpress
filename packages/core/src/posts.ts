@@ -1,4 +1,5 @@
 import {
+  activityEntries,
   and,
   categories,
   type Db,
@@ -282,7 +283,8 @@ const RESERVED_SLUGS = new Set([
   "search",
 ]);
 
-async function freeSlug(db: Db, title: string): Promise<string> {
+/** `exceptId`: a post that is being renamed does not count as taking its own address. */
+async function freeSlug(db: Db, title: string, exceptId?: string): Promise<string> {
   const base = slugFrom(title);
   for (let attempt = 1; attempt <= 5; attempt++) {
     const candidate = attempt === 1 ? base : `${base}-${attempt}`;
@@ -290,11 +292,43 @@ async function freeSlug(db: Db, title: string): Promise<string> {
     const taken = await db
       .select({ id: posts.id })
       .from(posts)
-      .where(eq(posts.slug, candidate))
+      .where(
+        exceptId
+          ? and(eq(posts.slug, candidate), sql`${posts.id} <> ${exceptId}`)
+          : eq(posts.slug, candidate),
+      )
       .limit(1);
     if (taken.length === 0) return candidate;
   }
   return `${base}-${generateId("pst").slice(4, 10).toLowerCase()}`;
+}
+
+/**
+ * True when the address of this post was made from its title and nobody chose it: the post is a
+ * draft that was never live (a link to a post that was live must keep working, even after it was
+ * taken down), and the address is the title's address, with the number or the short code that
+ * `freeSlug` adds when it is taken (D-156).
+ */
+async function addressFollowsTitle(db: Db, row: typeof posts.$inferSelect): Promise<boolean> {
+  if (row.status !== "draft" || row.publishedAt) return false;
+  const base = slugFrom(row.title);
+  const made =
+    row.slug === base ||
+    (row.slug.startsWith(`${base}-`) && /^(\d|[a-z0-9]{6})$/.test(row.slug.slice(base.length + 1)));
+  if (!made) return false;
+  // Taking a post down clears its publish time, so the activity log says if it was ever live.
+  const wasLive = await db
+    .select({ id: activityEntries.id })
+    .from(activityEntries)
+    .where(
+      and(
+        eq(activityEntries.action, "post.published"),
+        eq(activityEntries.targetType, "post"),
+        eq(activityEntries.targetId, row.id),
+      ),
+    )
+    .limit(1);
+  return wasLive.length === 0;
 }
 
 async function findByKey(db: Db, actor: Actor, key: string) {
@@ -749,6 +783,17 @@ export async function updatePost(
   if (change.slug !== undefined) {
     set.slug = await checkedSlug(db, row, change.slug);
     fields.push("slug");
+  } else if (
+    set.title !== undefined &&
+    set.title !== row.title &&
+    (await addressFollowsTitle(db, row))
+  ) {
+    // The writer did not pick this address, so it follows the title.
+    const next = await freeSlug(db, set.title, id);
+    if (next !== row.slug) {
+      set.slug = next;
+      fields.push("slug");
+    }
   }
   if (fields.length === 0) throw invalid("Send at least one field to change.", "title");
 

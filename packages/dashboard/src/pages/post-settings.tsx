@@ -31,7 +31,7 @@ import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "
 import { PictureGrid } from "./picture-grid";
 
 const BUTTON =
-  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+  "flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 const FIELD =
   "h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-50";
 
@@ -95,6 +95,14 @@ export function PostSettings({
     slug: post.slug,
   });
   const savedSeo = useRef({ ...seo });
+  // The server gives a draft an address from its title (D-156). Show it, unless the writer is
+  // typing in the box.
+  useEffect(() => {
+    const before = savedSeo.current.slug;
+    if (post.slug === before) return;
+    savedSeo.current = { ...savedSeo.current, slug: post.slug };
+    setSeo((now) => (now.slug === before ? { ...now, slug: post.slug } : now));
+  }, [post.slug]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [busy, setBusy] = useState<"tags" | "category" | "cover" | "author" | "seo" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -346,6 +354,36 @@ export function PostSettings({
             </p>
           ) : null}
 
+          <section aria-labelledby="settings-address" className="flex flex-col gap-3">
+            <h3 id="settings-address" className="text-[13px] font-semibold text-ink">
+              Address
+            </h3>
+
+            <div>
+              <div className="mt-1 flex items-center gap-1">
+                <span aria-hidden className="text-[13px] text-muted">
+                  /
+                </span>
+                <input
+                  id="seo-address"
+                  value={seo.slug}
+                  disabled={othersBusy || live}
+                  maxLength={60}
+                  aria-labelledby="settings-address"
+                  aria-describedby="seo-address-hint"
+                  onChange={(event) => setSeo((now) => ({ ...now, slug: event.target.value }))}
+                  onBlur={() => void saveSeo("slug")}
+                  className={FIELD}
+                />
+              </div>
+              <p id="seo-address-hint" className="mt-1 text-xs text-muted">
+                {live
+                  ? "A live post keeps its address so links to it keep working. Take the post down to change it."
+                  : "It follows your title until you type your own. Lower case letters, numbers and dashes. It is fixed once the post is live."}
+              </p>
+            </div>
+          </section>
+
           <section aria-labelledby="settings-organise" className="flex flex-col gap-3">
             <h3 id="settings-organise" className="text-[13px] font-semibold text-ink">
               Organise
@@ -485,7 +523,7 @@ export function PostSettings({
                   className="mt-2 max-h-40 w-full rounded-md border border-subtle object-cover"
                 />
               ) : null}
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={waiting}
@@ -674,32 +712,6 @@ export function PostSettings({
               <p id="seo-description-hint" className="mt-1 text-xs text-muted">
                 {lengthHint(seo.seoDescription.length, SEO_DESCRIPTION_HINT)} Empty uses the start
                 of your text.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="seo-address" className="text-xs font-medium text-ink">
-                Address
-              </label>
-              <div className="mt-1 flex items-center gap-1">
-                <span aria-hidden className="text-[13px] text-muted">
-                  /
-                </span>
-                <input
-                  id="seo-address"
-                  value={seo.slug}
-                  disabled={othersBusy || live}
-                  maxLength={60}
-                  aria-describedby="seo-address-hint"
-                  onChange={(event) => setSeo((now) => ({ ...now, slug: event.target.value }))}
-                  onBlur={() => void saveSeo("slug")}
-                  className={FIELD}
-                />
-              </div>
-              <p id="seo-address-hint" className="mt-1 text-xs text-muted">
-                {live
-                  ? "A live post keeps its address so links to it keep working. Take the post down to change it."
-                  : "Lower case letters, numbers and dashes. It is fixed once the post is live."}
               </p>
             </div>
 
