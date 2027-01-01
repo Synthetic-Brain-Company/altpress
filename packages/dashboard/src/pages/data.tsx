@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
+import { useState } from "react";
 import { authClient } from "../lib/auth-client";
 import { backupDayLabel, backupPlan, backupStatus, backupsApi, backupUrl } from "../lib/backups";
-import { canExportSite, EXPORT_ZIP_URL, exportApi, exportParts, sizeLabel } from "../lib/export";
+import { canExportSite, exportApi, exportParts, exportZipUrl, sizeLabel } from "../lib/export";
+import { hasSamples, samplesApi } from "../lib/samples";
 import { ApiProblem } from "../lib/settings-api";
 import { ConfirmInvites } from "./confirm-invites";
 import { CsvSubscribersImport } from "./csv-subscribers";
@@ -27,9 +29,18 @@ export function DataPage() {
     queryFn: async () => (await authClient().getSession()).data,
   });
   const mayExport = canExportSite((session.data?.user as { role?: unknown } | undefined)?.role);
+  // Sample posts are in the zip only when the owner ticks the box. It is off by default (D-151).
+  const [includeSamples, setIncludeSamples] = useState(false);
+  const samples = useQuery({
+    queryKey: ["samples"],
+    queryFn: samplesApi.summary,
+    enabled: mayExport,
+    retry: false,
+  });
+  const askSamples = hasSamples(samples.data);
   const summary = useQuery({
-    queryKey: ["export", "summary"],
-    queryFn: exportApi.summary,
+    queryKey: ["export", "summary", askSamples && includeSamples],
+    queryFn: () => exportApi.summary(askSamples && includeSamples),
     enabled: mayExport,
   });
 
@@ -74,6 +85,16 @@ export function DataPage() {
             ) : null}
             {summary.data ? (
               <>
+                {askSamples ? (
+                  <label className="mt-3 flex items-center gap-2 text-[13px]">
+                    <input
+                      type="checkbox"
+                      checked={includeSamples}
+                      onChange={(event) => setIncludeSamples(event.target.checked)}
+                    />
+                    Include sample posts
+                  </label>
+                ) : null}
                 <ul className="mt-3 divide-y divide-subtle rounded-md border border-subtle text-[13px]">
                   {exportParts(summary.data).map((part) => (
                     <li key={part.name} className="flex justify-between gap-4 px-3 py-2">
@@ -97,7 +118,11 @@ export function DataPage() {
                       private.
                     </p>
                     <p className="mt-3">
-                      <a href={EXPORT_ZIP_URL} download className={MAIN_BUTTON}>
+                      <a
+                        href={exportZipUrl(askSamples && includeSamples)}
+                        download
+                        className={MAIN_BUTTON}
+                      >
                         <Download size={14} aria-hidden />
                         Download everything (zip)
                       </a>

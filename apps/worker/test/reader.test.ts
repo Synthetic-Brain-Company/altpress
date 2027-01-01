@@ -76,6 +76,7 @@ describe("the posts a reader may see", () => {
       "content",
       "cover",
       "id",
+      "isSample",
       "publishedAt",
       "seoDescription",
       "seoTitle",

@@ -324,4 +324,11 @@ describe("runUpdate", () => {
     await runUpdate(options(runner));
     expect(logged.join("\n")).toContain("FINGERPRINT_KEY, BETTER_AUTH_SECRET");
   });
+  it("never asks for sample content, so an existing site never gets samples (D-151)", async () => {
+    const { runner, calls } = fakeRunner();
+    await runUpdate(options(runner));
+    // The only database step is the migrations. No query can save the `samples.pending` flag.
+    expect(calls.some((call) => call.args.includes("query"))).toBe(false);
+    expect(calls.some((call) => call.args.join(" ").includes("samples"))).toBe(false);
+  });
 });

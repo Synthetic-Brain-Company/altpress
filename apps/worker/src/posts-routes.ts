@@ -83,6 +83,7 @@ function present(post: PostSummary) {
     status: post.status,
     delivery: post.delivery,
     createdBy: post.createdBy,
+    isSample: post.isSample,
     seoTitle: post.seoTitle,
     seoDescription: post.seoDescription,
     emailSubject: post.emailSubject,
@@ -129,11 +130,15 @@ export function postsRoutes() {
     const parsed = listQuery.safeParse(c.req.query());
     if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
     const { q, ...rest } = parsed.data;
-    const { items, nextCursor, counts } = await listPosts(createDb(c.env.DB), c.get("actor"), {
-      ...rest,
-      search: q,
-    });
-    return c.json({ data: items.map(present), nextCursor, counts });
+    const { items, nextCursor, counts, sampleCounts } = await listPosts(
+      createDb(c.env.DB),
+      c.get("actor"),
+      {
+        ...rest,
+        search: q,
+      },
+    );
+    return c.json({ data: items.map(present), nextCursor, counts, sampleCounts });
   });
 
   /** The trash: deleted posts, newest deletion first, with the day each goes for good. Owner or Editor. */

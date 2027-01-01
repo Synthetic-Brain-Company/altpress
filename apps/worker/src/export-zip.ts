@@ -2,6 +2,7 @@ import {
   type Actor,
   csvLine,
   type ExportMedia,
+  type ExportOptions,
   type ExportPost,
   type ExportSummary,
   exportPosts,
@@ -186,8 +187,9 @@ async function* files(
   siteName: string,
   summary: ExportSummary,
   now: Date,
+  options: ExportOptions,
 ): AsyncGenerator<ZipFile> {
-  const pictures: ExportMedia[] = await listExportMedia(db, actor);
+  const pictures: ExportMedia[] = await listExportMedia(db, actor, options);
   const fileOf = new Map(pictures.map((picture) => [picture.id, mediaFile(picture)]));
 
   yield { name: "README.txt", data: readme(siteName, summary, now), modified: now };
@@ -226,7 +228,7 @@ async function* files(
   yield { name: "subscribers.csv", data: subscriberChunks(db, actor), modified: now };
 
   const used = new Set<string>();
-  for await (const post of exportPosts(db, actor)) {
+  for await (const post of exportPosts(db, actor, options)) {
     const folder = post.kind === "page" ? "pages" : "posts";
     let base = `${folder}/${safeName(post.slug)}`;
     // Two slugs can look the same once made safe. The ID keeps the names apart.
@@ -266,6 +268,7 @@ export function siteZip(
   siteName: string,
   summary: ExportSummary,
   now: Date = new Date(),
+  options: ExportOptions = {},
 ): ReadableStream<Uint8Array> {
-  return zipStream(files(db, bucket, actor, siteName, summary, now));
+  return zipStream(files(db, bucket, actor, siteName, summary, now, options));
 }

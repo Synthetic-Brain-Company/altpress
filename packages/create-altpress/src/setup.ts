@@ -13,6 +13,7 @@ import {
 } from "./cf.ts";
 import { renderConfig, slugify } from "./config.ts";
 import { planOwner } from "./owner.ts";
+import { samplesFlagStatement } from "./samples-flag.ts";
 import { makeSecrets, type SiteSecrets } from "./secrets.ts";
 
 /** Where most readers are. It sets the place where Cloudflare keeps the database and files. */
@@ -64,6 +65,7 @@ export function describePlan(answers: SetupAnswers): string[] {
     "Run the database migrations.",
     "Deploy the site, and save the three keys as Worker secrets.",
     `Create the owner account for ${answers.ownerEmail}, and start with the helper agents switched off.`,
+    "Ask for a few sample posts, so your site has something to show on the first visit.",
     "Print your dashboard address and your first sign-in link.",
   ];
 }
@@ -306,6 +308,16 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
       "Creating the owner account",
       cf(["d1", "query", databaseId, "--sql", inlineParams(statement.sql, statement.params)]),
       "The site is deployed, but nobody can sign in yet. Ask for help.",
+    );
+  }
+
+  // Sample posts (D-151). The site installs them itself the first time it runs. A failure here is not
+  // worth stopping for: the site works, and the owner can write a first post without them.
+  const samples = samplesFlagStatement(options.now());
+  const asked = await cf(["d1", "query", databaseId, "--sql", samples.sql]);
+  if (asked.code !== 0) {
+    log(
+      "Note: the sample posts could not be set up. Your site works. You can write your own first post.",
     );
   }
 

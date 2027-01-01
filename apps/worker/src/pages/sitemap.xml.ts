@@ -16,7 +16,7 @@ export const GET: APIRoute = async () => {
   try {
     let cursor: string | undefined;
     for (let page = 0; page < PAGES; page += 1) {
-      const result = await listPublishedPosts(db, { limit: 100, cursor });
+      const result = await listPublishedPosts(db, { limit: 100, cursor, excludeSamples: true });
       items.push(...result.items);
       if (!result.nextCursor) break;
       cursor = result.nextCursor;

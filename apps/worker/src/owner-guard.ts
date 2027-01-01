@@ -80,6 +80,15 @@ export function researchGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/** Sample content (D-151): owner and editor, never a key. Removing it is a person's decision. */
+export function samplesGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to manage sample content.",
+    "Only the owner or an editor can manage sample content.",
+  );
+}
+
 /** The Newsletter writing agent: owner and editor, never a key. Only a person starts an agent. */
 export function newsletterGuard(): MiddlewareHandler<OwnerEnvironment> {
   return sessionGuard(

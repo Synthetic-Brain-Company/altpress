@@ -20,7 +20,9 @@ import {
   tiles,
 } from "../lib/home";
 import { type PostCounts, postsApi } from "../lib/posts";
+import { ownCounts } from "../lib/samples";
 import { keysApi, settingsApi } from "../lib/settings-api";
+import { SampleBanner } from "./sample-banner";
 
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 const CARD = "rounded-lg border border-subtle bg-raised";
@@ -52,7 +54,9 @@ export function Home({ userName }: { userName: string | null }) {
     retry: false,
   });
 
-  const counts = published.data?.counts ?? drafts.data?.counts ?? scheduled.data?.counts;
+  // Sample posts are not the writer's own, so the numbers on Home leave them out (D-151).
+  const source = published.data ?? drafts.data ?? scheduled.data;
+  const counts = source ? ownCounts(source.counts, source.sampleCounts) : undefined;
   const next = scheduled.data?.data[0] ?? null;
 
   return (
@@ -61,6 +65,8 @@ export function Home({ userName }: { userName: string | null }) {
       <p className="mt-1 text-[13px] text-muted">
         {scheduled.isPending ? "Loading…" : subline(next)}
       </p>
+
+      <SampleBanner />
 
       <Tiles counts={counts} waiting={approvals.data?.counts.waiting} failed={published.isError} />
 
@@ -78,7 +84,7 @@ export function Home({ userName }: { userName: string | null }) {
                 name: setup.data.name,
                 resendConnected: setup.data.resendConnected,
                 keyCount: keys.data ? keys.data.length : null,
-                published: published.data.counts.published,
+                published: ownCounts(published.data.counts, published.data.sampleCounts).published,
               })}
             />
           ) : null}

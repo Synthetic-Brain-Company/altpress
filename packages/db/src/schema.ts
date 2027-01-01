@@ -170,6 +170,8 @@ export const media = sqliteTable(
     height: integer("height").notNull(),
     createdByType: text("created_by_type", { enum: ["user", "agent_key"] }).notNull(),
     createdById: text("created_by_id").notNull(),
+    /** True for a picture that setup installed with the sample posts (D-151). Never guessed from the name. */
+    isSample: integer("is_sample", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [
@@ -304,6 +306,8 @@ export const posts = sqliteTable(
     authorId: text("author_id"),
     /** The post's one category: a `categories` ID. Empty means none. packages/core checks that it exists. */
     categoryId: text("category_id"),
+    /** True for a sample post or page that setup installed (D-151). Never guessed from the title. Editing keeps it true. */
+    isSample: integer("is_sample", { mode: "boolean" }).notNull().default(false),
     /** A deleted post stays 30 days in the trash. */
     deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),

@@ -10,11 +10,21 @@ export interface ExportSummary {
 }
 
 export const exportApi = {
-  summary: () => call<ExportSummary>("/summary", {}, "/api/v1/exports"),
+  summary: (includeSamples = false) =>
+    call<ExportSummary>(
+      includeSamples ? "/summary?includeSamples=true" : "/summary",
+      {},
+      "/api/v1/exports",
+    ),
 };
 
 /** The file the button downloads. The zip is built as it downloads. Owner only. */
 export const EXPORT_ZIP_URL = "/api/v1/exports/site.zip";
+
+/** Sample posts and pictures are in the zip only when the owner ticks the box (D-151). */
+export function exportZipUrl(includeSamples: boolean): string {
+  return includeSamples ? `${EXPORT_ZIP_URL}?includeSamples=true` : EXPORT_ZIP_URL;
+}
 
 /** Only the Owner may export. The server checks it again. */
 export function canExportSite(role: unknown): boolean {

@@ -108,6 +108,8 @@ Ideas from: Buttondown's to-do list on its home page, and Substack's dashboard, 
 
 All posts in one table: title, status, date, where it goes (site, email or both), tags, views and attention. Tabs at the top filter by drafts, scheduled and published, and there is a search box and filters for tag, category, author and email. (Tag and category filters are built.)
 
+Sample content (D-151): while the site has sample posts, a box under the title says "Your site has 5 sample posts and pages." with a "Remove them" button. It asks for a yes before it deletes anything, and Home shows the same box. Each sample row has a "Sample" badge with an icon and the word. The badge is grey, never teal or indigo.
+
 Status pills have an icon and a word. Only the first tag shows, with "+2" for the rest, so rows stay one line high. The writer can pick which columns to see. J and K move between rows, like in the approvals screen.
 
 Ideas from: the post lists in Ghost and WordPress, with fewer columns by default.

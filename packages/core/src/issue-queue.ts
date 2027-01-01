@@ -9,6 +9,24 @@ function conflict(message: string): CoreError {
   return new CoreError("conflict", message);
 }
 
+/** What is said when someone tries to email a sample post (D-151). It is a fact about the post, not the reader. */
+export const SAMPLE_NOT_EMAILED =
+  "This is a sample post, so it is never emailed. Write your own post to send, or remove the samples first.";
+
+/**
+ * A sample post is never emailed, not as an issue, not as a request from a key and not as a test
+ * (D-151). This is the one check. A post that does not exist, or is in the trash, is left to the
+ * checks that come after, so this never says anything about a post the caller cannot see.
+ */
+export async function assertNotSample(db: Db, postId: string): Promise<void> {
+  const [post] = await db
+    .select({ isSample: posts.isSample })
+    .from(posts)
+    .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
+    .limit(1);
+  if (post?.isSample) throw conflict(SAMPLE_NOT_EMAILED);
+}
+
 /**
  * The facts about the post and the readers that must hold before an issue may be queued. It never
  * changes anything. The approval step calls it too, so a person is not asked to approve a send that
@@ -18,6 +36,7 @@ export async function assertQueueable(
   db: Db,
   postId: string,
 ): Promise<{ title: string; subtitle: string; content: string; readers: number }> {
+  await assertNotSample(db, postId);
   const [post] = await db
     .select({
       title: posts.title,
