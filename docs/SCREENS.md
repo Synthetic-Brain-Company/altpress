@@ -100,6 +100,8 @@ We put tasks above charts because a writer opens the app to do something, not to
 
 Ideas from: Buttondown's to-do list on its home page, and Substack's dashboard, which puts the latest post's results first.
 
+Built so far (D-163): four tiles (Subscribers, Published, Waiting for your OK, Delivered for the last send, each with a note line) and a "Last send" card with the delivery numbers and link clicks. Not built: attention minutes, finished reads and the small charts (they need analytics).
+
 *Picture in the Claude Doc: Home, light theme*
 
 *Picture in the Claude Doc: Home, dark theme*
