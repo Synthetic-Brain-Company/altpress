@@ -1,5 +1,12 @@
 # create-altpress
 
+## 0.2.4
+
+### Patch Changes
+
+- 0c86ce5: The address of a draft now follows its title until you type your own address or the post goes live. The Address field is the first field in the post settings. The cover picture buttons no longer break into two lines in a narrow panel. No update step is needed.
+- 0fa0114: The setup command now shows each step with a spinner and a check mark (or a cross if it failed), in colour, and ends with a clear last screen. Creating the database, the KV namespace and the file bucket are separate steps. Output that goes to a file or to CI stays plain text. No update step is needed.
+
 ## 0.2.3
 
 ### Patch Changes
