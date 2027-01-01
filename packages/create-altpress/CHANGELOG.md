@@ -1,5 +1,11 @@
 # create-altpress
 
+## 0.2.1
+
+### Patch Changes
+
+- 9c4185b: The setup command can now be published to npm, so `npm create altpress@latest` works once a release is published. It no longer needs any other AltPress package. No update step is needed.
+
 ## 0.2.0
 
 ### Minor Changes
