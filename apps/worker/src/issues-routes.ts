@@ -4,6 +4,7 @@ import {
   checkSenderDomain,
   type IssueItem,
   listIssues,
+  loadEmailPreview,
   loadPostalAddress,
   retryIssue,
   sendIssue,
@@ -13,7 +14,7 @@ import {
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
-import { renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
+import { excerpt, renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
 import { createResendAdmin, EmailError } from "@altpress/email";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -139,6 +140,42 @@ export function issuesRoutes(
     // The run waits for the send time itself. A start that fails is caught by the 5-minute clock.
     await startSendWorkflow(() => c.executionCtx, result.issue.id);
     return c.json(present(result.issue), 201);
+  });
+
+  /**
+   * The post as an email, built and not sent, for the email preview screen. A person only (an
+   * Owner or an Editor). It changes nothing. The unsubscribe link points at the site's home page,
+   * because the real one is made by Resend for each reader.
+   */
+  app.post("/preview", async (c) => {
+    const parsed = testBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
+    const origin = siteOrigin(c.env.SITE_URL);
+    const { siteName } = await siteInfo(c.env);
+    const job = await loadEmailPreview(createDb(c.env.DB), c.get("actor"), parsed.data.postId);
+    let doc: unknown;
+    try {
+      doc = JSON.parse(job.content);
+    } catch {
+      throw new CoreError("conflict", "The post text could not be read.");
+    }
+    const preview = job.emailPreview.trim() || excerpt(doc, 140);
+    const email = renderEmail({
+      title: job.title,
+      preview,
+      doc,
+      siteName,
+      origin,
+      postUrl: `${origin}/${job.slug}`,
+      postalAddress: await loadPostalAddress(createDb(c.env.DB)),
+    });
+    const home = `${origin}/`;
+    return c.json({
+      subject: job.emailSubject.trim() || job.title,
+      preview,
+      html: email.html.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
+      text: email.text.split(UNSUBSCRIBE_PLACEHOLDER).join(home),
+    });
   });
 
   /**

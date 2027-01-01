@@ -22,6 +22,7 @@ import { Agents } from "./pages/agents";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { DataPage } from "./pages/data";
+import { EmailPreview } from "./pages/email-preview";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
 import { Labels } from "./pages/labels";
@@ -214,6 +215,17 @@ const postEditorRoute = createRoute({
   component: PostEditorRoute,
 });
 
+function EmailPreviewRoute() {
+  const { id } = emailPreviewRoute.useParams();
+  return <EmailPreview id={id} />;
+}
+
+const emailPreviewRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: "/posts/$id/email",
+  component: EmailPreviewRoute,
+});
+
 const settingsRoute = page("/settings", Settings);
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -259,6 +271,7 @@ const routeTree = rootRoute.addChildren([
     page("/posts", Posts),
     page("/media", Media),
     postEditorRoute,
+    emailPreviewRoute,
     page("/newsletter", Newsletter),
     page("/subscribers", Subscribers),
     soon("/analytics"),

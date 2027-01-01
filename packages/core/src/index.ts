@@ -179,6 +179,8 @@ export {
   saveBroadcastId,
 } from "./issue-send";
 export {
+  type EmailPost,
+  loadEmailPreview,
   sendTestEmail,
   TEST_EMAIL_LIMIT,
   TEST_EMAIL_WINDOW_MS,

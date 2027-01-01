@@ -2008,3 +2008,16 @@ Entry format:
 - **Existing test changed.** `lib/home.test.ts` > "tiles": the function now takes reader and send facts and returns a value and a note. The old checks (the four post numbers and the waiting count) are still checked, in the new shape. No check was weakened.
 - **Tests.** `lib/home.test.ts` (new cases, seen to fail first) and `tests/e2e/home-numbers.spec.ts` (3 journeys).
 
+## D-164: The email preview screen
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (a writer could only see the email by sending a test).
+
+- **A screen at `/admin/posts/{id}/email`.** It opens from a new "Email preview" button in the editor. The button saves the text first, so the preview is never behind. "Back to the post" returns to the editor.
+- **Left side.** The subject line and the preview text (saved on leaving the box, with the length note from the settings drawer), the sender from the email settings (shown only to people who can read those settings), and "Send a test to me" (the existing test email, with its limit of 10 an hour).
+- **Right side.** The email in a frame, with Desktop and Phone widths and Light and Dark mail app. The frame is always on a light background. The dark view is a guess made by inverting the colours, and the screen says so: "Mail apps change colours in their own way."
+- **One line for the inbox.** A line above the frame shows what an inbox shows: sender, subject and preview text.
+- **Safe frame.** The email is shown in an iframe with `sandbox=""` (no script, no form, no same-site access). Links inside do nothing.
+- **New route, additive.** `POST /api/v1/issues/preview` takes `{ postId }` and answers `{ subject, preview, html, text }`. Owner and Editor as a person only. A key is refused. Nothing is sent or queued, and nothing is logged because nothing changes. `loadEmailPreview` in `packages/core` shares its post loading with the test email.
+- **Not built.** A reply-to address (no such setting exists yet), the last test's arrival time, and a spam score.
+- **Tests.** `apps/worker/test/issue-preview.test.ts` (7, seen to fail first) and `tests/e2e/email-preview.spec.ts` (3 journeys).
+

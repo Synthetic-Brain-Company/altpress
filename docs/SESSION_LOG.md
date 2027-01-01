@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 144: email preview screen, PR 8 of 15 (branch `feat/email-preview`)
+
+**Date:** 2027-01-01
+**Scope:** Stacked on PR #153 (Home). Decision D-164. PR #151 was merged by Mridu.
+**Done:**
+- A screen that shows the post as an email: subject and preview text, desktop and phone, light and dark mail app, a test email. A new "Email preview" button in the editor opens it.
+- New route `POST /api/v1/issues/preview` (additive, in `docs/API.md`), with worker tests written first.
+**Not done:** reply-to address, last test time, spam score.
+**Next:** PR 9 of 15, stacked on this one: the editor side panel (Post, Research, SEO), the Preview button for drafts, word count and history.
+
 ## Session 143: Home with reader numbers, PR 7 of 15 (branch `feat/home-numbers`)
 
 **Date:** 2027-01-01
