@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 135: prettier setup output (branch `feat/pretty-setup-output`)
+
+**Date:** 2027-01-01
+**Scope:** Mridu asked for colour, check marks and progress in the setup command. Decision D-155.
+**Done:**
+- New `ui.ts` (no package): banner, questions, a spinner with `[n/12]`, a check or cross for each step, the time for slow steps, and a clear last screen. `setup.ts` got separate steps for the KV namespace, the file bucket, the sample posts and the helper agents switch.
+- 24 tests in `ui.test.ts`. Plain output is tested to be identical to the old text.
+**Not tried:** a real install with the new output, and a real Windows console without Git Bash.
+**Next:** Mridu runs the setup again once the new version is on npm.
+
 ## Session 134: failed first deploy (branch `fix/setup-errors`)
 
 **Date:** 2027-01-01

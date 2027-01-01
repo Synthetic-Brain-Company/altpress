@@ -1904,3 +1904,14 @@ Entry format:
 - **Fix 2.** After a failed first deploy, the command looks in `workers list` for the Worker name. The name was free when the run began, so a Worker with that name was made by this run. It is deleted first (`workers delete <name> --force`), then the bucket, the KV namespace and the database. When a removal fails, the message now says what Cloudflare answered.
 - **Not changed.** A Worker is never deleted after a deploy that worked, or when the failure came before the deploy.
 - **Not known yet.** Why Cloudflare refused the cron trigger on that account. The longer message will show it on the next try.
+
+## D-155: The setup command shows steps with check marks, colour and a spinner
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (the plain output looked unfinished).
+
+- **Steps.** Every "Doing something..." line is now a step with a spinner, a counter (`[4/12]`) and the time when it is slow. A step ends with a green check mark, or a red cross if it failed, or a yellow `!` if it printed a note. The big create step is split in three (database, KV namespace, file bucket), and the sample posts and the helper agents switch are steps too.
+- **No package.** The setup package must have none (D-152), so `packages/create-altpress/src/ui.ts` writes the colour codes itself. `setup.ts` and `update.ts` still only call `log(line)`, so their tests did not change.
+- **Plain output stays.** With `NO_COLOR`, `TERM=dumb`, `CI`, or output to a pipe, every line comes out exactly as before. Git Bash is treated as a terminal (it sets `MSYSTEM`), because Node does not see a terminal there. `FORCE_COLOR` turns it on.
+- **Old Windows consoles** get `+`, `x` and `-\|/` instead of the marks and dots.
+- **Sign-in step.** The browser sign-in step has no spinner, because the sign-in program writes to the same screen.
+- **Not tried.** A real install with the new output. It was checked with a fake runner and a real timer.

@@ -7,7 +7,18 @@ import { downloadRelease, latestVersion } from "./download.ts";
 import { parseFlags } from "./flags.ts";
 import { copyLocal, localVersion } from "./local.ts";
 import { REGIONS, type Region, runSetup, SetupError } from "./setup.ts";
+import { createUi, detectStyle } from "./ui.ts";
 import { runUpdate, VERSION_FILE } from "./update.ts";
+
+// One step for each "Doing something..." line the setup prints (download, install, sign in, and so on).
+const SETUP_STEPS = 12;
+const ui = createUi({
+  write: (text) => process.stdout.write(text),
+  style: detectStyle(process.env, Boolean(process.stdout.isTTY), process.platform),
+  total: process.argv[2] === "update" ? undefined : SETUP_STEPS,
+});
+// Ctrl+C or a crash must not leave the cursor hidden.
+process.on("exit", () => ui.dispose());
 
 /** Asks one question at a time. It also works when the answers are piped in and the input ends. */
 function createAsk() {
@@ -43,26 +54,29 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
   const ask = createAsk();
-  const say = (line: string) => console.log(line);
+  const say = ui.log;
 
-  say("AltPress setup. Your words. Your audience. On your own press.\n");
-  const siteName = (await ask.question("Name of your publication: ")).trim();
-  const ownerName = (await ask.question("Your name: ")).trim();
-  const ownerEmail = (await ask.question("Your email address: ")).trim();
+  ui.banner();
+  const siteName = (await ask.question(ui.prompt("Name of your publication"))).trim();
+  const ownerName = (await ask.question(ui.prompt("Your name"))).trim();
+  const ownerEmail = (await ask.question(ui.prompt("Your email address"))).trim();
   if (!siteName || !ownerName) throw new SetupError("A name is needed. Run the command again.");
   if (!EMAIL.test(ownerEmail))
     throw new SetupError("That does not look like an email address. Run the command again.");
 
   say("\nWhere are most of your readers?");
   const regions = Object.entries(REGIONS) as [Region, string][];
-  for (const [index, [, label]] of regions.entries()) say(`  ${index + 1}. ${label}`);
-  const picked = Number((await ask.question("Number [5]: ")).trim() || "5");
+  for (const [index, [, label]] of regions.entries()) say(ui.choice(index + 1, label));
+  const picked = Number((await ask.question(ui.prompt("Number", "[5]"))).trim() || "5");
   const region = regions[picked - 1]?.[0];
   if (!region) throw new SetupError("Pick a number from the list. Run the command again.");
 
   const domain = (
     await ask.question(
-      "Your site address, for example https://example.com (press Enter to use a free workers.dev address): ",
+      ui.prompt(
+        "Your site address, for example https://example.com",
+        "(press Enter to use a free workers.dev address)",
+      ),
     )
   ).trim();
   if (domain && !/^https:\/\/[A-Za-z0-9.-]+$/.test(domain)) {
@@ -84,10 +98,11 @@ async function main() {
     const version = flags.from
       ? await localVersion(resolve(flags.from))
       : (flags.version ?? (await latestVersion(fetch)));
+    say("");
     say(
       flags.from
-        ? `\nCopying AltPress from ${resolve(flags.from)}...`
-        : `\nDownloading AltPress ${version}...`,
+        ? `Copying AltPress from ${resolve(flags.from)}...`
+        : `Downloading AltPress ${version}...`,
     );
     try {
       if (flags.from) await copyLocal(flags.from, appDir);
@@ -121,10 +136,11 @@ async function updateMain(args: string[]) {
         flags.from ? copyLocal(flags.from, dir) : downloadRelease(version, dir, fetch, nodeRunner),
       latest: () => latestVersion(fetch),
       confirm: async (question) => /^(y|yes)$/i.test((await ask.question(question)).trim()),
-      log: (line) => console.log(line),
+      log: ui.log,
     });
   } finally {
     ask.close();
+    ui.end();
   }
 }
 
@@ -134,6 +150,6 @@ command.catch((problem: unknown) => {
     problem instanceof Error ? problem.message : "Setup stopped. Run the command again.";
   // A network error says only "fetch failed". The real reason is in its cause.
   const cause = problem instanceof Error && problem.cause instanceof Error ? problem.cause : null;
-  console.error(`\n${reason}${cause ? ` (${cause.message})` : ""}`);
+  console.error(ui.failed(`${reason}${cause ? ` (${cause.message})` : ""}`));
   process.exit(1);
 });

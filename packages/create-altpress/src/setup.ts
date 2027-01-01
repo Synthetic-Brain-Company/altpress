@@ -186,7 +186,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
   let siteUrl = answers.siteUrl || PLACEHOLDER_URL;
 
   try {
-    log("Creating the database, the file bucket and the KV namespace...");
+    log("Creating the database...");
     const databaseOutput = await must(
       "Creating the database",
       cf(["d1", "create", "--name", name, "--primary-location-hint", answers.region]),
@@ -200,6 +200,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     databaseId = newDatabaseId;
     made.push({ label: "the database", args: ["d1", "delete", databaseId] });
 
+    log("Creating the KV namespace...");
     const kvOutput = await must(
       "Creating the KV namespace",
       cf(["kv", "namespaces", "create", "--title", name]),
@@ -212,6 +213,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
       );
     made.push({ label: "the KV namespace", args: ["kv", "namespaces", "delete", kvId] });
 
+    log("Creating the file bucket...");
     await must(
       "Creating the file bucket",
       cf(["r2", "buckets", "create", "--name", name, "--location-hint", answers.region]),
@@ -329,6 +331,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
 
   // Sample posts (D-151). The site installs them itself the first time it runs. A failure here is not
   // worth stopping for: the site works, and the owner can write a first post without them.
+  log("Setting up the sample posts...");
   const samples = samplesFlagStatement(options.now());
   const asked = await cf(["d1", "query", databaseId, "--sql", samples.sql]);
   if (asked.code !== 0) {
@@ -338,6 +341,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
   }
 
   // A new site starts with both helper agents paused (D-148). The owner turns them on.
+  log("Switching the helper agents off...");
   const agents = agentsStartOffStatement(options.now());
   await must(
     "Switching the helper agents off",
