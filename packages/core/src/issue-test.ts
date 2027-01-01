@@ -1,6 +1,7 @@
 import { activityEntries, and, type Db, eq, gt, isNull, posts, user } from "@altpress/db";
 import { activityInsert } from "./activity";
 import { CoreError } from "./errors";
+import { SAMPLE_NOT_EMAILED } from "./issue-queue";
 import { type Actor, assertAllowed } from "./permissions";
 
 /** A person may send this many test emails in any one window (D-087). */
@@ -59,11 +60,14 @@ export async function sendTestEmail(
       slug: posts.slug,
       content: posts.content,
       kind: posts.kind,
+      isSample: posts.isSample,
     })
     .from(posts)
     .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
     .limit(1);
   if (post?.kind !== "post") throw new CoreError("not_found", "No post has this ID.");
+  // A test email never reaches a reader, but a sample post is never emailed in any way (D-151).
+  if (post.isSample) throw new CoreError("conflict", SAMPLE_NOT_EMAILED);
   await deliver({
     to: person.email,
     title: post.title,

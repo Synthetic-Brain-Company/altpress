@@ -43,6 +43,8 @@ export interface PublicPostSummary {
 export interface PublicPost extends PublicPostSummary {
   /** Tiptap JSON. The reader site turns it into HTML. It is never sent as HTML. */
   content: unknown;
+  /** True for a sample post or page (D-151). Its page says `noindex`. Absent means false. */
+  isSample?: boolean;
 }
 
 // Only a published, not deleted row is ever shown. A draft, a scheduled post and a deleted post
@@ -117,7 +119,14 @@ async function publicTags(db: Db, rows: (typeof posts.$inferSelect)[]) {
  */
 export async function listPublishedPosts(
   db: Db,
-  options: { cursor?: string; limit?: number; tag?: string; category?: string } = {},
+  options: {
+    cursor?: string;
+    limit?: number;
+    tag?: string;
+    category?: string;
+    /** For the sitemap and llms.txt: leave out sample posts (D-151). The site's own pages keep them. */
+    excludeSamples?: boolean;
+  } = {},
 ): Promise<{ items: PublicPostSummary[]; nextCursor: string | null }> {
   const limit = Math.min(
     Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
@@ -131,6 +140,7 @@ export async function listPublishedPosts(
       and(
         LIVE,
         eq(posts.kind, "post"),
+        options.excludeSamples ? eq(posts.isSample, false) : undefined,
         options.tag === undefined
           ? undefined
           : sql`exists (select 1 from ${postTags} join ${tags} on ${tags.id} = ${postTags.tagId} where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${options.tag.slice(0, MAX_SLUG_LENGTH)})`,
@@ -155,7 +165,8 @@ export async function listPublishedPosts(
 }
 
 /**
- * The addresses of the live pages (About, Contact), oldest first, for the sitemap. Pages are not in
+ * The addresses of the live pages (About, Contact), oldest first, for the sitemap. A sample page is
+ * left out (D-151). Pages are not in
  * the home list, the tag pages or the feed, so the sitemap is how a search engine finds them.
  * At most `limit` (500), which is far more than a site has.
  */
@@ -166,7 +177,7 @@ export async function listPublishedPageAddresses(
   const rows = await db
     .select({ slug: posts.slug, publishedAt: posts.publishedAt })
     .from(posts)
-    .where(and(LIVE, eq(posts.kind, "page")))
+    .where(and(LIVE, eq(posts.kind, "page"), eq(posts.isSample, false)))
     .orderBy(posts.publishedAt, posts.id)
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 500));
   return rows.flatMap((row) =>
@@ -184,21 +195,26 @@ export async function getPublishedPost(db: Db, slug: string): Promise<PublicPost
     .limit(1);
   if (!row) return null;
   const [tagged, extras] = await Promise.all([publicTags(db, [row]), loadExtras(db, [row])]);
-  return { ...toSummary(row, tagged, extras), content: parseContent(row.content) };
+  return {
+    ...toSummary(row, tagged, extras),
+    content: parseContent(row.content),
+    isSample: row.isSample,
+  };
 }
 
-/** The newest live posts with their text, for the RSS feed. At most 50, so the feed stays small. */
+/** The newest live posts with their text, for the RSS feed. At most 50. Sample posts are left out (D-151). */
 export async function listPublishedWithContent(db: Db, limit = 20): Promise<PublicPost[]> {
   const rows = await db
     .select()
     .from(posts)
-    .where(and(LIVE, eq(posts.kind, "post")))
+    .where(and(LIVE, eq(posts.kind, "post"), eq(posts.isSample, false)))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 50));
   const [tagged, extras] = await Promise.all([publicTags(db, rows), loadExtras(db, rows)]);
   return rows.map((row) => ({
     ...toSummary(row, tagged, extras),
     content: parseContent(row.content),
+    isSample: row.isSample,
   }));
 }
 

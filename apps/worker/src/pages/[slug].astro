@@ -45,7 +45,8 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     image={head.image}
     path={`/${post.slug}`}
     origin={siteOrigin(env.SITE_URL)}
-    markdownPath={`/${post.slug}.md`}
+    markdownPath={post.isSample ? undefined : `/${post.slug}.md`}
+    noindex={post.isSample}
     publishedTime={post.publishedAt.toISOString()}
     design={design}
   >

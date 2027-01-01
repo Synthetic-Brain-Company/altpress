@@ -12,7 +12,7 @@ export const GET: APIRoute = async () => {
   let items: Awaited<ReturnType<typeof listPublishedPosts>>["items"] = [];
   let terms: Awaited<ReturnType<typeof listPublicTerms>> = { tags: [], categories: [] };
   try {
-    items = (await listPublishedPosts(db, { limit: 100 })).items;
+    items = (await listPublishedPosts(db, { limit: 100, excludeSamples: true })).items;
     terms = await listPublicTerms(db);
   } catch {
     // A site that is not set up yet has no posts table. The list is empty.

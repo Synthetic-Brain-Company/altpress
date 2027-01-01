@@ -25,6 +25,7 @@ import { preferencesRoutes } from "./preferences-routes";
 import { type ResearchRouteOptions, researchRoutes } from "./research-routes";
 import { gateFetch } from "./resend-gate";
 import { webhookRoutes } from "./resend-webhook";
+import { samplesRoutes } from "./samples-routes";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 import { overSignInLimit } from "./signin-limit";
 import { subscribeRoutes } from "./subscribe-routes";
@@ -77,6 +78,7 @@ export function createApp(
   app.route("/api/v1/research", researchRoutes(options.research));
   app.route("/api/v1/newsletter-drafts", newsletterRoutes(options.newsletter));
   app.route("/api/v1/exports", exportsRoutes());
+  app.route("/api/v1/samples", samplesRoutes());
   app.route("/api/v1/backups", backupsRoutes());
   app.route("/api/v1/imports", importsRoutes({ fetchFn: options.importFetch }));
   app.route("/api/v1/invites", invitesRoutes({ start: options.startInvites }));

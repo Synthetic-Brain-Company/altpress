@@ -127,6 +127,7 @@ export { CoreError, type CoreErrorCode } from "./errors";
 export {
   EXPORT_POST_PAGE,
   type ExportMedia,
+  type ExportOptions,
   type ExportPost,
   type ExportSummary,
   exportPosts,
@@ -301,6 +302,15 @@ export {
   restoreResearchPack,
   type TrashedPack,
 } from "./research-trash";
+export {
+  type InstallResult,
+  installSamples,
+  type RemovedSamples,
+  removeSamples,
+  SAMPLES_PENDING_KEY,
+  type SampleSummary,
+  sampleSummary,
+} from "./samples";
 export {
   healSearch,
   MAX_SEARCH_QUERY_LENGTH,

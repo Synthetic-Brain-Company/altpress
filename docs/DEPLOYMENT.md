@@ -70,9 +70,16 @@ The setup command, in `packages/create-altpress`:
 5. Writes `cloudflare.config.ts`.
 6. Runs the migrations and deploys with the `cf` CLI.
 7. Makes the owner account and saves the first settings: both helper agents start switched off, and the owner turns them on from Agents in the dashboard (D-148).
-8. Prints the dashboard link and the first sign-in link.
+8. Asks for sample content by saving one setting, `samples.pending`. The Worker adds the samples on the first visit (D-151). See "What a new site starts with" below.
+9. Prints the dashboard link and the first sign-in link.
 
 Needs Node 22 or newer and pnpm (`corepack enable`). `--dry-run` shows the steps and changes nothing. `--from <folder>` copies the app from a local copy of the code instead of downloading a release (D-145). The command makes the first owner and prints the first sign-in link, because a new site cannot send email until Resend is connected (D-025).
+
+### What a new site starts with
+
+A new site has 4 sample posts and 1 sample page, so the first visit does not show an empty site: a welcome note, a long read, a post with four pictures, "Issue 1" (a normal post, never emailed) and an About page. They are marked as samples in the database. The first request to the site adds them once, and only if the site has no posts. `altpress update` never adds them to an existing site.
+
+To remove them, press "Remove them" in the banner on Home or Posts, then confirm. It deletes the sample posts, the page, their pictures and any category or tag that only they used. Only the Owner and Editors can do it. Agent keys cannot. It is written to the activity log. Your own posts are never touched. Samples are not in the sitemap, the RSS feed or `llms.txt`, and their pages say `noindex`. They are never emailed, and they are left out of an export unless you tick "Include sample posts".
 
 Free plan works for a small blog. Imports, exports and agents need Workers Paid.
 

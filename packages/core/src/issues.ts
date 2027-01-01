@@ -6,7 +6,7 @@ import { type ClickCounts, loadClickCounts, NO_CLICKS } from "./email-links";
 import { loadContactConfig, loadPostalAddress, loadSendingConfig } from "./email-settings";
 import { CoreError } from "./errors";
 import { type DeliveryCounts, loadDeliveryCounts, NO_DELIVERY } from "./issue-mail";
-import { assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
+import { assertNotSample, assertQueueable, type IssueRecord, queueIssue } from "./issue-queue";
 import { type Actor, assertAllowed, decide } from "./permissions";
 import { postPreview } from "./posts";
 import { checkedScheduleTime } from "./publish";
@@ -103,6 +103,9 @@ export async function sendIssue(
     if (again) return { outcome: "queued", issue: item(again.row, again.title) };
   }
 
+  // A sample post is refused before anything else is asked, so the answer is the same on a site
+  // that has not connected Resend yet (D-151).
+  await assertNotSample(db, postId);
   const at = options.scheduledAt === undefined ? null : checkedScheduleTime(options.scheduledAt);
   // The key, the segment and the sender address must be saved before anything is asked or queued.
   const [sending, contact] = await Promise.all([

@@ -216,7 +216,8 @@ export async function listPublicTerms(db: Db): Promise<{
   tags: { name: string; slug: string }[];
   categories: { name: string; slug: string }[];
 }> {
-  const live = sql`${posts.status} = 'published' and ${posts.deletedAt} is null and ${posts.kind} = 'post'`;
+  // Sample posts do not count (D-151): a tag or category only they use is not listed for machines.
+  const live = sql`${posts.status} = 'published' and ${posts.deletedAt} is null and ${posts.kind} = 'post' and ${posts.isSample} = 0`;
   const [tagRows, categoryRows] = await Promise.all([
     db
       .select({ name: tags.name, slug: tags.slug })

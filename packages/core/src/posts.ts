@@ -56,6 +56,8 @@ export interface PostSummary {
   delivery: "none" | "web" | "email" | "both";
   /** `agent` when a key made the draft, so the list can say "Agent draft". */
   createdBy: "person" | "agent";
+  /** True for a sample post or page that setup installed (D-151). The list shows a "Sample" badge. */
+  isSample: boolean;
   /** What search engines and link previews show as the title. Empty means the post title. */
   seoTitle: string;
   /** The same for the description. Empty means the start of the text. */
@@ -116,6 +118,7 @@ function toSummary(row: typeof posts.$inferSelect, tags: TagRecord[], extras: Ex
     status: row.status,
     delivery: row.delivery,
     createdBy: row.createdByType === "agent_key" || row.madeByAgent !== "" ? "agent" : "person",
+    isSample: row.isSample,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     emailSubject: row.emailSubject,
@@ -391,7 +394,13 @@ export async function listPosts(
     cursor?: string;
     limit?: number;
   } = {},
-): Promise<{ items: PostSummary[]; nextCursor: string | null; counts: PostCounts }> {
+): Promise<{
+  items: PostSummary[];
+  nextCursor: string | null;
+  counts: PostCounts;
+  /** The same counts for the sample rows only (D-151), so the Home numbers can leave them out. */
+  sampleCounts: PostCounts;
+}> {
   assertAllowed(actor, "posts.read");
   const limit = Math.min(
     Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
@@ -440,16 +449,23 @@ export async function listPosts(
       .orderBy(desc(posts.updatedAt), desc(posts.id))
       .limit(limit + 1),
     db
-      .select({ status: posts.status, total: sql<number>`count(*)` })
+      .select({
+        status: posts.status,
+        total: sql<number>`count(*)`,
+        samples: sql<number>`coalesce(sum(${posts.isSample}), 0)`,
+      })
       .from(posts)
       .where(visible)
       .groupBy(posts.status),
   ]);
 
   const counts: PostCounts = { all: 0, draft: 0, scheduled: 0, published: 0 };
+  const sampleCounts: PostCounts = { all: 0, draft: 0, scheduled: 0, published: 0 };
   for (const group of grouped) {
     counts[group.status] = Number(group.total);
     counts.all += Number(group.total);
+    sampleCounts[group.status] = Number(group.samples);
+    sampleCounts.all += Number(group.samples);
   }
   const page = rows.slice(0, limit);
   const [tagged, extras] = await Promise.all([
@@ -465,6 +481,7 @@ export async function listPosts(
     items,
     nextCursor: rows.length > limit && last ? encodeCursor(last.updatedAt, last.id) : null,
     counts,
+    sampleCounts,
   };
 }
 

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, CalendarClock, Check, Pencil, Search, Trash2 } from "lucide-react";
+import { Bot, CalendarClock, Check, FlaskConical, Pencil, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { categoriesApi } from "../lib/categories";
 import {
@@ -22,6 +22,7 @@ import { TRASH_NOTE } from "../lib/trash";
 type RowKind = "publish" | "unpublish" | "delete";
 
 import { EmptyPosts } from "./empty-posts";
+import { SampleBanner } from "./sample-banner";
 import { Trash } from "./trash";
 
 const PAGE_BUTTON =
@@ -178,6 +179,8 @@ export function Posts() {
         </button>
       </div>
 
+      <SampleBanner />
+
       <nav
         aria-label="Filter by status"
         className="mt-4 flex gap-4 border-b border-subtle text-[13px]"
@@ -307,6 +310,12 @@ export function Posts() {
                   {post.title}
                   {post.kind === "page" ? (
                     <span className="ml-2 text-xs font-normal text-muted">Page</span>
+                  ) : null}
+                  {post.isSample ? (
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-subtle px-2 py-0.5 text-xs font-normal text-muted">
+                      <FlaskConical size={11} aria-hidden />
+                      Sample
+                    </span>
                   ) : null}
                 </td>
                 <td className="py-2.5 pr-3">

@@ -21,6 +21,20 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 131: Sample content (branch `feat/sample-content`)
+
+**Date:** 2027-01-01
+**Scope:** Prompt B: 4 sample posts and 1 sample page on a new site, and one button to remove them.
+**Done:**
+- Migration 0036 (`is_sample` on posts and media). `packages/core`: `installSamples`, `removeSamples`, `sampleSummary`, the sample text and four pictures drawn by `scripts/make-sample-pictures.mjs`. Decision D-151.
+- The setup command saves the `samples.pending` flag. The Worker installs on the first request (`withSamples`). The update command does not.
+- Send refusals (`assertNotSample`, test email), kept out of RSS, sitemap, `llms.txt` and export, `noindex` on sample pages.
+- `GET` and `DELETE /api/v1/samples` (Owner and Editor only), `isSample` and `sampleCounts` on the posts list, `?includeSamples=true` on exports.
+- Dashboard: banner on Home and Posts, Sample badge, Home counts without samples, "Include sample posts" box.
+- Tests: a Workers test file with 42 cases, an access test, a picture test, dashboard and create-altpress tests.
+**Not tried:** a real site. No browser test (the browser test site already has posts, so samples never install there). The banner was not looked at in a browser.
+**Next:** merge, then the demo site (Prompt C).
+
 ## Session 130: Concrete reader theme (branch `feat/theme-concrete`)
 
 **Date:** 2026-12-31

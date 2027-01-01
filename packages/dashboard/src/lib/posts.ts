@@ -15,6 +15,8 @@ export interface PostItem {
   status: PostStatus;
   delivery: "none" | "web" | "email" | "both";
   createdBy: "person" | "agent";
+  /** A sample post or page that setup installed (D-151). The list shows a "Sample" badge. */
+  isSample?: boolean;
   seoTitle: string;
   seoDescription: string;
   /** The email subject line. Empty means the title is used. */
@@ -39,6 +41,8 @@ export interface PostPage {
   data: PostItem[];
   nextCursor: string | null;
   counts: PostCounts;
+  /** The same counts for the sample rows only, so Home can leave them out. */
+  sampleCounts?: PostCounts;
 }
 
 export const PAGE_SIZE = 10;

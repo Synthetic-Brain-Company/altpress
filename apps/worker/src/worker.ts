@@ -3,6 +3,7 @@ import { handle } from "@astrojs/cloudflare/handler";
 import { createApp } from "./app";
 import { runClock } from "./clock";
 import { withEdgeCache } from "./edge-cache";
+import { withSamples } from "./first-run";
 import { withOAuth } from "./oauth";
 import { withOldLinks } from "./old-links";
 import { gateFetch } from "./resend-gate";
@@ -47,7 +48,7 @@ const routes = async (request: Request, env: Env, ctx: ExecutionContext) => {
   return cachedPages(request, env, ctx);
 };
 
-const front = withOAuth(routes, app);
+const front = withOAuth(withSamples(routes), app);
 
 /**
  * The one entry file. The OAuth provider is in front (discovery, token and register addresses, and

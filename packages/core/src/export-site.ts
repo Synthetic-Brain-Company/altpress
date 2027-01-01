@@ -1,7 +1,9 @@
 import {
+  and,
   asc,
   categories,
   type Db,
+  eq,
   inArray,
   media,
   posts,
@@ -26,17 +28,32 @@ export interface ExportSummary {
   subscribers: number;
 }
 
+/** Sample posts and pictures (D-151) are in an export only when the owner asks for them. */
+export interface ExportOptions {
+  includeSamples?: boolean;
+}
+
+const postFilter = (options: ExportOptions) =>
+  options.includeSamples ? undefined : eq(posts.isSample, false);
+const mediaFilter = (options: ExportOptions) =>
+  options.includeSamples ? undefined : eq(media.isSample, false);
+
 /** What an export will hold, so the caller can check the limits before the first byte is sent. */
-export async function exportSummary(db: Db, actor: Actor): Promise<ExportSummary> {
+export async function exportSummary(
+  db: Db,
+  actor: Actor,
+  options: ExportOptions = {},
+): Promise<ExportSummary> {
   assertAllowed(actor, "exports.create");
   const [[postRow], [mediaRow], [subscriberRow]] = await db.batch([
-    db.select({ total: sql<number>`count(*)` }).from(posts),
+    db.select({ total: sql<number>`count(*)` }).from(posts).where(postFilter(options)),
     db
       .select({
         total: sql<number>`count(*)`,
         bytes: sql<number>`coalesce(sum(${media.byteSize}), 0)`,
       })
-      .from(media),
+      .from(media)
+      .where(mediaFilter(options)),
     db.select({ total: sql<number>`count(*)` }).from(subscribers),
   ]);
   return {
@@ -79,7 +96,11 @@ export interface ExportPost {
  * Every post and page, oldest first, drafts and trashed ones too, with tag, category and author as
  * words. Owner only. It reads 50 at a time, so a big site never sits in memory whole.
  */
-export async function* exportPosts(db: Db, actor: Actor): AsyncGenerator<ExportPost> {
+export async function* exportPosts(
+  db: Db,
+  actor: Actor,
+  options: ExportOptions = {},
+): AsyncGenerator<ExportPost> {
   assertAllowed(actor, "exports.create");
   const categoryNames = new Map<string, string>(
     (await db.select({ id: categories.id, name: categories.name }).from(categories)).map((row) => [
@@ -94,9 +115,12 @@ export async function* exportPosts(db: Db, actor: Actor): AsyncGenerator<ExportP
       .select()
       .from(posts)
       .where(
-        after
-          ? sql`(${posts.createdAt} > ${after.at} or (${posts.createdAt} = ${after.at} and ${posts.id} > ${after.id}))`
-          : undefined,
+        and(
+          postFilter(options),
+          after
+            ? sql`(${posts.createdAt} > ${after.at} or (${posts.createdAt} = ${after.at} and ${posts.id} > ${after.id}))`
+            : undefined,
+        ),
       )
       .orderBy(asc(posts.createdAt), asc(posts.id))
       .limit(EXPORT_POST_PAGE);
@@ -162,7 +186,11 @@ export interface ExportMedia {
 }
 
 /** Every picture's record, oldest first. Owner only. The bytes are not read here. */
-export async function listExportMedia(db: Db, actor: Actor): Promise<ExportMedia[]> {
+export async function listExportMedia(
+  db: Db,
+  actor: Actor,
+  options: ExportOptions = {},
+): Promise<ExportMedia[]> {
   assertAllowed(actor, "exports.create");
   const all: ExportMedia[] = [];
   let cursor: string | null = null;
@@ -172,9 +200,12 @@ export async function listExportMedia(db: Db, actor: Actor): Promise<ExportMedia
       .select()
       .from(media)
       .where(
-        after
-          ? sql`(${media.createdAt} > ${after.at} or (${media.createdAt} = ${after.at} and ${media.id} > ${after.id}))`
-          : undefined,
+        and(
+          mediaFilter(options),
+          after
+            ? sql`(${media.createdAt} > ${after.at} or (${media.createdAt} = ${after.at} and ${media.id} > ${after.id}))`
+            : undefined,
+        ),
       )
       .orderBy(asc(media.createdAt), asc(media.id))
       .limit(MEDIA_PAGE);

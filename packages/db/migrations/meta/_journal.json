@@ -253,6 +253,13 @@
       "when": 1798523536166,
       "tag": "0035_clumsy_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798775107124,
+      "tag": "0036_acoustic_champions",
+      "breakpoints": true
     }
   ]
 }
