@@ -2021,3 +2021,16 @@ Entry format:
 - **Not built.** A reply-to address (no such setting exists yet), the last test's arrival time, and a spam score.
 - **Tests.** `apps/worker/test/issue-preview.test.ts` (7, seen to fail first) and `tests/e2e/email-preview.spec.ts` (3 journeys).
 
+## D-165: One side panel in the editor, with three tabs
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (the editor should match screen 7 of the Claude Doc).
+
+- **One panel, three tabs: Post, Research and SEO.** It replaces the two pop-up drawers (post settings and research packs). It sits beside the text on a wide screen, so the writer can keep typing while it is open. It has no dark overlay. On a phone it fills the screen under the top bar.
+- **What is on each tab.** Post: the word count and reading time, the address, tags, category, cover picture and author. Research: the packs, as before. SEO: the email fields (subject line, preview text) and the search title and description.
+- **The top bar keeps "Research" and "Settings".** Each opens the panel on its tab (Settings opens Post). The same button closes the panel when its own tab is showing. The panel has its own close button, and Escape closes it when the focus is inside.
+- **Tabs keep what they hold.** The tab contents stay mounted while another tab shows, so a half-typed search title is not lost.
+- **Word count.** Words are counted between spaces and line breaks. Reading time uses 230 words a minute, the same as the reader site. It is worked out only while the panel is open.
+- **No new route and no new package.** This is a change to the dashboard only.
+- **Not built.** Post history and a Preview button for drafts (they need a new table and a safe private link, so they come in a later PR), and agent actions in the "/" menu.
+- **Tests.** `tests/e2e/editor-panel.spec.ts` (4 journeys), `lib/word-count.test.ts`. The older tests for the two drawers were changed to match the panel.
+

@@ -138,6 +138,8 @@ On the right is a side panel with three tabs: Post, Research and SEO. The pictur
 
 Ideas from: Ghost's editor and its slash menu, and Substack's simple writing page.
 
+Built so far (D-165): the side panel with its three tabs. Post has the word count and reading time, the address, tags, category, cover picture and author. Research has the packs. SEO has the email subject and preview text and the search title and description. It sits beside the text on a wide screen and fills the screen on a phone. Not built: the Preview button for drafts, word count goals, post history, and agent actions in the "/" menu.
+
 *Picture in the Claude Doc: Editor with a research pack, light theme*
 
 *Picture in the Claude Doc: Editor with a research pack, dark theme*

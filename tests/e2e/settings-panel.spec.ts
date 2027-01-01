@@ -17,7 +17,7 @@ test("the cover picture buttons in the post settings stay on one line and inside
   await page.getByRole("button", { name: "New post" }).first().click();
   await expect(page).toHaveURL(/\/admin\/posts\/pst_/);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Post settings" });
+  const panel = page.getByRole("complementary", { name: "Post panel" });
   await expect(panel).toBeVisible();
 
   await page
@@ -64,7 +64,7 @@ test("the address of a new post follows its title and sits at the top of the set
     );
 
   // The writer types a title with the panel closed. The next time it opens, the address has changed.
-  await page.getByRole("button", { name: "Close post settings" }).click();
+  await page.getByRole("button", { name: "Close panel" }).click();
   const title = `A new beginning ${Date.now().toString(36)}`;
   const titleSaved = nextSave();
   await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
@@ -85,7 +85,7 @@ test("the address of a new post follows its title and sits at the top of the set
   await address.fill(chosen);
   await address.blur();
   expect((await addressSaved).status()).toBe(200);
-  await page.getByRole("button", { name: "Close post settings" }).click();
+  await page.getByRole("button", { name: "Close panel" }).click();
   const secondTitleSaved = nextSave();
   await page.getByRole("textbox", { name: "Title", exact: true }).fill(`${title} again`);
   await secondTitleSaved;

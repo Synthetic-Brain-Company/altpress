@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader, X } from "lucide-react";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authClient } from "../lib/auth-client";
 import {
   canMakeCategories,
@@ -41,21 +41,18 @@ function problemText(error: unknown): string {
     : "Something went wrong. Reload the page and try again.";
 }
 
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
-
 /**
- * The post's settings in a drawer on the right: tags, cover picture and author. Each change is
- * saved at once, so the server's answer can undo a choice it refuses. It stays mounted while
- * closed, so what it holds is kept. More sections (categories, SEO) can be added below.
+ * The post's settings for the editor's side panel. The Post tab shows the address, tags,
+ * category, cover picture and author. The SEO tab shows the email and search fields. Each change
+ * is saved at once, so the server's answer can undo a choice it refuses. It stays mounted while
+ * the panel is on another tab, so what it holds is kept.
  */
 export function PostSettings({
   post,
   status,
   title,
   open,
-  onClose,
-  returnFocus,
+  view,
 }: {
   post: Pick<
     PostItem,
@@ -74,10 +71,9 @@ export function PostSettings({
   status: PostItem["status"];
   /** The title as typed, shown as what the search title falls back to. */
   title: string;
+  /** True while the panel shows one of this component's tabs. */
   open: boolean;
-  onClose: () => void;
-  /** The button that opened the drawer. It gets the focus back on close. */
-  returnFocus: RefObject<HTMLElement | null>;
+  view: "post" | "seo";
 }) {
   const queryClient = useQueryClient();
   const [tagNames, setTagNames] = useState(post.tags.map((tag) => tag.name));
@@ -107,10 +103,7 @@ export function PostSettings({
   const [busy, setBusy] = useState<"tags" | "category" | "cover" | "author" | "seo" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const wasOpen = useRef(false);
 
   const team = useQuery({
     queryKey: ["authors"],
@@ -135,47 +128,6 @@ export function PostSettings({
     queryFn: () => tagsApi.list(),
     enabled: open,
   });
-
-  // Focus goes into the drawer when it opens and back to its button when it closes.
-  useEffect(() => {
-    if (open) closeButton.current?.focus();
-    else if (wasOpen.current) returnFocus.current?.focus();
-    wasOpen.current = open;
-  }, [open, returnFocus]);
-
-  // Leaving a box saves it. Closing the drawer takes the focus out of the box first, so what was
-  // typed is saved and not lost.
-  const close = useCallback(() => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    onClose();
-  }, [onClose]);
-
-  // Escape closes. Tab stays inside the drawer.
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab" || !panel.current) return;
-      const items = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      const active = document.activeElement;
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, close]);
 
   function done() {
     void queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -320,40 +272,18 @@ export function PostSettings({
   const othersBusy = busy !== null && busy !== "seo";
 
   return (
-    <>
-      <div aria-hidden className="fixed inset-0 z-30 bg-black/20" onClick={close} />
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="post-settings-title"
-        className="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-subtle bg-raised shadow-lg"
-      >
-        <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
-          <h2 id="post-settings-title" className="flex-1 text-base font-semibold text-ink">
-            Post settings
-          </h2>
-          <span role="status" className="text-xs text-muted">
-            {waiting ? "Saving…" : saved ? "Saved" : ""}
-          </span>
-          <button
-            ref={closeButton}
-            type="button"
-            aria-label="Close post settings"
-            onClick={close}
-            className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
-          >
-            <X size={16} aria-hidden />
-          </button>
-        </div>
+    <div className="flex flex-col gap-6 px-5 py-4">
+      <span role="status" className="-mb-3 h-4 text-xs text-muted">
+        {waiting ? "Saving…" : saved ? "Saved" : ""}
+      </span>
+      {problem ? (
+        <p role="alert" className="text-xs text-danger-ink">
+          {problem}
+        </p>
+      ) : null}
 
-        <div className="flex flex-col gap-6 px-5 py-4">
-          {problem ? (
-            <p role="alert" className="text-xs text-danger-ink">
-              {problem}
-            </p>
-          ) : null}
-
+      {view === "post" ? (
+        <>
           <section aria-labelledby="settings-address" className="flex flex-col gap-3">
             <h3 id="settings-address" className="text-[13px] font-semibold text-ink">
               Address
@@ -501,7 +431,7 @@ export function PostSettings({
               ) : null}
               <p id="post-category-hint" className="mt-1 text-xs text-muted">
                 {categoryList.isError
-                  ? "The category list did not load. Close this and open it again."
+                  ? "The category list did not load. Reload the page and try again."
                   : "One category for each post. It has its own page on your site."}
               </p>
             </div>
@@ -608,12 +538,14 @@ export function PostSettings({
               </select>
               <p id="post-author-hint" className="mt-1 text-xs text-muted">
                 {team.isError
-                  ? "The team list did not load. Close this and open it again."
+                  ? "The team list did not load. Reload the page and try again."
                   : "The name is shown with the date on your site."}
               </p>
             </div>
           </section>
-
+        </>
+      ) : (
+        <>
           <section aria-labelledby="settings-email" className="flex flex-col gap-4">
             <h3 id="settings-email" className="text-[13px] font-semibold text-ink">
               Email
@@ -721,8 +653,8 @@ export function PostSettings({
                 : "Add a cover picture to show a picture when this post is shared."}
             </p>
           </section>
-        </div>
-      </div>
-    </>
+        </>
+      )}
+    </div>
   );
 }

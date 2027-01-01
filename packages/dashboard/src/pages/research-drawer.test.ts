@@ -16,8 +16,6 @@ function render(open: boolean, seed: (c: QueryClient) => void = () => {}) {
       { client },
       createElement(ResearchDrawer, {
         open,
-        onClose: () => {},
-        returnFocus: { current: null },
         onInsert: () => "end" as const,
       }),
     ),
@@ -45,12 +43,12 @@ describe("the research drawer", () => {
     expect(render(false)).toBe("");
   });
 
-  it("is a labelled dialog with a close button", () => {
+  it("is a part of the side panel: no dialog, no overlay, no close button of its own", () => {
     const html = render(true);
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-modal="true"');
-    expect(html).toContain("Research packs");
-    expect(html).toContain('aria-label="Close research packs"');
+    expect(html).not.toContain('role="dialog"');
+    expect(html).not.toContain("fixed inset-0");
+    expect(html).not.toContain("Close research packs");
+    expect(html).toContain("Pick a pack to put its confirmed facts and sources into this post.");
   });
 
   it("says it is loading before the list arrives", () => {

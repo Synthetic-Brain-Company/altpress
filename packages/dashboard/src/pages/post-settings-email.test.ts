@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, createRef } from "react";
+import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PostSettings } from "./post-settings";
@@ -28,8 +28,7 @@ function render(emailSubject: string, emailPreview: string, title = "The UPI fee
         status: "draft",
         title,
         open: true,
-        onClose: () => {},
-        returnFocus: createRef<HTMLElement>(),
+        view: "seo",
       }),
     ),
   ).replaceAll("<!-- -->", "");
