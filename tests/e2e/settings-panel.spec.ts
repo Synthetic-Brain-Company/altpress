@@ -79,8 +79,10 @@ test("the address of a new post follows its title and sits at the top of the set
   expect(top).toBeLessThan(tags);
 
   // An address typed by hand stays when the title changes again.
+  // The four browser projects share one database, so each run needs an address of its own.
+  const chosen = `my-own-address-${Date.now().toString(36)}`;
   const addressSaved = nextSave();
-  await address.fill("my-own-address");
+  await address.fill(chosen);
   await address.blur();
   expect((await addressSaved).status()).toBe(200);
   await page.getByRole("button", { name: "Close post settings" }).click();
@@ -88,6 +90,6 @@ test("the address of a new post follows its title and sits at the top of the set
   await page.getByRole("textbox", { name: "Title", exact: true }).fill(`${title} again`);
   await secondTitleSaved;
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(address).toHaveValue("my-own-address");
+  await expect(address).toHaveValue(chosen);
   expect(problems).toEqual([]);
 });
