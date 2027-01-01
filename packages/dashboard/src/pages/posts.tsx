@@ -5,12 +5,15 @@ import {
   CalendarClock,
   Check,
   ExternalLink,
+  EyeOff,
   FlaskConical,
   Pencil,
   Search,
+  Send,
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { RowMenu, RowMenuItem, RowMenuSeparator } from "../components/row-menu";
 import { categoriesApi } from "../lib/categories";
 import {
   dateLabel,
@@ -292,7 +295,7 @@ export function Posts() {
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[60rem] table-fixed text-left text-[13px]">
+          <table className="w-full min-w-[44rem] table-fixed text-left text-[13px]">
             <thead>
               <tr className="border-b border-subtle text-xs text-muted">
                 <th scope="col" className="py-2 pr-3 font-medium">
@@ -310,7 +313,7 @@ export function Posts() {
                 <th scope="col" className="w-32 py-2 pr-3 font-medium">
                   Goes to
                 </th>
-                <th scope="col" className="w-80 py-2 text-right font-medium">
+                <th scope="col" className="w-12 py-2 text-right font-medium">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -342,12 +345,12 @@ export function Posts() {
                   <td className="overflow-hidden py-2.5 pr-3 text-ellipsis whitespace-nowrap text-muted">
                     {(() => {
                       const { first, more } = tagsSummary(post.tags);
-                      return first === null ? (
-                        <span>None</span>
-                      ) : (
+                      return first === null ? null : (
                         <span title={post.tags.map((item) => item.name).join(", ")}>
-                          {first}
-                          {more > 0 ? ` +${more}` : ""}
+                          <span className="rounded border border-subtle bg-element px-1.5 py-0.5 text-xs text-ink">
+                            {first}
+                          </span>
+                          {more > 0 ? <span className="ml-1.5 text-xs">+{more}</span> : null}
                         </span>
                       );
                     })()}
@@ -393,47 +396,42 @@ export function Posts() {
                         );
                       }
                       return (
-                        <span className="inline-flex gap-2">
-                          <Link
-                            to="/posts/$id"
-                            params={{ id: post.id }}
-                            className={`${PAGE_BUTTON} gap-1.5`}
-                            aria-label={`Edit ${post.title}`}
-                          >
-                            <Pencil size={13} aria-hidden />
-                            Edit
-                          </Link>
+                        <RowMenu label={`Actions for ${post.title}`}>
+                          <RowMenuItem asChild>
+                            <Link to="/posts/$id" params={{ id: post.id }}>
+                              <Pencil size={14} aria-hidden />
+                              Edit
+                            </Link>
+                          </RowMenuItem>
                           {viewAddress(post) ? (
-                            <a
-                              href={viewAddress(post) ?? "/"}
-                              target="_blank"
-                              rel="noreferrer"
-                              className={`${PAGE_BUTTON} gap-1.5`}
-                              aria-label={`View ${post.title} on the site`}
-                            >
-                              <ExternalLink size={13} aria-hidden />
-                              View
-                            </a>
+                            <RowMenuItem asChild>
+                              <a href={viewAddress(post) ?? "/"} target="_blank" rel="noreferrer">
+                                <ExternalLink size={14} aria-hidden />
+                                View on the site
+                              </a>
+                            </RowMenuItem>
                           ) : null}
                           {action ? (
-                            <button
-                              type="button"
-                              className={PAGE_BUTTON}
-                              aria-label={`${action.label} ${post.title}`}
-                              onClick={() => setConfirming({ id: post.id, kind: action.id })}
+                            <RowMenuItem
+                              onSelect={() => setConfirming({ id: post.id, kind: action.id })}
                             >
+                              {action.id === "publish" ? (
+                                <Send size={14} aria-hidden />
+                              ) : (
+                                <EyeOff size={14} aria-hidden />
+                              )}
                               {action.label}
-                            </button>
+                            </RowMenuItem>
                           ) : null}
-                          <button
-                            type="button"
-                            className={PAGE_BUTTON}
-                            aria-label={`Delete ${post.title}`}
-                            onClick={() => setConfirming({ id: post.id, kind: "delete" })}
+                          <RowMenuSeparator />
+                          <RowMenuItem
+                            danger
+                            onSelect={() => setConfirming({ id: post.id, kind: "delete" })}
                           >
+                            <Trash2 size={14} aria-hidden />
                             Delete
-                          </button>
-                        </span>
+                          </RowMenuItem>
+                        </RowMenu>
                       );
                     })()}
                   </td>

@@ -1,6 +1,6 @@
 # AltPress web app screens
 
-Repo copy of the Claude Doc "AltPress web app screens" (revision 14), copied on 15 Dec 2026. The pictures stay in the Claude Doc and are named below in italics where they sit. **(proposed)** From now on this file is the master: change it here, in the same PR as the code, and keep the Claude Doc only as history.
+Repo copy of the Claude Doc "AltPress web app screens" (revision 14), copied on 15 Dec 2026. The pictures are saved as pages in [`docs/screens/`](screens/README.md), with an index of which page shows which screen. They are also named below in italics where they sit. **(proposed)** From now on this file is the master: change it here, in the same PR as the code, and keep the Claude Doc only as history.
 
 Every screen in the dashboard, with the rules every screen follows. The sample publication "Small Print" by Kavya Menon is made up. Never use real writers or readers in screens, seed data or tests.
 
