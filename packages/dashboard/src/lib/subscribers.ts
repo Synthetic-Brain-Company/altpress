@@ -13,6 +13,14 @@ export interface SubscriberItem {
   readingInsights: boolean;
 }
 
+export type TimelineKind =
+  "asked" | "reminded" | "confirmed" | "insights_agreed" | "insights_withdrawn";
+
+/** One reader with the story we keep, newest event first (D-166). */
+export interface ReaderProfile extends SubscriberItem {
+  timeline: { kind: TimelineKind; at: string }[];
+}
+
 export interface SubscribersPage {
   data: SubscriberItem[];
   nextCursor: string | null;
@@ -41,6 +49,9 @@ export const subscribersApi = {
     return call<SubscribersPage>(`?${query}`, {}, "/api/v1/subscribers");
   },
   count: () => call<SubscriberCounts>("/count", {}, "/api/v1/subscribers"),
+  get: async (id: string) =>
+    (await call<{ data: ReaderProfile }>(`/${encodeURIComponent(id)}`, {}, "/api/v1/subscribers"))
+      .data,
   erase: (id: string) =>
     call<{ ok: true }>(`/${encodeURIComponent(id)}`, { method: "DELETE" }, "/api/v1/subscribers"),
 };
@@ -107,4 +118,25 @@ export function emptyText(status: SubscriberStatus): { title: string; text: stri
         text: "Readers who mark a mail as spam appear here. They are not mailed again.",
       };
   }
+}
+
+/** The words for one line of a reader's timeline. */
+export function timelineText(kind: TimelineKind): string {
+  return {
+    asked: "Asked to join",
+    reminded: "Was sent one reminder to confirm",
+    confirmed: "Confirmed the address",
+    insights_agreed: "Agreed to reading insights",
+    insights_withdrawn: "Took back the reading insights choice",
+  }[kind];
+}
+
+/** "12 Mar 2027" for a date in the timeline. */
+export function dayLabel(at: string): string {
+  return new Date(at).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }

@@ -367,6 +367,7 @@ export {
   confirmSubscription,
   countSubscriberStatuses,
   countSubscribers,
+  getSubscriber,
   type LeaveReason,
   listSubscribers,
   listUnsyncedSubscribers,

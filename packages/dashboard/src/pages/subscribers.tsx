@@ -1,16 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CircleCheck,
-  Clock,
-  Download,
-  type LucideIcon,
-  MailX,
-  OctagonAlert,
-  Trash2,
-  UserMinus,
-  Users,
-} from "lucide-react";
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Download, HeartPulse, Trash2, Users } from "lucide-react";
+import { useRef, useState } from "react";
+import { StatusChip } from "../components/status-chip";
 import { authClient } from "../lib/auth-client";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
@@ -25,21 +17,13 @@ import {
   type SubscriberItem,
   type SubscriberStatus,
   sourceLabel,
-  statusLabel,
   subscribersApi,
 } from "../lib/subscribers";
+import { ReaderDrawer } from "./reader-drawer";
 
 const PAGE_BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
-
-const ICONS: Record<SubscriberStatus, { icon: LucideIcon; style: string }> = {
-  confirmed: { icon: CircleCheck, style: "border-success-border bg-success-tint text-success-ink" },
-  pending: { icon: Clock, style: "border-subtle bg-element text-ink" },
-  unsubscribed: { icon: UserMinus, style: "border-subtle bg-element text-ink" },
-  bounced: { icon: MailX, style: "border-danger-border bg-danger-tint text-danger-ink" },
-  complained: { icon: OctagonAlert, style: "border-danger-border bg-danger-tint text-danger-ink" },
-};
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -47,20 +31,15 @@ function problemText(error: unknown): string {
     : "Something went wrong. Reload the page and try again.";
 }
 
-/** Every status has an icon and a word, never colour alone. */
-function StatusChip({ status }: { status: SubscriberStatus }) {
-  const { icon: Icon, style } = ICONS[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${style}`}
-    >
-      <Icon size={11} aria-hidden />
-      {statusLabel(status)}
-    </span>
-  );
-}
-
-function Row({ item, mayErase }: { item: SubscriberItem; mayErase: boolean }) {
+function Row({
+  item,
+  mayErase,
+  onOpen,
+}: {
+  item: SubscriberItem;
+  mayErase: boolean;
+  onOpen: (id: string, opener: HTMLElement) => void;
+}) {
   const [asking, setAsking] = useState(false);
   const queryClient = useQueryClient();
   const erase = useMutation({
@@ -71,7 +50,14 @@ function Row({ item, mayErase }: { item: SubscriberItem; mayErase: boolean }) {
     <>
       <tr className="border-b border-subtle hover:bg-hover">
         <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
-          {item.email}
+          <button
+            type="button"
+            onClick={(event) => onOpen(item.id, event.currentTarget)}
+            aria-label={`Open ${item.email}`}
+            className="max-w-full overflow-hidden text-left text-ellipsis underline-offset-2 hover:underline"
+          >
+            {item.email}
+          </button>
           {item.readingInsights ? (
             <span className="block text-xs font-normal text-muted">Agreed to reading insights</span>
           ) : null}
@@ -138,6 +124,9 @@ export function Subscribers() {
   const [status, setStatus] = useState<SubscriberStatus>("confirmed");
   // Cursors of the pages already seen. The last one is the page on screen.
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  // The reader whose profile is open, and the button that opened it (it gets the focus back).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const cursor = cursors[cursors.length - 1] ?? null;
 
   const session = useQuery({
@@ -167,12 +156,18 @@ export function Subscribers() {
     <div className="px-8 py-6">
       <div className="flex items-start justify-between gap-4">
         <h1 className={HEADING}>Subscribers</h1>
-        {mayErase ? (
-          <a href={SUBSCRIBERS_EXPORT_URL} download className={PAGE_BUTTON}>
-            <Download size={14} aria-hidden className="mr-1.5" />
-            Download list (CSV)
-          </a>
-        ) : null}
+        <div className="flex gap-2">
+          <Link to="/subscribers/health" className={PAGE_BUTTON}>
+            <HeartPulse size={14} aria-hidden className="mr-1.5" />
+            List health
+          </Link>
+          {mayErase ? (
+            <a href={SUBSCRIBERS_EXPORT_URL} download className={PAGE_BUTTON}>
+              <Download size={14} aria-hidden className="mr-1.5" />
+              Download list (CSV)
+            </a>
+          ) : null}
+        </div>
       </div>
       <p className="mt-1 text-[13px] text-muted">
         {counts.data
@@ -250,7 +245,15 @@ export function Subscribers() {
             </thead>
             <tbody>
               {list.data.data.map((item) => (
-                <Row key={item.id} item={item} mayErase={mayErase} />
+                <Row
+                  key={item.id}
+                  item={item}
+                  mayErase={mayErase}
+                  onOpen={(id, button) => {
+                    opener.current = button;
+                    setOpenId(id);
+                  }}
+                />
               ))}
             </tbody>
           </table>
@@ -280,6 +283,7 @@ export function Subscribers() {
           </div>
         </>
       ) : null}
+      <ReaderDrawer id={openId} onClose={() => setOpenId(null)} returnFocus={opener} />
     </div>
   );
 }

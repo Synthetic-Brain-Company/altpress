@@ -204,7 +204,7 @@ The full list of readers in a table: name, status, topics, joined date, where th
 
 We kept the columns to the ones that help a writer decide something. "Reads to the end" is there because it says more about a reader than opens do.
 
-Built so far (D-092): a small line under the address, "Agreed to reading insights", for readers who ticked the box on the confirm page. Built (D-094): for the owner only, a "Download list (CSV)" button and an Erase action on each row that asks first. Not built: topics, how often they read to the end, ticking rows, erasing many at once.
+Built so far (D-092): a small line under the address, "Agreed to reading insights", for readers who ticked the box on the confirm page. Built (D-094): for the owner only, a "Download list (CSV)" button and an Erase action on each row that asks first. Not built: topics, how often they read to the end, ticking rows, erasing many at once. Built (D-166): an address opens the reader profile, and a "List health" button opens screen 15.
 
 Ideas from: Buttondown's subscriber list, which shows source and engagement next to each person.
 
@@ -219,6 +219,8 @@ Clicking a reader opens a drawer with their story. At the top are their email, s
 This is the per-reader timeline from the analytics plan. It helps a writer see real people, not only totals. Replies are saved as notes that only the writer can see.
 
 Ideas from: Buttondown's subscriber page and the per-person activity feeds in many email tools.
+
+Built so far (D-166): the drawer, opened from an address on the Subscribers page. It shows the email, status, where they came from, when they asked and confirmed, whether they agreed to reading insights, and a timeline (asked, reminder, confirmed, each reading insights answer). Emails opened and posts read to the end are not counted yet, and the drawer says so. Not built: topics, city, clicks and reads in the timeline, reply notes.
 
 *Picture in the Claude Doc: Reader profile, light theme*
 
@@ -245,6 +247,8 @@ Below, AltPress lists the problems it already handled, such as addresses that st
 We made this its own screen because good delivery is what keeps a free newsletter working, and most tools hide it.
 
 Ideas from: the bulk sender limits that Gmail and Yahoo ask senders to stay under, turned into plain words.
+
+Built so far (D-166): the page at `/subscribers/health`, with the banner, the bounce rate and spam report cards (with their limits, 2% and 0.3%), people who never confirmed, and the problems already handled. Quiet readers show "Not counted yet" and the three choices are not built, because they need reading data.
 
 *Picture in the Claude Doc: List health, light theme*
 
