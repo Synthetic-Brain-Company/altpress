@@ -67,7 +67,7 @@ Done when: a PR runs every check, Mridu can merge it only when green, the merge 
 - `packages/create-altpress`: setup command on a fresh Cloudflare account. (Built and tested with a fake `cf`. Not yet run on a real account.)
 - Dashboard shell: sign in, side menu, settings screen. (Sign in, side menu, empty Posts page and the Email sending, Site design and Agent keys settings screens the first-run setup wizard, the Posts list (read-only, with a draft API) the Activity log and the approval gate with the Approvals screen, publishing a post (publish and take down from the Posts list), the agent key door on the posts routes, and edit and delete of posts are done. The editor screen (write, autosave, publish) is built; pictures (upload, drag and drop, paste, alt text) are built; its side panel and slash menu are not. The other settings sections are not.)
 
-Done when: `npm create altpress@latest` makes a working site on a fresh account and the owner can sign in.
+Done when: `npx @altpress/altpress@latest` makes a working site on a fresh account and the owner can sign in.
 
 ## Phase 2: Write and publish
 

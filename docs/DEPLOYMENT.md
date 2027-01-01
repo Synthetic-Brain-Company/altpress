@@ -38,7 +38,7 @@ The branch rule is decided, not proposed (D-016, `CLAUDE.md` > Branch strategy).
 6. **Delete the branch** once that deploy is green, on GitHub and locally. If the deploy fails, keep the branch until the fix is deployed.
 7. **`release.yml`** runs on every push to `main`:
    - If there are changesets, it opens or updates the "Version packages" PR with new version numbers and change notes.
-   - When a human merges that PR, it tags the version, writes the GitHub release, and publishes the MIT packages (`@altpress/sdk`, `@altpress/theme-margin`, `@altpress/theme-concrete`) and `create-altpress` to npm. **Built so far (D-063, D-152):** the release tag and GitHub release, and `create-altpress` on npm. It needs the repository secret `NPM_TOKEN` (a human makes it, see "Putting create-altpress on npm" below). The MIT packages are still private, so only `create-altpress` goes to npm. The AltPress version is the version of `packages/create-altpress`. A step named "Tag the release" makes the release `vX.Y.Z` (with generated notes) when that version is not `0.0.0` and has no release yet. The setup and update commands download that tag and read the newest release. The version step runs `scripts/changeset-version.mjs`, because plain `changeset version` stops with an error in this repo (it runs a formatter command that pnpm cannot find). The script accepts only that one known error and deletes the change notes the version step used up.
+   - When a human merges that PR, it tags the version, writes the GitHub release, and publishes the MIT packages (`@altpress/sdk`, `@altpress/theme-margin`, `@altpress/theme-concrete`) and `@altpress/altpress` to npm. **Built so far (D-063, D-152):** the release tag and GitHub release, and `create-altpress` on npm. It needs the repository secret `NPM_TOKEN` (a human makes it, see "Putting create-altpress on npm" below). The MIT packages are still private, so only `create-altpress` goes to npm. The AltPress version is the version of `packages/create-altpress`. A step named "Tag the release" makes the release `vX.Y.Z` (with generated notes) when that version is not `0.0.0` and has no release yet. The setup and update commands download that tag and read the newest release. The version step runs `scripts/changeset-version.mjs`, because plain `changeset version` stops with an error in this repo (it runs a formatter command that pnpm cannot find). The script accepts only that one known error and deletes the change notes the version step used up.
 
 ---
 
@@ -58,7 +58,7 @@ Each one is deployed by a workflow job with smoke tests after it. If the smoke t
 ## Installing AltPress (what owners do)
 
 ```
-npm create altpress@latest
+npx @altpress/altpress@latest
 ```
 
 The setup command, in `packages/create-altpress`:
@@ -92,15 +92,15 @@ A "Deploy to Cloudflare" button is **not built yet** (D-089). The setup command 
 
 ---
 
-### Putting create-altpress on npm
+### Putting @altpress/altpress on npm
 
-The package is ready to publish (D-152): it is public, needs no other AltPress package, and builds itself before it is packed. The name `create-altpress` was free on npm on 1 Jan 2027. An agent never publishes. The Release workflow publishes when a human merges the "Version packages" PR, and it needs a token that only a human can make:
+The package is ready to publish (D-152): it is public, needs no other AltPress package, and builds itself before it is packed. It is published as `@altpress/altpress`, inside the project's npm org (D-153). The earlier name `create-altpress` is not used. An agent never publishes. The Release workflow publishes when a human merges the "Version packages" PR, and it needs a token that only a human can make:
 
 1. Make an npm account for the project (turn on two-factor sign-in) and sign in.
 2. Make an access token that may publish. The package does not exist yet, so the token must be allowed to publish new packages: a classic "Automation" token works, or a granular token with read and write on all packages.
 3. On GitHub, open the repository's Settings > Secrets and variables > Actions, and add a repository secret named `NPM_TOKEN` with that token. Never paste it in a chat or a file.
-4. Merge this change, then merge the next "Version packages" PR. The step "Run changesets/action" publishes the new version. Check https://www.npmjs.com/package/create-altpress.
-5. Try it in an empty folder: `npm create altpress@latest -- --dry-run`.
+4. Merge this change, then merge the next "Version packages" PR. The step "Run changesets/action" publishes the new version. Check https://www.npmjs.com/package/@altpress/altpress.
+5. Try it in an empty folder: `npx @altpress/altpress@latest --dry-run`.
 
 The first version that goes out is the one in the next "Version packages" PR. npm never lets a version be used twice, so a broken release is fixed with a newer version, and `npm deprecate` marks the bad one.
 
@@ -109,7 +109,7 @@ The first version that goes out is the one in the next "Version packages" PR. np
 The update command is a second command of the same package as setup (`packages/create-altpress`, D-061). The owner runs it inside the site folder that setup made:
 
 ```
-npm create altpress@latest update
+npx @altpress/altpress@latest update
 ```
 
 Add `-- --dry-run` to see the steps and change nothing, or `-- --version 1.2.0` to pick a version. With `--from <folder>` it installs a local copy of the code instead (the same option as setup), even when the version name is the same or older (D-145). (Built and tested with a fake `cf`. Not run against a real Cloudflare account yet, and the package is not published yet.)
@@ -141,7 +141,7 @@ AltPress has never run on a real Cloudflare account. This is how to make the fir
 
 You need: Node 22 or newer, pnpm (`corepack enable`), a Cloudflare account, and an email address for your owner account. Some features need the Workers Paid plan (imports, exports, agents). The picture resizing uses the Cloudflare Images binding, which can ask for a plan: if the first publish complains about it, copy the message.
 
-1. Get the setup command. Once `create-altpress` is on npm (see below), skip this step and type `npm create altpress@latest` in an empty folder. Until then, run it from a copy of the code:
+1. Get the setup command. Once `@altpress/altpress` is on npm (see below), skip this step and type `npx @altpress/altpress@latest` in an empty folder. Until then, run it from a copy of the code:
    - `git clone https://github.com/Synthetic-Brain-Company/altpress.git altpress-source`
    - `cd altpress-source`
    - `git checkout v0.2.0` (the new release, once Part 1 is done)
@@ -158,7 +158,7 @@ You need: Node 22 or newer, pnpm (`corepack enable`), a Cloudflare account, and 
 - Open the dashboard and write a post. Publish it, and open the site address to see it.
 - Look at the screens that have no design yet in the Claude Doc: Media, Categories in the post drawer, Team, and Tags and categories. Tell me what to change.
 - Try a connected app or an agent key: make a key in Settings, Agent keys, and call `/mcp` or `/api/v1`.
-- Later releases: run `create-altpress update` inside the site folder (see "Updating AltPress").
+- Later releases: run `altpress update` inside the site folder (see "Updating AltPress").
 
 Never put your Cloudflare token or the secret keys in the chat or in a file in the repo.
 
@@ -185,7 +185,7 @@ Additive only: new tables, new columns with defaults, new indexes. To remove or 
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | Deploys the staging and demo sites only |
 | `CLOUDFLARE_ACCOUNT_ID` | The project's own Cloudflare account |
-| `NPM_TOKEN` | Publishes the MIT packages and `create-altpress` |
+| `NPM_TOKEN` | Publishes the MIT packages and `@altpress/altpress` (a token of a member of the `@altpress` npm org) |
 | `RESEND_TEST_API_KEY` | A Resend test key for the E2E send test. Sends only to Resend's test addresses |
 
 ### On an owner's site (made by the setup command)

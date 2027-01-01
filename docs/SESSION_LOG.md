@@ -21,6 +21,12 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 133: package name @altpress/altpress (branch `chore/package-name`)
+
+**Date:** 2027-01-01
+**Scope:** rename the npm package from `create-altpress` to `@altpress/altpress`, and change the install command in the docs. Decision D-153.
+**Not tried:** a real publish. `NPM_TOKEN` must be allowed to publish to the `@altpress` org.
+
 ## Session 132: create-altpress on npm (branch `chore/npm-package`)
 
 **Date:** 2027-01-01

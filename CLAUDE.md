@@ -98,7 +98,7 @@ PRD, ARCHITECTURE, AI_AGENTS, ANALYTICS, SCREENS and `DESIGN.md` started as copi
 Versions are pinned in `package.json`. Do not upgrade a major version without asking.
 
 - **Language:** TypeScript (strict) everywhere
-- **Monorepo:** pnpm workspaces + Turborepo. **pnpm only.** Never npm, yarn or bun (users install with `npm create altpress@latest`, which is fine: that is the product's own command, not ours)
+- **Monorepo:** pnpm workspaces + Turborepo. **pnpm only.** Never npm, yarn or bun (users install with `npx @altpress/altpress@latest`, which is fine: that is the product's own command, not ours)
 - **Runtime:** Cloudflare Workers, **one Worker per site** (proposed). D1, R2, KV, Durable Objects, Queues, Workflows, Cron Triggers, Turnstile, rate limiting binding, Images binding, Workers static assets
 - **Reader site:** Astro 7 with the Cloudflare adapter (proposed)
 - **Dashboard:** React at `/admin` as one client-only Astro island, TanStack Router + TanStack Query, Tailwind CSS 4, Radix primitives, Lucide icons (proposed)
@@ -146,7 +146,7 @@ packages/
   theme-margin/    Margin, the default reader theme. MIT
   theme-concrete/  Concrete, the bold black and yellow reader theme. MIT
   sdk/             JavaScript SDK for the public API. MIT
-  create-altpress/ setup command (npm create altpress) and update command
+  create-altpress/ setup command (npx @altpress/altpress) and update command. The npm package is @altpress/altpress; the folder keeps its old name
 tests/             e2e/  access/  approval/  privacy/  import/  smoke/  fixtures/ (incl. real Substack and WordPress exports)
 docs/              PRD, ARCHITECTURE, API, AI_AGENTS, ANALYTICS, SECURITY, SCREENS, DEPLOYMENT, TESTING, DECISIONS, ROADMAP, SESSION_LOG
 DESIGN.md          web app design system (root)

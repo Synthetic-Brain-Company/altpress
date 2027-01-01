@@ -17,13 +17,13 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
   repository?: { url?: string };
 };
 
-describe("the create-altpress package", () => {
+describe("the @altpress/altpress package", () => {
   it("is public, with a name, a licence, a command and a node version", () => {
-    expect(pkg.name).toBe("create-altpress");
+    expect(pkg.name).toBe("@altpress/altpress");
     expect(pkg.private).toBeUndefined();
     expect(pkg.publishConfig?.access).toBe("public");
     expect(pkg.license).toBe("AGPL-3.0-only");
-    expect(pkg.bin).toEqual({ "create-altpress": "./dist/cli.js" });
+    expect(pkg.bin).toEqual({ altpress: "./dist/cli.js" });
     expect(pkg.engines?.node).toBe(">=22");
     expect(pkg.repository?.url).toContain("Synthetic-Brain-Company/altpress");
   });
