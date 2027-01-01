@@ -21,6 +21,16 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 134: failed first deploy (branch `fix/setup-errors`)
+
+**Date:** 2027-01-01
+**Scope:** first real install on Mridu's Cloudflare account failed at the deploy (cron trigger "only partially updated"). Decision D-154.
+**Done:**
+- A failed command shows up to 14 lines and 1,500 characters of the reason. The clean-up now removes a Worker that a failed first deploy made, and says what Cloudflare answered if a removal fails.
+- New tests in `partial-deploy.test.ts` fail before the fix and pass after it. `spawn-plan.test.ts` changed for the new limits.
+**Not tried:** a real install after the fix. The real cause of the cron refusal is still unknown.
+**Next:** Mridu deletes the left-over Worker, database, KV namespace and bucket named `altpress-altsend-blog` in the Cloudflare dashboard, then runs the command again with the new release and pastes the full error if it fails again.
+
 ## Session 133: package name @altpress/altpress (branch `chore/package-name`)
 
 **Date:** 2027-01-01

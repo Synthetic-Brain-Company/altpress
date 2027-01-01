@@ -1894,3 +1894,13 @@ Entry format:
 - `NPM_TOKEN` must belong to a member of the `@altpress` org who may publish.
 - The empty placeholder `create-altpress` (version `0.0.0-stage`) is on Mridu's npm account. Nothing is published under that name. A pending `create-altpress@0.2.1` must not be approved.
 - Not tried: a real publish under the new name.
+
+## D-154: A failed first deploy shows the whole reason and removes the Worker
+
+**Date:** 2027-01-01. **Status:** Accepted (a fix found in the first real install, step 5 of the launch plan).
+
+- **What happened.** The first real run of `altpress` on a Cloudflare account failed at the deploy. Cloudflare said the trigger setup "was only partially updated". The command showed only the first 4 lines of the answer, so the real cause (on line 5 or later) was hidden. Then the clean-up failed too: the deploy had made the Worker, and the command did not know about it, so the database could not be removed while the Worker still used it.
+- **Fix 1.** A failed command now shows up to 14 lines and 1,500 characters from the first line that says "error" (before: 4 lines, 300 characters).
+- **Fix 2.** After a failed first deploy, the command looks in `workers list` for the Worker name. The name was free when the run began, so a Worker with that name was made by this run. It is deleted first (`workers delete <name> --force`), then the bucket, the KV namespace and the database. When a removal fails, the message now says what Cloudflare answered.
+- **Not changed.** A Worker is never deleted after a deploy that worked, or when the failure came before the deploy.
+- **Not known yet.** Why Cloudflare refused the cron trigger on that account. The longer message will show it on the next try.

@@ -47,9 +47,10 @@ describe("failureReason", () => {
     );
   });
 
-  it("keeps only 4 lines and about 300 characters; with no error line, the last lines", () => {
+  it("keeps 14 lines and about 1,500 characters from the error; with no error line, the last 4 lines", () => {
     expect(failureReason({ stdout: "", stderr: "a\nb\nc\nd\ne\nf" })).toBe("c d e f");
-    expect(failureReason({ stdout: "", stderr: "x".repeat(500) }).length).toBe(303);
-    expect(failureReason({ stdout: "", stderr: "error\n1\n2\n3\n4" })).toBe("error 1 2 3");
+    expect(failureReason({ stdout: "", stderr: "x".repeat(2000) }).length).toBe(1503);
+    const many = ["error", ...Array.from({ length: 20 }, (_, i) => String(i + 1))].join("\n");
+    expect(failureReason({ stdout: "", stderr: many })).toBe("error 1 2 3 4 5 6 7 8 9 10 11 12 13");
   });
 });

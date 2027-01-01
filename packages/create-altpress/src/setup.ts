@@ -178,6 +178,8 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
   // What this run made, so a failure before the first deploy can remove it again.
   const made: { label: string; args: string[] }[] = [];
   let deployedOnce = false;
+  // A deploy that fails half way can still leave the Worker behind (D-154).
+  let deployStarted = false;
   let databaseId = "";
   const secrets = options.secrets ?? makeSecrets();
   const configPath = join(workerDir, "cloudflare.config.ts");
@@ -250,6 +252,7 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
 
     try {
       log("Deploying the site...");
+      deployStarted = true;
       const deployed = await deploy("");
       deployedOnce = true;
       if (!answers.siteUrl) {
@@ -273,15 +276,28 @@ export async function runSetup(answers: SetupAnswers, options: SetupOptions): Pr
     // Before the first deploy the resources hold nothing, so remove them. Then the owner can run
     // the command again with the same name.
     if (problem instanceof SetupError && !deployedOnce && made.length > 0) {
+      // The name was free when this run began, so a Worker with this name was made by this run.
+      // It holds the database, bucket and KV namespace, so it goes first.
+      if (
+        deployStarted &&
+        hasName((await cf(["workers", "list", "--per-page", "100"])).stdout, name)
+      ) {
+        made.push({ label: "the Worker", args: ["workers", "delete", name, "--force"] });
+      }
       const stuck: string[] = [];
+      const reasons: string[] = [];
       for (const item of [...made].reverse()) {
         const removed = await cf(item.args);
-        if (removed.code !== 0) stuck.push(item.label);
+        if (removed.code !== 0) {
+          stuck.push(item.label);
+          const why = failureReason(removed);
+          if (why) reasons.push(`${item.label}: ${why}`);
+        }
       }
       problem.message +=
         stuck.length === 0
-          ? " The database, bucket and KV namespace this run made were removed, so you can run the command again."
-          : ` This run made ${made.map((item) => item.label).join(", ")}. Removing ${stuck.join(", ")} did not work. Delete it in the Cloudflare dashboard before you run the command again.`;
+          ? ` The ${made.some((item) => item.label === "the Worker") ? "Worker, " : ""}database, bucket and KV namespace this run made were removed, so you can run the command again.`
+          : ` This run made ${made.map((item) => item.label).join(", ")}. Removing ${stuck.join(", ")} did not work.${reasons.length > 0 ? ` Cloudflare said: ${reasons.join(" | ")}` : ""} Delete ${stuck.length === 1 ? "it" : "them"} in the Cloudflare dashboard before you run the command again.`;
     }
     throw problem;
   }
