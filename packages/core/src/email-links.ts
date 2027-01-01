@@ -1,4 +1,4 @@
-import { type Db, emailLinks, inArray, sql } from "@altpress/db";
+import { asc, type Db, emailLinks, eq, inArray, sql } from "@altpress/db";
 
 /** How many clicks an issue got. `filtered` clicks look like a machine, so they are not counted as readers (D-091). */
 export interface ClickCounts {
@@ -52,6 +52,28 @@ export async function recordClick(
     .where(sql`${emailLinks.issueId} = ${issueId} and ${emailLinks.position} = ${position}`)
     .returning({ url: emailLinks.url });
   return row?.url ?? null;
+}
+
+/** One link of a sent email with its clicks (D-167). `position` is the order it has in the email. */
+export interface LinkReportRow {
+  position: number;
+  url: string;
+  clicks: number;
+  filteredClicks: number;
+}
+
+/** The links of one issue in the order they appear in the email. */
+export async function loadLinkReport(db: Db, issueId: string): Promise<LinkReportRow[]> {
+  return db
+    .select({
+      position: emailLinks.position,
+      url: emailLinks.url,
+      clicks: emailLinks.clicks,
+      filteredClicks: emailLinks.filteredClicks,
+    })
+    .from(emailLinks)
+    .where(eq(emailLinks.issueId, issueId))
+    .orderBy(asc(emailLinks.position));
 }
 
 /** The click numbers of these issues, in as few queries as D1 allows. */

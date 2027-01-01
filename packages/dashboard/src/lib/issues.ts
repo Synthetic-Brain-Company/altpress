@@ -1,4 +1,5 @@
 import { scheduleLabel } from "./editor";
+import type { IssueReport } from "./issue-report";
 import { call } from "./settings-api";
 
 /** `cancelled` is a send that a person stopped. */
@@ -85,6 +86,9 @@ export const issuesApi = {
       { method: "POST", body: JSON.stringify({ postId }) },
       "/api/v1/issues",
     ),
+  /** One issue with its delivery and click numbers and each of its links (D-167). */
+  report: async (id: string) =>
+    (await call<{ data: IssueReport }>(`/${encodeURIComponent(id)}`, {}, "/api/v1/issues")).data,
   /** Stops a send that has not begun. The answer is the issue, now `cancelled`. */
   cancel: (id: string) =>
     call<IssueItem>(`/${id}/cancel`, { method: "POST", body: "{}" }, "/api/v1/issues"),

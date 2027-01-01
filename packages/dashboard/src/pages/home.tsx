@@ -174,9 +174,18 @@ function LastSend({ card }: { card: LastSendCard }) {
         >
           {card.title}
         </h2>
-        <Link to="/newsletter" className="shrink-0 text-xs text-accent-ink underline">
-          All sends
-        </Link>
+        <span className="flex shrink-0 gap-3 text-xs">
+          <Link
+            to="/newsletter/$id"
+            params={{ id: card.issueId }}
+            className="text-accent-ink underline"
+          >
+            View report
+          </Link>
+          <Link to="/newsletter" className="text-accent-ink underline">
+            All sends
+          </Link>
+        </span>
       </div>
       <p className="mt-0.5 text-xs text-muted">{card.when}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

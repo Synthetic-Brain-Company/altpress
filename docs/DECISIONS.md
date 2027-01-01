@@ -2046,3 +2046,14 @@ Entry format:
 - **Small move.** The status chip moved to `components/status-chip.tsx` so the list and the drawer share it.
 - **Tests.** `apps/worker/test/subscriber-profile.test.ts` (6, seen to fail first), `lib/list-health.test.ts`, `lib/reader-profile.test.ts`, `tests/e2e/reader-profile-health.spec.ts` (6 journeys; the three that click in the dashboard are tagged `@desktop` until the phone layout is built).
 
+## D-167: The email report, and a fix for the missing clicks
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (screen 11, the Post report, as far as today's data allows).
+
+- **One report page for each sent email**, at `/newsletter/{id}`. It opens from "View report" on a sent row of the Newsletter page, and from the Last send card on Home. It shows who it went to, what Resend reported (delivered, bounced, marked as spam), the verified clicks, and a table of each link with its clicks and its share of the verified clicks. Clicks that look like a mail scanner are named apart, as in D-091. An email that was not sent has no numbers and says so. A failed email shows its reason.
+- **What the post report of the design still needs.** Human opens, finished reads, how far people read and where web readers came from need analytics (D-141). The page has a "Not counted yet" section that names them, so nothing is faked.
+- **New route, additive.** `GET /api/v1/issues/{id}` answers the issue (with `delivery` and `clicks`) and `links`. Same rules as the list. `getIssueReport` in `packages/core` has the last word. `docs/API.md` is updated.
+- **A bug fixed on the way.** `docs/API.md` has said since D-091 that each issue in `GET /issues` carries `clicks`, and the Newsletter page and the Home card read it. But the route never sent it, so both always showed no clicks. `clicks` is now in the answer, with a test that failed first. This adds a field the docs already promised, so the contract is kept.
+- **Small move.** The issue status chip moved to `components/issue-status-chip.tsx` so the list and the report share it.
+- **Tests.** `apps/worker/test/issue-report.test.ts` (6, 5 failed first), `lib/issue-report.test.ts` (12), a new case in `lib/home.test.ts`, and `tests/e2e/issue-report.spec.ts` (5 journeys; the two that click in the dashboard are tagged `@desktop`).
+

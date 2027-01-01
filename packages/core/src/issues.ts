@@ -2,7 +2,13 @@ import type { KeyRing } from "@altpress/crypto";
 import { and, type Db, desc, eq, type IssueStatus, issues, posts, sql } from "@altpress/db";
 import { type ApprovalRecord, gate } from "./approvals";
 import { decodeCursor, encodeCursor } from "./cursor";
-import { type ClickCounts, loadClickCounts, NO_CLICKS } from "./email-links";
+import {
+  type ClickCounts,
+  type LinkReportRow,
+  loadClickCounts,
+  loadLinkReport,
+  NO_CLICKS,
+} from "./email-links";
 import { loadContactConfig, loadPostalAddress, loadSendingConfig } from "./email-settings";
 import { CoreError } from "./errors";
 import { type DeliveryCounts, loadDeliveryCounts, NO_DELIVERY } from "./issue-mail";
@@ -150,6 +156,42 @@ export async function sendIssue(
   return { outcome: "queued", issue: item(row, post.title) };
 }
 
+/** Anyone who may read posts may read issues, except an Author. */
+function assertMayReadIssues(actor: Actor): void {
+  assertAllowed(actor, "posts.read");
+  if (actor.type === "user" && actor.role === "author") {
+    throw new CoreError("not_allowed", "You do not have permission to do this.");
+  }
+}
+
+/** One issue with its delivery and click numbers and each of its links (D-167). */
+export interface IssueReport {
+  issue: IssueItem;
+  links: LinkReportRow[];
+}
+
+/** The report of one issue. Same permission as the list. An ID that no issue has is `not_found`. */
+export async function getIssueReport(db: Db, actor: Actor, id: string): Promise<IssueReport> {
+  assertMayReadIssues(actor);
+  const [found] = await db
+    .select({ row: issues, title: posts.title })
+    .from(issues)
+    .innerJoin(posts, eq(posts.id, issues.postId))
+    .where(eq(issues.id, id));
+  if (!found) throw new CoreError("not_found", "No email has this ID.");
+  const delivery = await loadDeliveryCounts(db, [id]);
+  const clicks = await loadClickCounts(db, [id]);
+  return {
+    issue: item(
+      found.row,
+      found.title,
+      delivery.get(id) ?? NO_DELIVERY,
+      clicks.get(id) ?? NO_CLICKS,
+    ),
+    links: await loadLinkReport(db, id),
+  };
+}
+
 /**
  * The issues, newest first, a page at a time. Anyone who may read posts may read this list.
  * `postId` shows only the issue of one post (there is at most one).
@@ -159,10 +201,7 @@ export async function listIssues(
   actor: Actor,
   options: { cursor?: string; limit?: number; postId?: string } = {},
 ): Promise<{ items: IssueItem[]; nextCursor: string | null }> {
-  assertAllowed(actor, "posts.read");
-  if (actor.type === "user" && actor.role === "author") {
-    throw new CoreError("not_allowed", "You do not have permission to do this.");
-  }
+  assertMayReadIssues(actor);
   const limit = Math.min(
     Math.max(Math.trunc(options.limit ?? DEFAULT_PAGE_SIZE), 1),
     MAX_PAGE_SIZE,
