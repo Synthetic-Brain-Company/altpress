@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import {
   AlertCircle,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LinkBar } from "../components/link-bar";
+import { SlashMenu } from "../components/slash-menu";
 import {
   AGENT_INSERT_META,
   AgentText,
@@ -69,6 +71,7 @@ import {
 } from "../lib/images";
 import { originalDateLabel, postsApi } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
+import { type Block, filterBlocks, slashQuery } from "../lib/slash-menu";
 import { AgentTextNote } from "./agent-text-note";
 import { EmailPost } from "./email-post";
 import { PostSettings } from "./post-settings";
@@ -94,6 +97,37 @@ function problemText(error: unknown): string {
     ? error.message
     : "Something went wrong. Reload the page and try again.";
 }
+
+/** Where the "/" menu sits, and what was typed after the slash. */
+interface SlashState {
+  from: number;
+  to: number;
+  query: string;
+  x: number;
+  y: number;
+}
+
+/** The "/" menu is open while the cursor sits at the end of a line that holds only "/" and a name. */
+function readSlash(current: Editor): SlashState | null {
+  const { selection } = current.state;
+  if (!selection.empty) return null;
+  const { $from } = selection;
+  if ($from.parent.type.name !== "paragraph") return null;
+  const text = $from.parent.textContent;
+  const query = slashQuery(text);
+  if (query === null || $from.parentOffset !== text.length) return null;
+  const at = current.view.coordsAtPos(selection.from);
+  return {
+    from: $from.start(),
+    to: selection.from,
+    query,
+    x: Math.max(8, Math.min(at.left, window.innerWidth - 272)),
+    y: at.bottom,
+  };
+}
+
+/** The buttons that also show in the small menu over selected words. */
+const BUBBLE_TOOLS = ["Bold", "Italic", "Underline", "Strikethrough", "Code", "Link"];
 
 /** Loads one post, then hands it to the editor. The editor starts once, from this first copy. */
 export function PostEditor({ id }: { id: string }) {
@@ -144,8 +178,28 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [agentPosition, setAgentPosition] = useState(0);
   // The box under the toolbar for the address of a link (Link button, or Ctrl K).
   const [linkOpen, setLinkOpen] = useState(false);
+  // The "/" block menu: where it is, which block is marked, and a copy the key handler can read.
+  const [slash, setSlash] = useState<SlashState | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const slashRef = useRef<SlashState | null>(null);
+  const slashIndexRef = useRef(0);
+  const slashDismissed = useRef(false);
+  const chooseBlockRef = useRef<(block: Block) => void>(() => {});
   const fileInput = useRef<HTMLInputElement>(null);
   const addPicturesRef = useRef<(files: File[], at?: number) => void>(() => {});
+
+  function syncSlash(current: Editor) {
+    const next = readSlash(current);
+    // After Escape the menu stays shut until the line stops being a slash command.
+    if (next === null) slashDismissed.current = false;
+    const shown = next !== null && !slashDismissed.current ? next : null;
+    if (shown?.query !== slashRef.current?.query) {
+      slashIndexRef.current = 0;
+      setSlashIndex(0);
+    }
+    slashRef.current = shown;
+    setSlash(shown);
+  }
 
   const editor = useEditor({
     extensions: [
@@ -154,12 +208,35 @@ function EditorBody({ post }: { post: PostDetail }) {
       StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }),
       Picture,
       AgentText,
-      Placeholder.configure({ placeholder: "Start writing. Press / for blocks, later." }),
+      Placeholder.configure({ placeholder: "Start writing. Press / for blocks." }),
     ],
     content: editableContent(post.content),
     editorProps: {
       attributes: { class: "post-text", "aria-label": "Post text", role: "textbox" },
       handleKeyDown: (_view, event) => {
+        const open = slashRef.current;
+        if (open) {
+          const blocks = filterBlocks(open.query);
+          if ((event.key === "ArrowDown" || event.key === "ArrowUp") && blocks.length > 0) {
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : blocks.length - 1;
+            slashIndexRef.current = (slashIndexRef.current + step) % blocks.length;
+            setSlashIndex(slashIndexRef.current);
+            return true;
+          }
+          const block = blocks[slashIndexRef.current];
+          if (event.key === "Enter" && block) {
+            event.preventDefault();
+            chooseBlockRef.current(block);
+            return true;
+          }
+          if (event.key === "Escape") {
+            slashDismissed.current = true;
+            slashRef.current = null;
+            setSlash(null);
+            return true;
+          }
+        }
         if (
           (event.ctrlKey || event.metaKey) &&
           !event.shiftKey &&
@@ -196,6 +273,7 @@ function EditorBody({ post }: { post: PostDetail }) {
       );
     },
     onUpdate: ({ editor: current }) => {
+      syncSlash(current);
       setAgentBlocks(countAgentBlocks(current.schema, current.state.doc));
       setAgentPosition(
         agentBlockPosition(current.schema, current.state.doc, current.state.selection.from),
@@ -207,6 +285,7 @@ function EditorBody({ post }: { post: PostDetail }) {
       cursorPlaced.current = true;
     },
     onSelectionUpdate: ({ editor: current }) => {
+      syncSlash(current);
       setAgentPosition(
         agentBlockPosition(current.schema, current.state.doc, current.state.selection.from),
       );
@@ -443,6 +522,65 @@ function EditorBody({ post }: { post: PostDetail }) {
       canRedo: current?.can().redo() ?? false,
     }),
   });
+
+  // One button of the toolbar. The small menu over selected words draws the same buttons.
+  function toolButton({ label, icon: Icon, active, disabled, run }: (typeof tools)[number]) {
+    return (
+      <button
+        key={label}
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        title={label}
+        disabled={disabled}
+        // A click must not take focus from the text, or the selection is lost.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={run}
+        className={`flex size-8 items-center justify-center rounded-md hover:bg-hover disabled:opacity-40 ${
+          active ? "bg-selected text-accent-ink" : "text-muted"
+        }`}
+      >
+        <Icon size={16} aria-hidden />
+      </button>
+    );
+  }
+
+  // Takes the typed "/name" out of the line and turns that line into the chosen block.
+  function chooseBlock(block: Block) {
+    const open = slashRef.current;
+    if (!editor || !open) return;
+    const chain = editor.chain().focus().deleteRange({ from: open.from, to: open.to });
+    switch (block.id) {
+      case "heading":
+        chain.setNode("heading", { level: 2 });
+        break;
+      case "small-heading":
+        chain.setNode("heading", { level: 3 });
+        break;
+      case "bullets":
+        chain.toggleBulletList();
+        break;
+      case "numbers":
+        chain.toggleOrderedList();
+        break;
+      case "quote":
+        chain.toggleBlockquote();
+        break;
+      case "code-block":
+        chain.toggleCodeBlock();
+        break;
+      case "divider":
+        chain.setHorizontalRule();
+        break;
+      default:
+        break;
+    }
+    chain.run();
+    if (block.id === "picture") fileInput.current?.click();
+    slashRef.current = null;
+    setSlash(null);
+  }
+  chooseBlockRef.current = chooseBlock;
 
   const view = publishView(status);
   const SaveIcon = SAVE_ICONS[saveState];
@@ -725,22 +863,7 @@ function EditorBody({ post }: { post: PostDetail }) {
         aria-label="Text formatting"
         className={`mt-6 flex-wrap gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
       >
-        {tools.map(({ label, icon: Icon, active, disabled, run }) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            aria-pressed={active}
-            title={label}
-            disabled={disabled}
-            onClick={run}
-            className={`flex size-8 items-center justify-center rounded-md hover:bg-hover disabled:opacity-40 ${
-              active ? "bg-selected text-accent-ink" : "text-muted"
-            }`}
-          >
-            <Icon size={16} aria-hidden />
-          </button>
-        ))}
+        {tools.map(toolButton)}
         <button
           type="button"
           aria-label="Picture"
@@ -827,6 +950,26 @@ function EditorBody({ post }: { post: PostDetail }) {
       {unsupported ? null : (
         <div className="mt-6">
           <EditorContent editor={editor} />
+          {editor ? (
+            <BubbleMenu
+              editor={editor}
+              role="toolbar"
+              aria-label="Selected text"
+              options={{ placement: "top" }}
+              className="flex gap-0.5 rounded-lg border border-subtle bg-raised p-1 shadow-lg"
+            >
+              {tools.filter((tool) => BUBBLE_TOOLS.includes(tool.label)).map(toolButton)}
+            </BubbleMenu>
+          ) : null}
+          {slash ? (
+            <SlashMenu
+              blocks={filterBlocks(slash.query)}
+              selected={slashIndex}
+              x={slash.x}
+              y={slash.y}
+              onChoose={chooseBlock}
+            />
+          ) : null}
         </div>
       )}
 

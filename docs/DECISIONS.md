@@ -1946,3 +1946,14 @@ Entry format:
 - **Toolbar state.** The pressed and greyed states come from `useEditorState`, so the page redraws only when one of them changes, not on every key.
 - **Tests.** `link-address.test.ts` (8) and `tests/e2e/editor-links.spec.ts` (3 journeys; they failed before the buttons existed; they pass on desktop and phone windows, light and dark).
 - **Found on the way, not fixed.** In the test browser, pressing Home and then the right arrow moves the cursor to the end of the line, also on the code before this change. The browser tests therefore select text with `selectText` and not with arrow keys. It is not known if a writer can meet this.
+
+## D-159: A small menu over selected words, and a "/" block menu, built without a new package
+
+**Date:** 2027-01-01. **Status:** Accepted on Mridu's request (no floating menu in the editor, and the "/" menu from `docs/SCREENS.md` screen 7 was never built).
+
+- **Small menu over selected words.** It uses Tiptap's own `BubbleMenu`, which comes with `@tiptap/react`. It shows Bold, Italic, Underline, Strikethrough, Code and Link, the same buttons as the toolbar (one function draws both). Its Link button opens the same link box as the toolbar, under the toolbar.
+- **"/" block menu.** Typing "/" at the end of an otherwise empty line opens a list: Heading, Small heading, Bulleted list, Numbered list, Quote, Code block, Divider, Picture. Typing narrows it (`Heading`, `h2`, `photo`), arrow keys move, Enter or a click chooses, Escape closes it and keeps the slash. It stays shut in the middle of a line, so `1/2` and paths are left alone. It is built in `post-editor.tsx` with two small helpers (`lib/slash-menu.ts`, `components/slash-menu.tsx`).
+- **Why no `@tiptap/suggestion`.** It is MIT and Mridu allowed new packages, and it is the usual way. It was not added because the approval step for the install was cut off three times in this session, and the menu needs only about 60 lines of our own code. It can be swapped in later without changing the menu.
+- **Not in this PR.** Agent actions in the "/" menu ("Ask Research agent", "Turn into newsletter", from the screens picture). They come with the editor side panel PR. Blocks such as tables, task lists and callouts come in PR 4.
+- **Toolbar buttons keep the text focus** when clicked (`onMouseDown` is stopped), so the selection is not lost.
+- **Tests.** `slash-menu.test.ts` (8, seen to fail first) and `tests/e2e/editor-menus.spec.ts` (3 journeys, seen to fail first).
