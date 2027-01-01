@@ -1,5 +1,11 @@
 # create-altpress
 
+## 0.2.2
+
+### Patch Changes
+
+- 08c58a9: The setup package is now called @altpress/altpress. To set up a site, run `npx @altpress/altpress@latest`. To update a site, run `npx @altpress/altpress@latest update` inside the site folder. No update step is needed for sites that already run.
+
 ## 0.2.1
 
 ### Patch Changes
