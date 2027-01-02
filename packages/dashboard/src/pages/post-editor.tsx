@@ -763,315 +763,324 @@ function EditorBody({ post }: { post: PostDetail }) {
   }
 
   return (
-    <div className="flex min-h-full">
-      <div className="mx-auto min-w-0 max-w-3xl flex-1 px-8 py-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/posts"
-            className="flex items-center gap-1 text-[13px] text-muted hover:text-ink"
-          >
-            <ArrowLeft size={14} aria-hidden />
-            Posts
-          </Link>
-          <span className="flex-1" />
-          {unsupported ? null : (
-            <span aria-live="polite" className="flex items-center gap-1 text-xs text-muted">
-              <SaveIcon size={12} aria-hidden />
-              {saveLabel(saveState)}
-            </span>
-          )}
-          {unsupported ? null : (
+    <div className="flex h-full">
+      {/* The text scrolls in its own column, so the side panel beside it fills the page area
+          without any window height (no vh units). */}
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-8 py-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/posts"
+              className="flex items-center gap-1 text-[13px] text-muted hover:text-ink"
+            >
+              <ArrowLeft size={14} aria-hidden />
+              Posts
+            </Link>
+            <span className="flex-1" />
+            {unsupported ? null : (
+              <span aria-live="polite" className="flex items-center gap-1 text-xs text-muted">
+                <SaveIcon size={12} aria-hidden />
+                {saveLabel(saveState)}
+              </span>
+            )}
+            {unsupported ? null : (
+              <button
+                ref={researchButton}
+                type="button"
+                aria-expanded={panelOpen && panelTab === "research"}
+                onClick={() => togglePanel("research", researchButton.current)}
+                className={`${BUTTON} gap-1.5`}
+              >
+                <Search size={14} aria-hidden />
+                Research
+              </button>
+            )}
+            {unsupported ? null : (
+              <button
+                type="button"
+                onClick={() => void openEmailPreview()}
+                className={`${BUTTON} gap-1.5`}
+              >
+                <Mail size={14} aria-hidden />
+                Email preview
+              </button>
+            )}
             <button
-              ref={researchButton}
+              ref={settingsButton}
               type="button"
-              aria-expanded={panelOpen && panelTab === "research"}
-              onClick={() => togglePanel("research", researchButton.current)}
+              aria-expanded={panelOpen && panelTab !== "research"}
+              onClick={() => togglePanel("post", settingsButton.current)}
               className={`${BUTTON} gap-1.5`}
             >
-              <Search size={14} aria-hidden />
-              Research
+              <Settings2 size={14} aria-hidden />
+              Settings
             </button>
-          )}
-          {unsupported ? null : (
-            <button
-              type="button"
-              onClick={() => void openEmailPreview()}
-              className={`${BUTTON} gap-1.5`}
-            >
-              <Mail size={14} aria-hidden />
-              Email preview
-            </button>
-          )}
-          <button
-            ref={settingsButton}
-            type="button"
-            aria-expanded={panelOpen && panelTab !== "research"}
-            onClick={() => togglePanel("post", settingsButton.current)}
-            className={`${BUTTON} gap-1.5`}
-          >
-            <Settings2 size={14} aria-hidden />
-            Settings
-          </button>
-          {unsupported ? null : scheduling ? (
-            <span className="flex shrink-0 items-center gap-2">
-              <input
-                type="datetime-local"
-                aria-label="Publish at"
-                value={when}
-                onChange={(event) => setWhen(event.target.value)}
-                className="h-8 rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
-              />
-              <button
-                type="button"
-                disabled={publishing || !choice.ok}
-                onClick={submitSchedule}
-                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-              >
-                {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
-              </button>
-              <button
-                type="button"
-                disabled={publishing}
-                onClick={() => setScheduling(false)}
-                className={BUTTON}
-              >
-                Cancel
-              </button>
-            </span>
-          ) : view.kind === "publish" ? (
-            <span className="flex gap-2">
-              <button type="button" onClick={() => setPublishOpen("later")} className={BUTTON}>
-                Schedule
-              </button>
-              <button
-                ref={publishButton}
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={publishOpen !== null}
-                onClick={() => setPublishOpen("now")}
-                className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-              >
-                {view.label}
-              </button>
-            </span>
-          ) : view.kind === "scheduled" ? (
-            <span className="flex items-center gap-2">
-              <span className="flex items-center gap-1 rounded-full border border-subtle bg-selected px-2 py-0.5 text-xs text-accent-ink">
-                <CalendarClock size={11} aria-hidden />
-                {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
+            {unsupported ? null : scheduling ? (
+              <span className="flex shrink-0 items-center gap-2">
+                <input
+                  type="datetime-local"
+                  aria-label="Publish at"
+                  value={when}
+                  onChange={(event) => setWhen(event.target.value)}
+                  className="h-8 rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+                />
+                <button
+                  type="button"
+                  disabled={publishing || !choice.ok}
+                  onClick={submitSchedule}
+                  className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+                >
+                  {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
+                </button>
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => setScheduling(false)}
+                  className={BUTTON}
+                >
+                  Cancel
+                </button>
               </span>
-              <button
-                type="button"
-                disabled={publishing}
-                onClick={openScheduling}
-                className={BUTTON}
-              >
-                Change time
-              </button>
-              <button type="button" disabled={publishing} onClick={backToDraft} className={BUTTON}>
-                Back to draft
-              </button>
-            </span>
-          ) : (
-            <span className="flex items-center gap-2">
-              <EmailPost postId={post.id} />
-              <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
-                <Check size={11} aria-hidden />
-                Published
+            ) : view.kind === "publish" ? (
+              <span className="flex gap-2">
+                <button type="button" onClick={() => setPublishOpen("later")} className={BUTTON}>
+                  Schedule
+                </button>
+                <button
+                  ref={publishButton}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={publishOpen !== null}
+                  onClick={() => setPublishOpen("now")}
+                  className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
+                >
+                  {view.label}
+                </button>
               </span>
-            </span>
-          )}
-        </div>
+            ) : view.kind === "scheduled" ? (
+              <span className="flex items-center gap-2">
+                <span className="flex items-center gap-1 rounded-full border border-subtle bg-selected px-2 py-0.5 text-xs text-accent-ink">
+                  <CalendarClock size={11} aria-hidden />
+                  {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
+                </span>
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={openScheduling}
+                  className={BUTTON}
+                >
+                  Change time
+                </button>
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={backToDraft}
+                  className={BUTTON}
+                >
+                  Back to draft
+                </button>
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <EmailPost postId={post.id} />
+                <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
+                  <Check size={11} aria-hidden />
+                  Published
+                </span>
+              </span>
+            )}
+          </div>
 
-        {post.status !== "published" && originalDateLabel(post.originalPublishedAt) ? (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-            <History size={12} aria-hidden />
-            Imported post. When it goes live, it keeps its old date:{" "}
-            {originalDateLabel(post.originalPublishedAt)}.
-          </p>
-        ) : null}
-
-        {unsupported ? (
-          <p role="status" className="mt-3 text-[13px] text-muted">
-            This post has content that the editor cannot show yet, so it is read-only. Nothing was
-            changed.
-          </p>
-        ) : null}
-
-        {problem ? (
-          <p role="alert" className="mt-3 text-xs text-danger-ink">
-            {problem}{" "}
-            {saveState === "failed" ? (
-              <button type="button" onClick={() => void flush()} className="underline">
-                Try again
-              </button>
-            ) : null}
-          </p>
-        ) : null}
-
-        <input
-          aria-label="Title"
-          value={title}
-          readOnly={unsupported}
-          placeholder="Title"
-          onChange={(event) => edit("title", event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              editor?.commands.focus();
-            }
-          }}
-          className="mt-8 w-full bg-transparent text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-ink placeholder:text-placeholder focus:outline-none"
-        />
-        <input
-          aria-label="Subtitle"
-          value={subtitle}
-          readOnly={unsupported}
-          placeholder="Add a subtitle"
-          onChange={(event) => edit("subtitle", event.target.value)}
-          className="mt-2 w-full bg-transparent text-lg text-muted placeholder:text-placeholder focus:outline-none"
-        />
-
-        <div
-          role="toolbar"
-          aria-label="Text formatting"
-          className={`mt-6 flex-wrap gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
-        >
-          {tools.map(toolButton)}
-          <button
-            type="button"
-            aria-label="Picture"
-            title="Add a picture"
-            onClick={() => fileInput.current?.click()}
-            className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
-          >
-            <ImagePlus size={16} aria-hidden />
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept={PICTURE_ACCEPT}
-            multiple
-            hidden
-            aria-label="Choose pictures"
-            onChange={(event) => {
-              const chosen = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              if (chosen.length > 0) void addPictures(chosen);
-            }}
-          />
-          {adding > 0 ? (
-            <span role="status" className="ml-2 flex items-center gap-1 text-xs text-muted">
-              <Loader size={12} aria-hidden />
-              {uploadingLabel(adding)}
-            </span>
-          ) : null}
-        </div>
-
-        {linkOpen && editor && !unsupported ? (
-          <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />
-        ) : null}
-        {on.inTable && editor && !unsupported ? <TableControls editor={editor} /> : null}
-        {on.callout && editor && !unsupported ? (
-          <CalloutControls editor={editor} tone={on.callout satisfies CalloutTone} />
-        ) : null}
-
-        {pictureAlt !== null && !unsupported ? (
-          <div className="mt-2 flex flex-col gap-1">
-            <label htmlFor="picture-alt" className="text-xs font-medium text-ink">
-              Describe this picture for people who cannot see it
-            </label>
-            <input
-              id="picture-alt"
-              value={pictureAlt}
-              maxLength={500}
-              onChange={(event) => describePicture(event.target.value)}
-              className="h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
-            />
-            <p className="text-xs text-muted">
-              Leave this empty if the picture is only decoration.
+          {post.status !== "published" && originalDateLabel(post.originalPublishedAt) ? (
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+              <History size={12} aria-hidden />
+              Imported post. When it goes live, it keeps its old date:{" "}
+              {originalDateLabel(post.originalPublishedAt)}.
             </p>
-          </div>
-        ) : null}
+          ) : null}
 
-        {agentBlocks > 0 && !unsupported ? (
-          <AgentTextNote
-            blocks={agentBlocks}
-            position={agentPosition}
-            onShowFirst={showFirstAgent}
-            onNext={() => {
-              const moved = editor ? showNeighbourAgentBlock(editor.state, "next") : null;
-              if (editor && moved) {
-                editor.view.dispatch(moved);
-                editor.view.focus();
+          {unsupported ? (
+            <p role="status" className="mt-3 text-[13px] text-muted">
+              This post has content that the editor cannot show yet, so it is read-only. Nothing was
+              changed.
+            </p>
+          ) : null}
+
+          {problem ? (
+            <p role="alert" className="mt-3 text-xs text-danger-ink">
+              {problem}{" "}
+              {saveState === "failed" ? (
+                <button type="button" onClick={() => void flush()} className="underline">
+                  Try again
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+
+          <input
+            aria-label="Title"
+            value={title}
+            readOnly={unsupported}
+            placeholder="Title"
+            onChange={(event) => edit("title", event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                editor?.commands.focus();
               }
             }}
-            onPrevious={() => {
-              const moved = editor ? showNeighbourAgentBlock(editor.state, "previous") : null;
-              if (editor && moved) {
-                editor.view.dispatch(moved);
-                editor.view.focus();
-              }
-            }}
-            publishing={scheduling || reviewingAgent}
-            onAccept={acceptAgent}
+            className="mt-8 w-full bg-transparent text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-ink placeholder:text-placeholder focus:outline-none"
           />
-        ) : null}
+          <input
+            aria-label="Subtitle"
+            value={subtitle}
+            readOnly={unsupported}
+            placeholder="Add a subtitle"
+            onChange={(event) => edit("subtitle", event.target.value)}
+            className="mt-2 w-full bg-transparent text-lg text-muted placeholder:text-placeholder focus:outline-none"
+          />
 
-        {unsupported ? null : (
-          <div className="mt-6">
-            <EditorContent editor={editor} />
-            {editor ? (
-              <BubbleMenu
-                editor={editor}
-                role="toolbar"
-                aria-label="Selected text"
-                options={{ placement: "top" }}
-                className="flex gap-0.5 rounded-lg border border-subtle bg-raised p-1 shadow-lg"
-              >
-                {tools.filter((tool) => BUBBLE_TOOLS.includes(tool.label)).map(toolButton)}
-              </BubbleMenu>
-            ) : null}
-            {slash ? (
-              <SlashMenu
-                blocks={filterBlocks(slash.query)}
-                selected={slashIndex}
-                x={slash.x}
-                y={slash.y}
-                onChoose={chooseBlock}
-              />
+          <div
+            role="toolbar"
+            aria-label="Text formatting"
+            className={`mt-6 flex-wrap gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
+          >
+            {tools.map(toolButton)}
+            <button
+              type="button"
+              aria-label="Picture"
+              title="Add a picture"
+              onClick={() => fileInput.current?.click()}
+              className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
+            >
+              <ImagePlus size={16} aria-hidden />
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={PICTURE_ACCEPT}
+              multiple
+              hidden
+              aria-label="Choose pictures"
+              onChange={(event) => {
+                const chosen = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (chosen.length > 0) void addPictures(chosen);
+              }}
+            />
+            {adding > 0 ? (
+              <span role="status" className="ml-2 flex items-center gap-1 text-xs text-muted">
+                <Loader size={12} aria-hidden />
+                {uploadingLabel(adding)}
+              </span>
             ) : null}
           </div>
-        )}
 
-        <PublishDrawer
-          post={{
-            id: post.id,
-            emailSubject: emailFields.subject,
-            emailPreview: emailFields.preview,
-          }}
-          title={title}
-          hasText={editor ? !editor.isEmpty : false}
-          initialWhen={publishOpen === "later" ? "later" : "now"}
-          open={publishOpen !== null}
-          onClose={() => setPublishOpen(null)}
-          returnFocus={publishButton}
-          save={saveForPublish}
-          agentBlocks={agentBlocks}
-          onShowAgent={() => {
-            setPublishOpen(null);
-            setReviewingAgent(true);
-            showFirstAgent();
-          }}
-          onAcceptAgent={acceptAgent}
-          onDone={(result, fields) => {
-            setStatus(result.post.status);
-            setScheduledAt(result.post.scheduledAt);
-            setEmailFields(fields);
-            void queryClient.invalidateQueries({ queryKey: ["posts"] });
-            void queryClient.invalidateQueries({ queryKey: ["issues"] });
-          }}
-        />
+          {linkOpen && editor && !unsupported ? (
+            <LinkBar editor={editor} onClose={() => setLinkOpen(false)} />
+          ) : null}
+          {on.inTable && editor && !unsupported ? <TableControls editor={editor} /> : null}
+          {on.callout && editor && !unsupported ? (
+            <CalloutControls editor={editor} tone={on.callout satisfies CalloutTone} />
+          ) : null}
+
+          {pictureAlt !== null && !unsupported ? (
+            <div className="mt-2 flex flex-col gap-1">
+              <label htmlFor="picture-alt" className="text-xs font-medium text-ink">
+                Describe this picture for people who cannot see it
+              </label>
+              <input
+                id="picture-alt"
+                value={pictureAlt}
+                maxLength={500}
+                onChange={(event) => describePicture(event.target.value)}
+                className="h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
+              />
+              <p className="text-xs text-muted">
+                Leave this empty if the picture is only decoration.
+              </p>
+            </div>
+          ) : null}
+
+          {agentBlocks > 0 && !unsupported ? (
+            <AgentTextNote
+              blocks={agentBlocks}
+              position={agentPosition}
+              onShowFirst={showFirstAgent}
+              onNext={() => {
+                const moved = editor ? showNeighbourAgentBlock(editor.state, "next") : null;
+                if (editor && moved) {
+                  editor.view.dispatch(moved);
+                  editor.view.focus();
+                }
+              }}
+              onPrevious={() => {
+                const moved = editor ? showNeighbourAgentBlock(editor.state, "previous") : null;
+                if (editor && moved) {
+                  editor.view.dispatch(moved);
+                  editor.view.focus();
+                }
+              }}
+              publishing={scheduling || reviewingAgent}
+              onAccept={acceptAgent}
+            />
+          ) : null}
+
+          {unsupported ? null : (
+            <div className="mt-6">
+              <EditorContent editor={editor} />
+              {editor ? (
+                <BubbleMenu
+                  editor={editor}
+                  role="toolbar"
+                  aria-label="Selected text"
+                  options={{ placement: "top" }}
+                  className="flex gap-0.5 rounded-lg border border-subtle bg-raised p-1 shadow-lg"
+                >
+                  {tools.filter((tool) => BUBBLE_TOOLS.includes(tool.label)).map(toolButton)}
+                </BubbleMenu>
+              ) : null}
+              {slash ? (
+                <SlashMenu
+                  blocks={filterBlocks(slash.query)}
+                  selected={slashIndex}
+                  x={slash.x}
+                  y={slash.y}
+                  onChoose={chooseBlock}
+                />
+              ) : null}
+            </div>
+          )}
+
+          <PublishDrawer
+            post={{
+              id: post.id,
+              emailSubject: emailFields.subject,
+              emailPreview: emailFields.preview,
+            }}
+            title={title}
+            hasText={editor ? !editor.isEmpty : false}
+            initialWhen={publishOpen === "later" ? "later" : "now"}
+            open={publishOpen !== null}
+            onClose={() => setPublishOpen(null)}
+            returnFocus={publishButton}
+            save={saveForPublish}
+            agentBlocks={agentBlocks}
+            onShowAgent={() => {
+              setPublishOpen(null);
+              setReviewingAgent(true);
+              showFirstAgent();
+            }}
+            onAcceptAgent={acceptAgent}
+            onDone={(result, fields) => {
+              setStatus(result.post.status);
+              setScheduledAt(result.post.scheduledAt);
+              setEmailFields(fields);
+              void queryClient.invalidateQueries({ queryKey: ["posts"] });
+              void queryClient.invalidateQueries({ queryKey: ["issues"] });
+            }}
+          />
+        </div>
       </div>
       <EditorPanel
         open={panelOpen}

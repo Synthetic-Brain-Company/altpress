@@ -150,11 +150,13 @@ function Frame() {
   };
 
   return (
-    <div className="flex h-dvh">
+    <div className="flex h-dvh overflow-hidden">
       <Sidebar {...sidebar} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Topbar title={title} newPost={inEditor ? undefined : newPost} />
-        <main data-app-main className="flex-1 overflow-y-auto">
+        {/* "relative" makes the page area the box that absolute items (hidden screen-reader words
+            in table rows) belong to, so they are clipped by it and cannot stretch the window. */}
+        <main data-app-main className="relative min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
         <BottomBar

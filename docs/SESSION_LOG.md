@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 152: admin look, PR 1 of 8, stop the window scrolling (branch `fix/frame-scroll`)
+
+**Date:** 2027-01-02
+**Scope:** Mridu sent the fix list "AltPress admin panel: issues and how to fix them" (27 issues, 8 PRs) and asked to do it before the email and subscriber work. This is PR 1: issues 1, 2 and 3. Decision D-172.
+**Done:** the frame scrolls only the page area; the editor panel no longer uses window height; Agents, Research and Newsletter writing have side space; the four sideways-scroll table boxes are positioned.
+**Decisions:** D-172.
+**Checked:** `pnpm typecheck` (22 of 22), `pnpm lint`, the whole browser suite on desktop-light and phone-dark. Failures on the way, all fixed: the list page had too few rows to overflow (the test now uses a short window), the phone test found the Posts table pushing the page sideways once `main` was positioned (the table boxes are positioned too), and a side space check assumed 32 px where the app gives 28 px (root font size 14 px).
+**Not done:** PRs 2 to 8 of the list. PR 2 needs the four token files (`tokens.json`, `tokens.css`, `component-rules.md`, `README.md`) from Mridu's shared folder `altpress-admin-ui`. Before and after screenshots for the PR. PR 15 (email opens and timeline) is paused on its own branch with no commits; the Resend custom tag test is still open. The subscriber confirm email problem on the real install is waiting for Mridu's answers.
+**Status:** Complete
+
+---
+
 ## Session 151: site stats with no cookies (branch `feat/site-stats`)
 
 **Date:** 2027-01-02

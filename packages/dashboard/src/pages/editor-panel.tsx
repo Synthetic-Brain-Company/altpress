@@ -77,7 +77,7 @@ export function EditorPanel({
           onClose();
         }
       }}
-      className={`${open ? "flex" : "hidden"} fixed inset-x-0 top-[52px] bottom-0 z-30 flex-col overflow-y-auto border-l border-subtle bg-raised lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-[calc(100vh-52px)] lg:w-[22rem] lg:shrink-0 lg:self-start`}
+      className={`${open ? "flex" : "hidden"} fixed inset-x-0 top-[52px] bottom-0 z-30 flex-col overflow-y-auto border-l border-subtle bg-raised lg:static lg:inset-auto lg:z-auto lg:h-full lg:w-[22rem] lg:shrink-0`}
     >
       <div className="flex items-center gap-2 border-b border-subtle px-3 py-2">
         <div role="tablist" aria-label="Panel sections" className="flex flex-1 gap-1">
