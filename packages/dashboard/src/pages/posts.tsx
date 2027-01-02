@@ -317,7 +317,7 @@ export function Posts() {
           ) : null}
         </p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <div className="relative mt-3 overflow-x-auto">
           <table className="w-full min-w-[44rem] table-fixed text-left text-[13px]">
             <thead>
               <tr className="border-b border-subtle text-xs text-muted">

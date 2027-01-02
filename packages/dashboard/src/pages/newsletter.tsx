@@ -228,7 +228,7 @@ export function Newsletter() {
 
       {list.data && list.data.data.length > 0 ? (
         <>
-          <div className="mt-4 overflow-x-auto">
+          <div className="relative mt-4 overflow-x-auto">
             <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
               <thead>
                 <tr className="border-b border-subtle text-xs text-muted">

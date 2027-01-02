@@ -643,7 +643,7 @@ export function NewsletterWriting() {
   }
 
   return (
-    <div>
+    <div className="px-8 py-6">
       <Link to="/agents" className="inline-flex items-center gap-1 text-[13px] text-accent-ink">
         <ArrowLeft size={14} aria-hidden />
         Agents
