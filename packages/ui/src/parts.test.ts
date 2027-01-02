@@ -113,6 +113,11 @@ describe("Button and IconButton", () => {
     expect(busy).toContain("animate-spin");
   });
 
+  it("Button can fill the width of its box", () => {
+    expect(html(h(Button, { block: true }, "Email me a sign-in link"))).toContain("w-full");
+    expect(html(h(Button, {}, "Save"))).not.toContain("w-full");
+  });
+
   it("IconButton can be pressed, and then shows it with a word for screen readers and a fill", () => {
     const on = html(h(IconButton, { label: "Bold", icon, pressed: true }));
     expect(on).toContain('aria-pressed="true"');

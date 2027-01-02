@@ -432,6 +432,8 @@ Not built: links to other websites in the menu, a footer menu, a logo, and a pre
 
 *Picture in the Claude Doc: none*
 
+Screens 26 to 30, and every other dashboard screen, follow `docs/UI_RULES.md`. `packages/dashboard/src/look.test.ts` checks it.
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 159: admin look, PR 8 of 8, the look guard (branch `test/look-guard`)
+
+**Date:** 2027-01-02
+**Scope:** PR 8 of Mridu's fix list: the sign-in and the setup wizard on the parts, and a test that keeps every screen there. Decision D-179.
+**Done:** `packages/dashboard/src/look.test.ts` (new) scans every screen for typed-in sizes and colours, local style constants, window heights, colour classes that `tokens.css` does not define, and routed pages without `Page`. It found Analytics, Home, the frame, the bottom bar, the user menu, the sign-in and the setup wizard, and they are fixed. `Button` has a `block` option. `CLAUDE.md`, `DESIGN.md`, `docs/SCREENS.md` and `docs/UI_PARTS.md` point at the rules.
+**Decisions:** D-179. No new package. No existing test was changed.
+**Checked:** typecheck, lint, unit tests, the whole browser suite on desktop-light and phone-dark.
+**Not done:** Before and after pictures (I cannot attach pictures from this session). This closes the eight-PR list.
+**Status:** Complete
+
+---
+
 ## Session 158: admin look, PR 7 of 8, the editor and the drawers (branch `refactor/editor-and-drawers`)
 
 **Date:** 2027-01-02

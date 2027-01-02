@@ -266,6 +266,7 @@ IMPORTANT: `.claude/hooks/guard.mjs` and CI also enforce these. Do not try to wo
 - **TypeScript:** strict. No `any`. Use `unknown` and narrow it.
 - **D1 writes:** bulk inserts in chunks of about 50 rows (D1 allows 100 bound values per query). Every list screen has an index and a page size.
 - **UI:** follow `DESIGN.md` and `docs/SCREENS.md`.
+  - Screens use `@altpress/ui` parts only. No local style constants, no typed-in sizes or colours. Rules: `docs/UI_RULES.md`. Values: `docs/design-tokens.json`. `packages/dashboard/src/look.test.ts` enforces it.
   - Inter only (Mukta for Indian scripts). No serif, no monospace in the app. Keys and IDs use Inter with `zero` and `tnum`.
   - One indigo main button per screen, and it says what will happen ("Schedule for 4,210 readers").
   - Teal means an agent did it: teal mark, agent icon and the word "Agent". Indigo is for the writer. They never swap.

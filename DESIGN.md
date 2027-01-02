@@ -706,7 +706,7 @@ The values of the admin panel live in two files, and nothing else may invent a c
 - `docs/design-tokens.json`: every value, light and dark (the source of truth).
 - `packages/dashboard/src/tokens.css`: the same values for Tailwind, written once each with `light-dark()`.
 
-When to use which part is in `docs/UI_RULES.md`. A test (`tests/e2e/tokens.spec.ts`) checks that the page shows every colour of the JSON file, in light, in dark and in "system".
+When to use which part is in `docs/UI_RULES.md`. A unit test (`packages/dashboard/src/look.test.ts`) reads every screen file and fails, with the file and line, on a typed-in text size or colour, a local style constant, a window height, a colour class that `tokens.css` does not define, or a routed page without `Page`. A test (`tests/e2e/tokens.spec.ts`) checks that the page shows every colour of the JSON file, in light, in dark and in "system".
 
 ## Open questions
 
