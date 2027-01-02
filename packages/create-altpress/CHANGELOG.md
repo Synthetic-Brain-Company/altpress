@@ -1,5 +1,23 @@
 # create-altpress
 
+## 0.2.5
+
+### Patch Changes
+
+- 26d1fcb: The post editor can add task lists, tables and callout boxes from the "/" menu. They show on the site, in email and in the Markdown copy of a post.
+- cec4358: The post editor has a Link button (and Ctrl K), and buttons for underline, strikethrough, code, divider, clear formatting, undo and redo.
+- 389a270: The post editor has a small menu over selected words, and a "/" menu for adding headings, lists, quotes, code blocks, dividers and pictures.
+- 77027b5: The post editor now has one side panel with three tabs: Post, Research and SEO. It sits beside your text, so you can keep writing while it is open. The Post tab shows a word count and reading time.
+- 01914c4: There is a new email preview screen. It shows a post as readers will get it in their inbox, on desktop and phone, with a way to send yourself a test. Open it from the "Email preview" button in the editor.
+- 67fa4b1: Home now shows your subscribers, how the last email was delivered, and a "Last send" card with bounces, spam reports and link clicks.
+- 8110048: Each email you send now has a report page with delivery numbers, verified clicks and a table of the links people clicked. Open it from "View report" on the Newsletter page or the Home card. Link clicks now also show on the Newsletter page and on Home, where they were missing.
+- 4066601: The posts list opens the editor: the title is a link, each row has an Edit button, and a live post has a View button.
+- 84fb719: The dashboard now fits a phone. The side menu becomes a bar at the bottom with Home, Posts, Approvals, Readers and More, and "More" opens the full menu. Pages use the whole width, and approving a request works with one thumb.
+- 4124c65: The posts list is cleaner: each row has one small menu instead of four buttons, and tags show as small pills.
+- 55c7fc7: Publish and Schedule now open a drawer. A writer can choose site only or site and email, pick the topic, edit the subject line, see a list of checks, and publish and email in one step.
+- c50a8c7: You can now make About and Contact pages ("New page" on the Posts list, or "Start a page" in Settings), choose up to 6 published pages for the menu at the top of your site, and change the name of your publication. Find these in Settings, under Publication.
+- 867ee84: You can now click a reader on the Subscribers page to see their profile and timeline. There is also a new List health page that shows your bounce rate and spam reports against the limits Gmail and Yahoo ask for.
+
 ## 0.2.4
 
 ### Patch Changes
