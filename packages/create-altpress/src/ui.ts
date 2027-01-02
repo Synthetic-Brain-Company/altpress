@@ -27,8 +27,8 @@ export function detectStyle(
   return { pretty, unicode };
 }
 
-const UNICODE = { ok: "✔", fail: "✖", warn: "!", wait: "◆", logo: "▲", arrow: "›" };
-const ASCII = { ok: "+", fail: "x", warn: "!", wait: "*", logo: "^", arrow: ">" };
+const UNICODE = { ok: "✔", fail: "✖", warn: "!", wait: "◆", logo: "▲", arrow: "›", dot: "•" };
+const ASCII = { ok: "+", fail: "x", warn: "!", wait: "*", logo: "^", arrow: ">", dot: "-" };
 const FRAMES_UNICODE = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const FRAMES_ASCII = ["-", "\\", "|", "/"];
 
@@ -168,9 +168,20 @@ export function createUi(options: UiOptions): Ui {
     const dashboard = /^Dashboard: (\S+)$/.exec(line);
     const numbered = /^(\d+)\. (.*)$/.exec(line);
     const next = /^Next:(.*)$/.exec(line);
+    const news = /^What is new in (\S+):$/.exec(line);
+    const change = /^- (.*)$/.exec(line);
+    const fullNotes = /^Full notes: (\S+)$/.exec(line);
     if (line === "Your site is ready." || /^Your site is now on AltPress /.test(line)) {
       const time = firstStepAt === undefined ? "" : dim(`  ${formatSeconds(now() - firstStepAt)}`);
       write(`  ${green(sym.ok)} ${bold(line)}${time}\n`);
+    } else if (/^Your site is on AltPress /.test(line)) {
+      write(`  ${bold(line)}\n`);
+    } else if (news) {
+      write(`  ${indigo(bold(`${sym.logo} What is new in ${news[1]}`))}\n`);
+    } else if (change) {
+      write(`    ${cyan(sym.dot)} ${change[1]}\n`);
+    } else if (fullNotes) {
+      write(`  ${bold("Full notes")}  ${cyan(underline(fullNotes[1] ?? ""))}\n`);
     } else if (dashboard) {
       write(`\n  ${bold("Dashboard")}  ${cyan(underline(dashboard[1] ?? ""))}\n`);
     } else if (URL_LINE.test(line)) {

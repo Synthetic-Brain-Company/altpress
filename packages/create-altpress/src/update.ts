@@ -85,6 +85,35 @@ export interface UpdateOptions {
   log: (line: string) => void;
 }
 
+const CHANGE_PREFIX = /^(feat|fix|chore|docs|test|ci|refactor|perf|build|style)(\([^)]*\))?!?:\s*/i;
+
+/**
+ * Turns the notes of one GitHub release into short plain lines. GitHub writes each change as
+ * "* feat: text by @name in https://.../pull/1". The owner needs only "Text". A release whose notes
+ * a person wrote by hand keeps its own lines.
+ */
+export function tidyNotes(body: string): string[] {
+  const changes: string[] = [];
+  const written: string[] = [];
+  for (const raw of body.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || line.startsWith("**Full Changelog**")) continue;
+    const bullet = /^[*-]\s+(.*)$/.exec(line);
+    if (!bullet) {
+      written.push(line);
+      continue;
+    }
+    const text = (bullet[1] ?? "")
+      .replace(/\s+by @\S+ in https?:\/\/\S+$/, "")
+      .replace(CHANGE_PREFIX, "")
+      .trim();
+    if (!text || /made their first contribution/.test(text) || /^version packages$/i.test(text))
+      continue;
+    changes.push(text.charAt(0).toUpperCase() + text.slice(1));
+  }
+  return changes.length > 0 ? changes : written;
+}
+
 /** The change notes of every release after `installed` up to `target`, oldest first. */
 async function notesBetween(
   fetchFn: Fetch,
@@ -169,9 +198,14 @@ export async function runUpdate(options: UpdateOptions): Promise<void> {
     log("There are no change notes for these versions.");
   } else {
     for (const { version, notes: text } of notes) {
-      log(`\nWhat is new in ${version}:`);
-      log(text || "(no notes)");
+      log("");
+      log(`What is new in ${version}:`);
+      const changes = tidyNotes(text);
+      if (changes.length === 0) log("- No notes for this release.");
+      for (const change of changes) log(`- ${change}`);
     }
+    log("");
+    log("Full notes: https://github.com/Synthetic-Brain-Company/altpress/releases");
   }
 
   const steps = [
@@ -187,7 +221,8 @@ export async function runUpdate(options: UpdateOptions): Promise<void> {
     return;
   }
 
-  log("\nFiles you changed inside the app folder will be replaced.");
+  log("");
+  log("Note: files you changed inside the app folder will be replaced.");
   if (!(await options.confirm(`Update to ${wanted} now? (yes/no) `))) {
     log("Stopped. Nothing was changed.");
     return;

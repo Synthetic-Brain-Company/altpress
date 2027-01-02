@@ -228,6 +228,37 @@ describe("the last screen in a pretty terminal", () => {
   });
 });
 
+describe("the update notes in a pretty terminal", () => {
+  it("shows a heading for each version and a dot in front of each change", () => {
+    const ui = make(true);
+    ui.log("Your site is on AltPress 0.2.3. The newest is 0.2.5.");
+    ui.log("");
+    ui.log("What is new in 0.2.4:");
+    ui.log("- Show setup steps with check marks");
+    ui.log("Full notes: https://github.com/a/b/releases");
+    const text = screen(out);
+    expect(text).toContain("Your site is on AltPress 0.2.3. The newest is 0.2.5.");
+    expect(text).toContain("What is new in 0.2.4");
+    expect(text).not.toContain("What is new in 0.2.4:");
+    expect(text).toContain("    • Show setup steps with check marks");
+    expect(text).toContain("Full notes  https://github.com/a/b/releases");
+    expect(out).toContain("https://github.com/a/b/releases");
+  });
+
+  it("uses a plain dash on a console that cannot show the dot", () => {
+    const ui = make(true, undefined, false);
+    ui.log("- Show setup steps");
+    expect(screen(out)).toContain("    - Show setup steps");
+  });
+
+  it("prints the same lines in a plain terminal", () => {
+    const ui = make(false);
+    ui.log("What is new in 0.2.4:");
+    ui.log("- Show setup steps");
+    expect(out).toBe("What is new in 0.2.4:\n- Show setup steps\n");
+  });
+});
+
 describe("questions in a pretty terminal", () => {
   it("shows a mark, the question, and the hint after it", () => {
     const ui = make(true);

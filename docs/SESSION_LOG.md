@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 150: readable update notes (branch `feat/readable-update-notes`)
+
+**Date:** 2027-01-02
+**Scope:** Mridu asked for `altpress update` to be easier to read. Branched from `main` after the 0.2.5 release (#160, published). Decision D-170. Not one of the 15 PRs.
+**Done:**
+- The release #160 was opened by hand (the Release workflow fails at its formatter step before it opens the PR). Mridu merged it, and CI published `@altpress/altpress` 0.2.5 and the `v0.2.5` release.
+- `tidyNotes` turns GitHub's release text into short plain lines. The update prints a heading for each version, a dot for each change, the address of the full notes, and a yellow "Note:" line before the question.
+- Colour and marks in the pretty terminal; the same lines in a plain one.
+**Not done:** the Release workflow still fails at its formatter step, so each release PR must be opened by hand. It needs its own fix.
+**Next:** PR 14, site stats with no cookies.
+
 ## Session 149: dashboard on a phone, PR 13 of 15 (branch `feat/phone-layout`)
 
 **Date:** 2027-01-02
