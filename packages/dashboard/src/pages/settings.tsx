@@ -1,6 +1,6 @@
 import { Link, Outlet } from "@tanstack/react-router";
 
-// Only Email sending is built. The rest are listed, as in the design, and say so.
+// Some sections are built. The rest are listed, as in the design, and say so.
 const SECTIONS = [
   "Publication",
   "Site design",
@@ -16,6 +16,7 @@ const SECTIONS = [
 
 // The sections that are built, and where they live.
 const BUILT = {
+  Publication: "/settings/publication",
   "Site design": "/settings/design",
   "Site code": "/settings/code",
   "Email sending": "/settings/email",

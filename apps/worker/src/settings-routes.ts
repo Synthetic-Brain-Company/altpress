@@ -10,6 +10,7 @@ import {
   getSetupState,
   getSiteCode,
   getSiteDesign,
+  getSiteMenu,
   READER_THEMES,
   RESEND_KEY_SECRET,
   refuseSwitchedOffCode,
@@ -19,6 +20,7 @@ import {
   saveResendWebhookSecret,
   saveSiteCode,
   saveSiteDesign,
+  saveSiteMenu,
   saveSiteName,
   turnOffBotCheck,
   useSecret,
@@ -87,6 +89,15 @@ const patchBody = z
       .object({ name: z.string().max(500).optional() })
       .strict()
       .optional(),
+    // core checks the labels and that each slug is a published page.
+    menu: z
+      .object({
+        items: z.array(
+          z.object({ label: z.string().max(200), slug: z.string().max(200) }).strict(),
+        ),
+      })
+      .strict()
+      .optional(),
     // Setup can be marked done, and never undone.
     setup: z
       .object({ completed: z.literal(true).optional() })
@@ -148,18 +159,20 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
   /** Every settings group the dashboard reads. The key is never in it, only its last 4 characters. */
   async function snapshot(c: AppContext) {
     const db = createDb(c.env.DB);
-    const [email, design, siteCode, setup, botCheck] = await Promise.all([
+    const [email, design, siteCode, setup, botCheck, menu] = await Promise.all([
       getEmailSettings(db, keyRing(c.env), actor(c)),
       getSiteDesign(db, actor(c)),
       getSiteCode(db, actor(c)),
       getSetupState(db, actor(c)),
       getBotCheck(db, actor(c)),
+      getSiteMenu(db, actor(c)),
     ]);
     return {
       email,
       botCheck,
       design,
       siteCode,
+      menu,
       site: { name: setup.siteName },
       setup: { completed: setup.completed },
     };
@@ -171,13 +184,14 @@ export function settingsRoutes(options: SettingsRouteOptions = {}) {
     const parsed = patchBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json(issue(parsed.error), 400);
     const db = createDb(c.env.DB);
-    const { email, design, siteCode, site, setup } = parsed.data;
+    const { email, design, siteCode, site, setup, menu } = parsed.data;
     // Tag Manager and own code are switched off before launch (D-146): text is refused, blanks
     // are ignored. This runs first, so a refused change saves nothing.
     const codeChange = siteCode ? refuseSwitchedOffCode(siteCode) : undefined;
     if (site?.name !== undefined) await saveSiteName(db, actor(c), site.name);
     await saveEmailSettings(db, keyRing(c.env), actor(c), email ?? {});
     if (design) await saveSiteDesign(db, actor(c), design);
+    if (menu) await saveSiteMenu(db, actor(c), menu.items);
     if (codeChange) await saveSiteCode(db, actor(c), codeChange);
     if (setup?.completed) await completeSetup(db, actor(c));
     return c.json(await snapshot(c));

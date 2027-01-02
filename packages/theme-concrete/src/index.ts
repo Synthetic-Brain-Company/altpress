@@ -14,7 +14,10 @@ export { PALETTE } from "./colours";
 
 function navLinks(site: SiteView): string {
   const here = (id: SiteView["current"]) => (site.current === id ? ' aria-current="page"' : "");
-  return `<a href="/"${here("home")}>Home</a><a href="/search"${here("search")}>Search</a>`;
+  const pages = (site.menu ?? []).map(
+    (link) => `<a href="${esc(link.href)}">${esc(link.name)}</a>`,
+  );
+  return `<a href="/"${here("home")}>Home</a><a href="/search"${here("search")}>Search</a>${pages.join("")}`;
 }
 
 function header(site: SiteView): string {

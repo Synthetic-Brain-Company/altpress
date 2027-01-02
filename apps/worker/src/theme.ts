@@ -1,4 +1,4 @@
-import type { PublicPost, PublicPostSummary, SiteDesign } from "@altpress/core";
+import type { MenuItem, PublicPost, PublicPostSummary, SiteDesign } from "@altpress/core";
 import { IMAGE_SIZES, imageSrcset, renderText } from "@altpress/editor";
 import { concrete } from "@altpress/theme-concrete";
 import archivo from "@altpress/theme-concrete/fonts/archivo.woff2?url";
@@ -38,6 +38,7 @@ export function siteView(
   site: { siteName: string },
   design: Pick<SiteDesign, "tagline" | "showSignup" | "headings">,
   current: SiteView["current"] = "other",
+  menu: MenuItem[] = [],
 ): SiteView {
   return {
     name: site.siteName,
@@ -45,6 +46,7 @@ export function siteView(
     current,
     showSignup: design.showSignup,
     headings: design.headings,
+    menu: menu.map((item) => ({ name: item.label, href: `/${item.slug}` })),
   };
 }
 

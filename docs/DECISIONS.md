@@ -2057,3 +2057,16 @@ Entry format:
 - **Small move.** The issue status chip moved to `components/issue-status-chip.tsx` so the list and the report share it.
 - **Tests.** `apps/worker/test/issue-report.test.ts` (6, 5 failed first), `lib/issue-report.test.ts` (12), a new case in `lib/home.test.ts`, and `tests/e2e/issue-report.spec.ts` (5 journeys; the two that click in the dashboard are tagged `@desktop`).
 
+
+
+## D-168: Pages, the site menu and the publication name
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR 12 of 15, "Site settings, pages and menu"). I checked first what existed.
+
+- **What existed.** The site name was set once, in the setup wizard, and could never change. Pages (`kind: page`) came only from an import or the sample content, so a new writer could not make an About page. The header of the public site had only Home and Search. There was no way to reach a page.
+- **Pages.** `POST /api/v1/posts` takes `kind`: `post` (default) or `page`. A page is a draft and goes live only through the same publish step and approval as a post. `kind` cannot change afterwards. The dashboard has "New page" on the Posts list and "Start a page" on the Publication screen (the Posts list shows a start screen with no buttons on a site with no posts, so the menu card is where a new writer finds it).
+- **Menu.** A new setting, `site.menu`, a list of up to 6 `{ label, slug }`. Each must be a published page, so a link never goes nowhere. The public site shows only items whose page is published right now (one small query when the menu is not empty), so unpublishing a page removes its link at once. The saved item stays, and the screen says so. I kept the menu to pages, no outside links: there is no URL to check, so no bad link or script address can get in. Outside links can come later.
+- **Where the menu goes.** `SiteView` (the small MIT theme kit) gets an optional `menu`, so older code keeps working. Both themes draw the links after Home and Search, escaped. The menu is a separate setting, not a field of `site.design`, so the saved design and its tests do not change.
+- **Publication screen.** Settings > Publication has the name (it uses the existing `site.name` route) and the menu. `GET /settings` and `PATCH /settings` gain `menu` (additive). Owner only, as all of `/settings`.
+- **Not done.** A page can still be emailed from the publish drawer like a post. I left that alone; it needs a person to approve, as every email does. Outside links, a footer menu and a logo wait.
+- **Tests.** `apps/worker/test/site-menu.test.ts` (12, 9 failed first), a new case in each theme's tests, `lib/site-menu.test.ts` (13), a case in `lib/editor.test.ts`, and `tests/e2e/site-menu.spec.ts` (3 journeys, two tagged `@desktop`).

@@ -33,6 +33,7 @@ import { Newsletter } from "./pages/newsletter";
 import { NewsletterWriting } from "./pages/newsletter-writing";
 import { PostEditor } from "./pages/post-editor";
 import { Posts } from "./pages/posts";
+import { PublicationPage } from "./pages/publication";
 import { Research } from "./pages/research";
 import { Settings } from "./pages/settings";
 import { SetupWizard } from "./pages/setup-wizard";
@@ -66,6 +67,7 @@ const TITLES = {
   "/data": "Import and export",
   "/settings": "Settings",
   "/settings/email": "Settings › Email sending",
+  "/settings/publication": "Settings › Publication",
   "/settings/design": "Settings › Site design",
   "/settings/code": "Settings › Site code",
   "/settings/team": "Settings › Team",
@@ -263,6 +265,11 @@ const settingsLabelsRoute = createRoute({
   path: "/labels",
   component: Labels,
 });
+const settingsPublicationRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "/publication",
+  component: PublicationPage,
+});
 const settingsDesignRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/design",
@@ -301,6 +308,7 @@ const routeTree = rootRoute.addChildren([
     page("/data", DataPage),
     settingsRoute.addChildren([
       settingsIndexRoute,
+      settingsPublicationRoute,
       settingsDesignRoute,
       settingsCodeRoute,
       settingsEmailRoute,

@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 148: pages, site menu and publication name, PR 12 of 15 (branch `feat/site-settings-pages`)
+
+**Date:** 2027-01-02
+**Scope:** Branched from `main` after Mridu merged #157. Decision D-168.
+**Done:**
+- Checked first what existed: no way to rename the site, no way to make a page, no way to reach a page from the site.
+- `POST /posts` takes `kind` (`post` or `page`). "New page" on the Posts list, "Start a page" on the new screen.
+- A site menu of up to 6 published pages. `GET/PATCH /settings` carry `menu`. Both reader themes draw it after Home and Search. An unpublished page drops out of the header at once.
+- Settings > Publication: the name, and the menu.
+**Not done:** outside links in the menu, a footer menu, a logo. A page can still be emailed like a post.
+**Next:** PR 13, the phone layout of the dashboard.
+
 ## Session 147: email report, PR 11 of 15 (branch `feat/issue-report`)
 
 **Date:** 2027-01-01
