@@ -75,13 +75,13 @@ export function ReaderDrawer({
   const item = reader.data;
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-30 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-30 bg-scrim" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reader-drawer-title"
-        className="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-subtle bg-raised shadow-lg"
+        className="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-subtle bg-raised shadow-3"
       >
         <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
           <h2 id="reader-drawer-title" className="flex-1 text-base font-semibold text-ink">

@@ -23,7 +23,7 @@ export function SlashMenu({
       role="listbox"
       aria-label="Blocks"
       style={{ left: x, top: y + 6 }}
-      className="fixed z-30 max-h-72 w-64 overflow-y-auto rounded-lg border border-subtle bg-raised p-1 shadow-lg"
+      className="fixed z-30 max-h-72 w-64 overflow-y-auto rounded-lg border border-subtle bg-raised p-1 shadow-2"
     >
       {blocks.length === 0 ? (
         <p className="px-2 py-1.5 text-[13px] text-muted">No block has that name.</p>

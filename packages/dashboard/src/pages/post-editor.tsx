@@ -1035,7 +1035,7 @@ function EditorBody({ post }: { post: PostDetail }) {
                   role="toolbar"
                   aria-label="Selected text"
                   options={{ placement: "top" }}
-                  className="flex gap-0.5 rounded-lg border border-subtle bg-raised p-1 shadow-lg"
+                  className="flex gap-0.5 rounded-lg border border-subtle bg-raised p-1 shadow-2"
                 >
                   {tools.filter((tool) => BUBBLE_TOOLS.includes(tool.label)).map(toolButton)}
                 </BubbleMenu>

@@ -59,13 +59,13 @@ export function PhoneMenu({
   if (!open) return null;
   return (
     <div className="lg:hidden">
-      <div aria-hidden className="fixed inset-0 z-30 bg-black/30" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-30 bg-scrim" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className="fixed top-0 bottom-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-sidebar shadow-lg"
+        className="fixed top-0 bottom-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-sidebar shadow-3"
       >
         <div className="flex items-center justify-end px-2 pt-2">
           <button

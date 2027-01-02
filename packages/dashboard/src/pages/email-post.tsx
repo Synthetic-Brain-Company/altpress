@@ -156,7 +156,7 @@ export function EmailPost({ postId }: { postId: string }) {
           onKeyDown={(event) => {
             if (event.key === "Escape") setOpen(false);
           }}
-          className="absolute top-10 right-0 z-10 w-80 rounded-lg border border-subtle bg-raised p-4 text-[13px] shadow-lg"
+          className="absolute top-10 right-0 z-10 w-80 rounded-lg border border-subtle bg-raised p-4 text-[13px] shadow-2"
         >
           <h2 className="text-sm font-semibold">Email this post</h2>
           {readers === 0 ? (
