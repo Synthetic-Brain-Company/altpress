@@ -1,3 +1,4 @@
+import { Button, Card, CardHeader, InlineError } from "@altpress/ui";
 import { AlertTriangle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -7,11 +8,6 @@ import {
   invitesApi,
 } from "../lib/confirm-invites";
 import { ApiProblem } from "../lib/settings-api";
-
-const PLAIN_BUTTON =
-  "inline-flex h-8 items-center gap-1.5 rounded-md border border-subtle px-3 text-[13px] hover:bg-hover";
-const MAIN_BUTTON =
-  "inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50";
 
 /** How often the page asks the site how the sending is going, while it runs. */
 const POLL_MS = 4000;
@@ -70,31 +66,30 @@ export function ConfirmInvites() {
   }
 
   return (
-    <section aria-labelledby="confirm-invites-title" className="mt-8 max-w-xl">
-      <h2 id="confirm-invites-title" className="text-base font-semibold">
-        Send confirmation emails
-      </h2>
-      <p className="mt-1 text-[13px] text-muted">
-        People you imported are waiting to confirm. This sends each of them one email with a link.
-        They join your newsletter only if they open it. Nobody who unsubscribed is emailed, and
-        people who already have a working link are skipped. The emails go out in the background, so
-        you can close this page. They cannot be taken back.
-      </p>
-
-      {stage.name === "loading" ? (
-        <p className="mt-3 text-[13px] text-muted">Checking who is waiting…</p>
-      ) : null}
-
-      {stage.name === "error" ? (
-        <p role="alert" className="mt-3 flex items-start gap-1.5 text-[13px] text-danger-ink">
-          <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0" />
-          {stage.message}
+    <section aria-labelledby="confirm-invites-title">
+      <Card>
+        <CardHeader id="confirm-invites-title" as="h2" title="Send confirmation emails" />
+        <p className="text-body-sm text-muted">
+          People you imported are waiting to confirm. This sends each of them one email with a link.
+          They join your newsletter only if they open it. Nobody who unsubscribed is emailed, and
+          people who already have a working link are skipped. The emails go out in the background,
+          so you can close this page. They cannot be taken back.
         </p>
-      ) : null}
 
-      {stage.name === "ready" ? (
-        <Ready status={stage.status} message={stage.message} start={start} />
-      ) : null}
+        {stage.name === "loading" ? (
+          <p className="mt-3 text-body-sm text-muted">Checking who is waiting…</p>
+        ) : null}
+
+        {stage.name === "error" ? (
+          <div className="mt-3">
+            <InlineError>{stage.message}</InlineError>
+          </div>
+        ) : null}
+
+        {stage.name === "ready" ? (
+          <Ready status={stage.status} message={stage.message} start={start} />
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -112,13 +107,13 @@ function Ready({
   if (status.run.state === "running") {
     return (
       <div className="mt-3" aria-live="polite">
-        <p className="flex items-start gap-1.5 text-[13px]">
+        <p className="flex items-start gap-1.5 text-body-sm">
           <Loader2 size={14} aria-hidden className="mt-0.5 shrink-0 animate-spin" />
           {status.run.kind === "reminder"
             ? `Sending the reminder in the background. ${people(status.reminders)} can still get it, ${people(status.live)} with a working link.`
             : `Sending in the background. ${people(status.waiting)} still waiting, ${people(status.live)} with an email and a link.`}
         </p>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-caption text-muted">
           You can leave this page. Come back to see how it went.
         </p>
       </div>
@@ -127,37 +122,32 @@ function Ready({
   return (
     <div className="mt-3" aria-live="polite">
       {status.waiting === 0 ? (
-        <p className="text-[13px]">Nobody from an import is waiting for an email.</p>
+        <p className="text-body-sm">Nobody from an import is waiting for an email.</p>
       ) : (
-        <button type="button" className={MAIN_BUTTON} onClick={() => void start("invite")}>
-          <Mail size={14} aria-hidden />
+        <Button kind="primary" size="sm" icon={Mail} onClick={() => void start("invite")}>
           Send confirmation to {people(status.waiting)}
-        </button>
+        </Button>
       )}
       {status.reminders > 0 ? (
         <div className="mt-4">
-          <p className="text-[13px] text-muted">
+          <p className="text-body-sm text-muted">
             {people(status.reminders)} got the email and did not click, and their link has ended.
             They can get one reminder with a new link, and no more. Nobody gets a second one.
           </p>
-          <button
-            type="button"
-            className={`${PLAIN_BUTTON} mt-2`}
-            onClick={() => void start("reminder")}
-          >
-            <Mail size={14} aria-hidden />
-            Send one reminder to {people(status.reminders)}
-          </button>
+          <div className="mt-3">
+            <Button size="sm" icon={Mail} onClick={() => void start("reminder")}>
+              Send one reminder to {people(status.reminders)}
+            </Button>
+          </div>
         </div>
       ) : null}
       {message ? (
-        <p role="alert" className="mt-2 flex items-start gap-1.5 text-[13px] text-danger-ink">
-          <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0" />
-          {message}
-        </p>
+        <div className="mt-2">
+          <InlineError>{message}</InlineError>
+        </div>
       ) : null}
       {last ? (
-        <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
+        <p className="mt-3 flex items-start gap-1.5 text-caption text-muted">
           {last.problem ? (
             <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0" />
           ) : (

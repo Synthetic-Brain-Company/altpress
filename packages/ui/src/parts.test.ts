@@ -15,9 +15,11 @@ import {
   Drawer,
   EmptyState,
   Field,
+  FileButton,
   IconButton,
   InlineError,
   Input,
+  Kbd,
   List,
   Page,
   PageHeader,
@@ -77,6 +79,7 @@ describe("Page, PageHeader, SectionHeader", () => {
   it("SectionHeader uses heading-md on a page and heading-sm in a card", () => {
     expect(html(h(SectionHeader, { title: "Sending" }))).toContain("text-heading-md");
     expect(html(h(SectionHeader, { title: "Sending", inCard: true }))).toContain("text-heading-sm");
+    expect(html(h(SectionHeader, { title: "Sending", id: "sending" }))).toContain('id="sending"');
   });
 });
 
@@ -247,6 +250,20 @@ describe("Tabs, SideNav, Segmented", () => {
 describe("DataTable, List, DescriptionList", () => {
   type Row = { id: string; title: string; views: number };
   const rows: Row[] = [{ id: "1", title: "First", views: 1200 }];
+
+  it("DataTable can be scrolled sideways with the keyboard", () => {
+    const out = html(
+      h(DataTable, {
+        label: "Activity",
+        columns: [{ key: "a", header: "A", cell: (row: { id: string }) => row.id }],
+        rows: [{ id: "one" }],
+        rowKey: (row: { id: string }) => row.id,
+      }),
+    );
+    expect(out).toContain('tabindex="0"');
+    expect(out).toContain("<section");
+    expect(out).toContain('aria-label="Activity, scrolls sideways"');
+  });
 
   it("DataTable is an outlined box with a shaded header and tall rows", () => {
     const out = html(
@@ -483,5 +500,29 @@ describe("RowMenu", () => {
     const out = html(h(RowMenu, { label: "Actions for First" }, "x"));
     expect(out).toContain('aria-label="Actions for First"');
     expect(out).not.toMatch(/text-\[\d+px\]/);
+  });
+});
+
+describe("Kbd", () => {
+  it("shows a key name, and stays readable on a main button", () => {
+    expect(html(h(Kbd, null, "J"))).toContain("border-subtle");
+    const on = html(h(Kbd, { onAccent: true }, "A"));
+    expect(on).toContain("bg-on-accent/20");
+    expect(on).not.toContain("border-subtle");
+  });
+});
+
+describe("FileButton", () => {
+  it("hides the real input and draws a label as a button with an icon", () => {
+    const out = html(
+      h(FileButton, { id: "pick", accept: ".csv", onFile: () => {} }, "Choose a file"),
+    );
+    expect(out).toContain('type="file"');
+    expect(out).toContain('accept=".csv"');
+    expect(out).toContain("sr-only");
+    expect(out).toContain('for="pick"');
+    expect(out).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(out).toContain("Choose a file");
+    expect(out).toContain("h-(--control-sm)");
   });
 });

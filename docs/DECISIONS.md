@@ -2155,3 +2155,20 @@ Entry format:
 - **Three pages kept in step.** Agents, Research and Newsletter writing are not on `Page` yet (PR 5). They now use the same side-space token (32 px), so the test that compares their side space with the Posts page stays green without a change.
 - **No existing test was changed.** The two trash tests still pass: their check for `border-danger-border` is about the confirm box, and the red button inside it is now the shared danger `Button`, which is allowed in a confirm step.
 - **Tests.** `packages/ui/src/parts.test.ts` grew to 34 tests. The whole browser suite passed on desktop and phone.
+
+## D-176: The agent and data screens, the side menu and the top bar move onto the shared parts (admin look fixes, PR 5 of 8)
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (the fix list, issues 20, 21 and 23). Branch `refactor/agent-and-data-screens`.
+
+- **Screens moved.** Agents, Research, the Research tab of the editor panel, Newsletter writing, the agent text note, the activity log, Approvals, Import and export, the Substack, WordPress, subscriber and CSV imports, Send confirmation emails, Delete for good, the side menu and the top bar. The local `FIELD`, `TEXTAREA`, `CARD`, `HEADING`, `MAIN_BUTTON`, `SECONDARY_BUTTON`, `PLAIN_BUTTON` and `NOTE_BUTTON` constants and the typed-in text sizes in these files are gone.
+- **Agents.** Three cards across from 1024 px, one column below. "Pause all agents" sits on the right of the title. The promise that agents never publish, send or delete on their own is a teal note with an "Open Approvals" button. "Planned later" is a row of small quiet cards.
+- **Research and Newsletter writing.** Back link to Agents in the page header. Every block is a card with the teal bar.
+- **Activity log** is a `DataTable`. **Approvals** keeps its two columns and every key (J, K, A, E, R), built from `Card`.
+- **Import and export.** One card per block. Every input is a `Field` or a `FileButton`. Lists inside cards keep 16 px side space.
+- **Side menu.** Icons are 20 px. **Top bar.** The title shows as steps. Each earlier step is a link ("Settings" goes to /settings) and the last step is plain text. The words are the same as in the titles list.
+- **Parts added or widened for this.** `Kbd`, `FileButton`, an `id` on `SectionHeader`.
+- **Width of Research and Newsletter writing.** The fix list asked for the narrow form width. The existing test `frame-scroll.spec.ts` ("Agents, Research and Newsletter writing have the same side space as the other pages") needs the same 32 px side space as Posts, and the narrow page is centred, so it fails. The test was not changed. Both pages use the wide width. Mridu can decide later whether the test or the width should change.
+- **A shared part changed for a test.** `Select`, `Input` and `Textarea` fade with `not-enabled:opacity-50` instead of `disabled:opacity-50`. It looks the same. An existing Newsletter writing test checks that the pack list has no `disabled` in its tag, and the old class string held that word. No test was changed.
+- **Tables scroll with the keyboard.** The box around a `DataTable` is now a labelled section that can be focused (Tab), so a table that scrolls sideways on a phone can be scrolled without a mouse. The accessibility check asked for this on the activity log.
+- **Loading words kept.** Short loading sentences that tests check stay as text. Agents, the activity log and Approvals also have a hidden status sentence and show grey rows after 300 ms.
+- **Tests.** `packages/ui/src/parts.test.ts` grew to 37 tests. The whole browser suite passed on desktop and phone.

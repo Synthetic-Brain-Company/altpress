@@ -96,8 +96,8 @@ export function Sidebar(props: SidebarProps) {
       <div className="flex items-center gap-2 rounded-md px-2 py-1.5">
         <Logo name={props.siteName} size={24} />
         <span className="min-w-0 flex-1 leading-4">
-          <span className="block truncate text-[13px] font-semibold">{props.siteName}</span>
-          <span className="block truncate text-xs text-muted">{props.domain}</span>
+          <span className="block truncate text-body-sm font-semibold">{props.siteName}</span>
+          <span className="block truncate text-caption text-muted">{props.domain}</span>
         </span>
         <ChevronsUpDown size={14} aria-hidden className="text-muted" />
       </div>
@@ -106,7 +106,7 @@ export function Sidebar(props: SidebarProps) {
         {GROUPS.map((group) => (
           <div key={group.label ?? "top"} className="mb-1">
             {group.label ? (
-              <p className="px-2 pt-3 pb-1 text-xs font-medium text-muted">{group.label}</p>
+              <p className="px-2 pt-3 pb-1 text-caption font-medium text-muted">{group.label}</p>
             ) : null}
             <ul>
               {group.items.map((item) => (
@@ -115,7 +115,7 @@ export function Sidebar(props: SidebarProps) {
                     to={item.to}
                     onClick={props.onNavigate}
                     activeOptions={{ exact: item.to === "/" }}
-                    className="relative flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
+                    className="relative flex h-8 items-center gap-2 rounded-md px-2 text-body-sm text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
                   >
                     {({ isActive }) => (
                       <>
@@ -125,10 +125,10 @@ export function Sidebar(props: SidebarProps) {
                             className="absolute top-1 bottom-1 -left-2 w-0.5 rounded-full bg-accent"
                           />
                         ) : null}
-                        <item.icon size={16} strokeWidth={1.5} aria-hidden />
+                        <item.icon size={20} strokeWidth={1.5} aria-hidden />
                         <span className="flex-1">{item.label}</span>
                         {item.to === "/approvals" && props.approvalsWaiting ? (
-                          <span className="min-w-5 rounded-full bg-agent-solid px-1.5 text-center text-xs font-medium text-on-agent">
+                          <span className="min-w-5 rounded-full bg-agent-solid px-1.5 text-center text-caption font-medium text-on-agent">
                             {props.approvalsWaiting}
                             <span className="sr-only"> waiting</span>
                           </span>
@@ -147,20 +147,20 @@ export function Sidebar(props: SidebarProps) {
         <Link
           to="/help"
           onClick={props.onNavigate}
-          className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink"
+          className="flex h-8 items-center gap-2 rounded-md px-2 text-body-sm text-muted hover:bg-hover hover:text-ink"
         >
-          <CircleHelp size={16} strokeWidth={1.5} aria-hidden />
+          <CircleHelp size={20} strokeWidth={1.5} aria-hidden />
           Help and docs
         </Link>
         <button
           type="button"
           onClick={props.onToggleTheme}
-          className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink"
+          className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-body-sm text-muted hover:bg-hover hover:text-ink"
         >
           {dark ? (
-            <Sun size={16} strokeWidth={1.5} aria-hidden />
+            <Sun size={20} strokeWidth={1.5} aria-hidden />
           ) : (
-            <Moon size={16} strokeWidth={1.5} aria-hidden />
+            <Moon size={20} strokeWidth={1.5} aria-hidden />
           )}
           {dark ? "Light theme" : "Dark theme"}
         </button>

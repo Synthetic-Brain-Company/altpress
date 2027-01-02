@@ -8,7 +8,7 @@ import type {
 import { cx } from "./cx";
 
 const CONTROL =
-  "w-full rounded-md border border-control bg-raised px-3 text-body text-ink placeholder:text-placeholder max-md:text-body-lg disabled:opacity-50";
+  "w-full rounded-md border border-control bg-raised px-3 text-body text-ink placeholder:text-placeholder max-md:text-body-lg not-enabled:opacity-50";
 
 /** A label above a control, then help text or an error. Point `htmlFor` at the control's id. */
 export function Field({
