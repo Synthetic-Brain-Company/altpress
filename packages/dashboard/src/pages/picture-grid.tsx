@@ -1,4 +1,4 @@
-import { Button, InlineError } from "@altpress/ui";
+import { Button, InlineError, Skeleton } from "@altpress/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { allItems, type LibraryItem, libraryApi, pictureMeta } from "../lib/library";
 import { ApiProblem } from "../lib/settings-api";
@@ -35,7 +35,15 @@ export function PictureGrid({
     getNextPageParam: (last) => last.nextCursor,
   });
 
-  if (library.isPending) return <p className="text-body-sm text-muted">Loading pictures…</p>;
+  if (library.isPending)
+    return (
+      <>
+        <p role="status" className="sr-only">
+          Loading pictures…
+        </p>
+        <Skeleton rows={3} />
+      </>
+    );
   if (library.isError && !library.data) {
     return (
       <div className="flex items-center gap-3">

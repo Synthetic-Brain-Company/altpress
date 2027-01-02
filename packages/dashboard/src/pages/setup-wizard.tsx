@@ -1,4 +1,4 @@
-import { Alert, Button, buttonClass, Field, Input } from "@altpress/ui";
+import { Alert, Button, buttonClass, Field, Input, Skeleton } from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Cloud, ExternalLink } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -150,7 +150,14 @@ export function SetupWizard({ siteName, domain }: { siteName: string; domain: st
   const busy = saveName.isPending || saveKey.isPending || finish.isPending;
 
   if (state.isPending) {
-    return <p className="p-8 text-body-sm text-muted">Loading setup…</p>;
+    return (
+      <div className="p-8">
+        <p role="status" className="sr-only">
+          Loading setup…
+        </p>
+        <Skeleton rows={3} />
+      </div>
+    );
   }
   if (state.isError) {
     return (

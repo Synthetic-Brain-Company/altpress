@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 161: dashboard polish (branch `refactor/dashboard-polish`)
+
+**Date:** 2027-01-02
+**Scope:** Mridu asked for one PR that improves the dashboard, inside the look rules. Decision D-181.
+**Done:** Audited 11 screens on desktop and phone. Fixed the crowded editor bar, plain-text loading lines, a dead "Import posts" button, a doubled "API key" label, the Agents budget label, and the cut-off tab in the phone settings menu.
+**Decisions:** D-181. No new package. No existing test was changed. The `frontend-design` plugin was not enabled in the session, so the general design rules were used.
+**Not done:** Raw `<button>` tags in the sidebar, Posts, Subscribers and Research (14). Empty states for pages that only have a loading line. Agents card heights.
+**Status:** Complete
+
+---
+
 ## Session 160: the Manage subscription page, wording (branch `fix/preferences-wording`)
 
 **Date:** 2027-01-02

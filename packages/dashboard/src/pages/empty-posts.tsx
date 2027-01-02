@@ -1,8 +1,9 @@
-import { Button, EmptyState, InlineError, Page, PageHeader } from "@altpress/ui";
+import { Button, buttonClass, EmptyState, InlineError, Page, PageHeader } from "@altpress/ui";
+import { Link } from "@tanstack/react-router";
 import { Download, FileText, Pencil } from "lucide-react";
 import { useNewPost } from "../lib/use-new-post";
 
-/** The posts page before there is a post. Import waits for the importers. */
+/** The posts page before there is a post. Import posts opens the Import and export page. */
 export function EmptyPosts() {
   const newPost = useNewPost();
   return (
@@ -22,9 +23,10 @@ export function EmptyPosts() {
               >
                 Write a post
               </Button>
-              <Button icon={Download} disabled title="Import comes soon">
+              <Link to="/data" className={buttonClass({})}>
+                <Download size={16} aria-hidden />
                 Import posts
-              </Button>
+              </Link>
             </div>
             {newPost.isError ? <InlineError>Could not start a post. Try again.</InlineError> : null}
             <p className="text-caption text-muted">

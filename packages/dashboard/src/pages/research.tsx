@@ -9,6 +9,7 @@ import {
   Page,
   PageHeader,
   SectionHeader,
+  Skeleton,
   Textarea,
 } from "@altpress/ui";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -370,7 +371,14 @@ function Earlier({ onOpen, openId }: { onOpen: (id: string) => void; openId: str
   return (
     <section aria-labelledby="earlier-packs">
       <SectionHeader id="earlier-packs" title="Earlier packs" />
-      {list.isPending ? <p className="text-body-sm text-muted">Loading packs…</p> : null}
+      {list.isPending ? (
+        <>
+          <p role="status" className="sr-only">
+            Loading packs…
+          </p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="text-body-sm text-muted">
@@ -439,7 +447,14 @@ export function ResearchTrash() {
         title="Recently deleted"
         description="A deleted pack stays here for 30 days. You can bring it back until then."
       />
-      {list.isPending ? <p className="text-body-sm text-muted">Loading…</p> : null}
+      {list.isPending ? (
+        <>
+          <p role="status" className="sr-only">
+            Loading…
+          </p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="text-body-sm text-muted">No deleted packs.</p>

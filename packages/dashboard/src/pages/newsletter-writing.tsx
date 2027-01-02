@@ -12,6 +12,7 @@ import {
   SearchInput,
   SectionHeader,
   Select,
+  Skeleton,
   Textarea,
 } from "@altpress/ui";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -385,7 +386,14 @@ export function PostPicker({
         {pickedLabel(picked.length)}
         {full ? " That is the most." : ""}
       </p>
-      {list.isPending ? <p className="mt-2 text-body-sm text-muted">Loading posts…</p> : null}
+      {list.isPending ? (
+        <>
+          <p role="status" className="sr-only">
+            Loading posts…
+          </p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {list.isError ? (
         <div className="mt-2">
           <LoadProblem error={list.error} retry={() => list.refetch()} />
@@ -460,7 +468,14 @@ export function Earlier({
   return (
     <section aria-labelledby="earlier-letters">
       <SectionHeader id="earlier-letters" title="Earlier letters" />
-      {list.isPending ? <p className="text-body-sm text-muted">Loading letters…</p> : null}
+      {list.isPending ? (
+        <>
+          <p role="status" className="sr-only">
+            Loading letters…
+          </p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="text-body-sm text-muted">
@@ -534,7 +549,14 @@ export function RecentlyDeletedLetters() {
         title="Recently deleted letters"
         description="A deleted letter stays here for 30 days with its draft post. You can bring both back until then."
       />
-      {list.isPending ? <p className="text-body-sm text-muted">Loading…</p> : null}
+      {list.isPending ? (
+        <>
+          <p role="status" className="sr-only">
+            Loading…
+          </p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
         <p className="text-body-sm text-muted">No deleted letters.</p>

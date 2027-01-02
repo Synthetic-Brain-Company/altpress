@@ -70,7 +70,14 @@ export function DataPage() {
         <section aria-labelledby="export-title">
           <Card>
             <CardHeader id="export-title" as="h2" title="Export everything" />
-            {session.isPending ? <p className="text-body-sm text-muted">Loading…</p> : null}
+            {session.isPending ? (
+              <>
+                <p role="status" className="sr-only">
+                  Loading…
+                </p>
+                <Skeleton rows={3} />
+              </>
+            ) : null}
             {!session.isPending && !mayExport ? (
               <p className="text-body-sm text-muted">
                 Only the owner can export the site. The file holds every subscriber's email address.
@@ -159,7 +166,14 @@ export function DataPage() {
           <section aria-labelledby="backup-title">
             <Card>
               <CardHeader id="backup-title" as="h2" title="Nightly backup" />
-              {backups.isPending ? <p className="text-body-sm text-muted">Loading…</p> : null}
+              {backups.isPending ? (
+                <>
+                  <p role="status" className="sr-only">
+                    Loading…
+                  </p>
+                  <Skeleton rows={3} />
+                </>
+              ) : null}
               {backups.isError ? (
                 <Alert
                   kind="danger"
