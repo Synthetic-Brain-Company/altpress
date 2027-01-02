@@ -6,6 +6,7 @@
 @import "@fontsource/mukta/devanagari-600.css";
 
 @source "./";
+@source "../../ui/src";
 
 /* The text of a post in the editor. Plain rules, because the page has no typography plugin. */
 .post-text > * + * {

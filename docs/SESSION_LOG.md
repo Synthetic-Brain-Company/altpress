@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 154: admin look, PR 3 of 8, the shared parts (branch `feat/ui-parts`)
+
+**Date:** 2027-01-02
+**Scope:** PR 3 of Mridu's fix list: build the shared parts in `packages/ui`. Decision D-174.
+**Done:** 21 parts plus RowMenu moved over; `docs/UI_PARTS.md`; dashboard depends on `@altpress/ui`; `styles.css` scans the parts; `ComingSoon` is the one screen on `Page`.
+**Decisions:** D-174. No new package (everything was in the lockfile).
+**Checked:** 29 unit tests written first and seen to fail; typecheck; lint; the dry-run build (every class of the parts is in the built CSS); the Help screen in a real browser on desktop and phone; the whole browser suite on two projects.
+**Not done:** PRs 4 to 8. Focus trap in Drawer and Dialog (PR 7). Table footer, sticky header and row click (PR 4). Before and after pictures.
+**Status:** Complete
+
+---
+
 ## Session 153: admin look, PR 2 of 8, the rule file (branch `feat/admin-tokens`)
 
 **Date:** 2027-01-02

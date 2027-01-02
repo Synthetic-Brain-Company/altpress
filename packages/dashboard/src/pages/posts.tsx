@@ -1,3 +1,4 @@
+import { RowMenu, RowMenuItem, RowMenuSeparator } from "@altpress/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -14,7 +15,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { RowMenu, RowMenuItem, RowMenuSeparator } from "../components/row-menu";
 import { categoriesApi } from "../lib/categories";
 import {
   dateLabel,
