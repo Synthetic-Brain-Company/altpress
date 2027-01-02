@@ -1,3 +1,4 @@
+import { Alert, Button, Field, Input, Select, Tag, Textarea } from "@altpress/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -29,11 +30,6 @@ import type { PostItem } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { addTag, MAX_TAG_LENGTH, MAX_TAGS, removeTag, tagsApi, tagsLeft } from "../lib/tags";
 import { PictureGrid } from "./picture-grid";
-
-const BUTTON =
-  "flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const FIELD =
-  "h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-50";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -273,28 +269,24 @@ export function PostSettings({
 
   return (
     <div className="flex flex-col gap-6 px-5 py-4">
-      <span role="status" className="-mb-3 h-4 text-xs text-muted">
+      <span role="status" className="-mb-3 h-4 text-caption text-muted">
         {waiting ? "Saving…" : saved ? "Saved" : ""}
       </span>
-      {problem ? (
-        <p role="alert" className="text-xs text-danger-ink">
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <Alert kind="danger">{problem}</Alert> : null}
 
       {view === "post" ? (
         <>
           <section aria-labelledby="settings-address" className="flex flex-col gap-3">
-            <h3 id="settings-address" className="text-[13px] font-semibold text-ink">
+            <h3 id="settings-address" className="text-body font-semibold text-ink">
               Address
             </h3>
 
             <div>
-              <div className="mt-1 flex items-center gap-1">
-                <span aria-hidden className="text-[13px] text-muted">
+              <div className="flex items-center gap-1">
+                <span aria-hidden className="text-body text-muted">
                   /
                 </span>
-                <input
+                <Input
                   id="seo-address"
                   value={seo.slug}
                   disabled={othersBusy || live}
@@ -303,10 +295,9 @@ export function PostSettings({
                   aria-describedby="seo-address-hint"
                   onChange={(event) => setSeo((now) => ({ ...now, slug: event.target.value }))}
                   onBlur={() => void saveSeo("slug")}
-                  className={FIELD}
                 />
               </div>
-              <p id="seo-address-hint" className="mt-1 text-xs text-muted">
+              <p id="seo-address-hint" className="mt-1.5 text-body-sm text-muted">
                 {live
                   ? "A live post keeps its address so links to it keep working. Take the post down to change it."
                   : "It follows your title until you type your own. Lower case letters, numbers and dashes. It is fixed once the post is live."}
@@ -314,34 +305,35 @@ export function PostSettings({
             </div>
           </section>
 
-          <section aria-labelledby="settings-organise" className="flex flex-col gap-3">
-            <h3 id="settings-organise" className="text-[13px] font-semibold text-ink">
+          <section aria-labelledby="settings-organise" className="flex flex-col gap-4">
+            <h3 id="settings-organise" className="text-body font-semibold text-ink">
               Organise
             </h3>
             <div>
-              <label htmlFor="post-tags" className="text-xs font-medium text-ink">
+              <label htmlFor="post-tags" className="mb-2 block text-body-sm font-medium text-ink">
                 Tags
               </label>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                {tagNames.map((name) => (
-                  <span
-                    key={name}
-                    className="inline-flex items-center gap-1 rounded-full border border-subtle bg-element py-0.5 pr-1 pl-2.5 text-xs text-ink"
-                  >
-                    {name}
-                    <button
-                      type="button"
-                      aria-label={`Remove the tag ${name}`}
-                      disabled={waiting}
-                      onClick={() => void changeTags(removeTag(tagNames, name))}
-                      className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-                    >
-                      <X size={12} aria-hidden />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <input
+              {tagNames.length > 0 ? (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  {tagNames.map((name) => (
+                    <Tag key={name}>
+                      <span className="inline-flex items-center gap-1 py-0.5">
+                        {name}
+                        <button
+                          type="button"
+                          aria-label={`Remove the tag ${name}`}
+                          disabled={waiting}
+                          onClick={() => void changeTags(removeTag(tagNames, name))}
+                          className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
+                        >
+                          <X size={12} aria-hidden />
+                        </button>
+                      </span>
+                    </Tag>
+                  ))}
+                </div>
+              ) : null}
+              <Input
                 id="post-tags"
                 list="known-tags"
                 value={tagText}
@@ -364,7 +356,6 @@ export function PostSettings({
                 onBlur={() => {
                   if (tagText.trim() !== "") submitTag(tagText);
                 }}
-                className={`mt-2 ${FIELD}`}
               />
               <datalist id="known-tags">
                 {(suggestions.data?.data ?? [])
@@ -373,23 +364,25 @@ export function PostSettings({
                     <option key={tag.id} value={tag.name} />
                   ))}
               </datalist>
-              <p id="post-tags-hint" className="mt-1 text-xs text-muted">
+              <p id="post-tags-hint" className="mt-1.5 text-body-sm text-muted">
                 {tagsLeft(tagNames.length)}
                 {tagNames.length < MAX_TAGS ? " Press Enter or a comma to add one." : ""}
               </p>
             </div>
 
             <div>
-              <label htmlFor="post-category" className="text-xs font-medium text-ink">
+              <label
+                htmlFor="post-category"
+                className="mb-2 block text-body-sm font-medium text-ink"
+              >
                 Category
               </label>
-              <select
+              <Select
                 id="post-category"
                 value={categoryValue(category)}
                 disabled={waiting || categoryList.isPending}
                 onChange={(event) => void changeCategory(event.target.value)}
                 aria-describedby="post-category-hint"
-                className={`mt-1 ${FIELD}`}
               >
                 <option value="">No category</option>
                 {(categoryList.data?.data ?? []).map((item) => (
@@ -400,10 +393,10 @@ export function PostSettings({
                 {category && !categoryList.data?.data.some((item) => item.id === category.id) ? (
                   <option value={category.id}>{category.name}</option>
                 ) : null}
-              </select>
+              </Select>
               {mayMakeCategories ? (
                 <div className="mt-2 flex gap-2">
-                  <input
+                  <Input
                     id="new-category"
                     aria-label="New category name"
                     value={newCategory}
@@ -417,19 +410,16 @@ export function PostSettings({
                         void addCategory();
                       }
                     }}
-                    className={FIELD}
                   />
-                  <button
-                    type="button"
+                  <Button
                     disabled={waiting || cleanCategoryName(newCategory) === ""}
                     onClick={() => void addCategory()}
-                    className={BUTTON}
                   >
                     Add
-                  </button>
+                  </Button>
                 </div>
               ) : null}
-              <p id="post-category-hint" className="mt-1 text-xs text-muted">
+              <p id="post-category-hint" className="mt-1.5 text-body-sm text-muted">
                 {categoryList.isError
                   ? "The category list did not load. Reload the page and try again."
                   : "One category for each post. It has its own page on your site."}
@@ -438,53 +428,40 @@ export function PostSettings({
           </section>
 
           <section aria-labelledby="settings-details" className="flex flex-col gap-4">
-            <h3 id="settings-details" className="text-[13px] font-semibold text-ink">
+            <h3 id="settings-details" className="text-body font-semibold text-ink">
               Details
             </h3>
 
             <div>
-              <p className="text-xs font-medium text-ink">Cover picture</p>
+              <p className="mb-2 text-body-sm font-medium text-ink">Cover picture</p>
               {cover ? (
                 <img
                   src={cover.url}
                   width={cover.width}
                   height={cover.height}
                   alt="The cover of this post"
-                  className="mt-2 max-h-40 w-full rounded-md border border-subtle object-cover"
+                  className="mb-2 max-h-40 w-full rounded-md border border-subtle object-cover"
                 />
               ) : null}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
                   disabled={waiting}
+                  icon={busy === "cover" ? Loader : ImagePlus}
                   onClick={() => fileInput.current?.click()}
-                  className={BUTTON}
                 >
-                  {busy === "cover" ? (
-                    <Loader size={14} aria-hidden className="mr-1.5" />
-                  ) : (
-                    <ImagePlus size={14} aria-hidden className="mr-1.5" />
-                  )}
                   {cover ? "Change picture" : "Choose a picture"}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   disabled={waiting}
                   aria-expanded={libraryOpen}
                   onClick={() => setLibraryOpen((open) => !open)}
-                  className={BUTTON}
                 >
                   Your pictures
-                </button>
+                </Button>
                 {cover ? (
-                  <button
-                    type="button"
-                    disabled={waiting}
-                    onClick={() => void changeCover(null)}
-                    className={BUTTON}
-                  >
+                  <Button disabled={waiting} onClick={() => void changeCover(null)}>
                     Remove
-                  </button>
+                  </Button>
                 ) : null}
                 <input
                   ref={fileInput}
@@ -511,20 +488,21 @@ export function PostSettings({
                   />
                 </div>
               ) : null}
-              <p className="mt-1 text-xs text-muted">Shown at the top of the post on your site.</p>
+              <p className="mt-1.5 text-body-sm text-muted">
+                Shown at the top of the post on your site.
+              </p>
             </div>
 
             <div>
-              <label htmlFor="post-author" className="text-xs font-medium text-ink">
+              <label htmlFor="post-author" className="mb-2 block text-body-sm font-medium text-ink">
                 Author
               </label>
-              <select
+              <Select
                 id="post-author"
                 value={authorValue(author)}
                 disabled={waiting || team.isPending}
                 onChange={(event) => void changeAuthor(event.target.value)}
                 aria-describedby="post-author-hint"
-                className={`mt-1 ${FIELD}`}
               >
                 <option value="">No author shown</option>
                 {(team.data?.data ?? []).map((person) => (
@@ -535,8 +513,8 @@ export function PostSettings({
                 {author && !team.data?.data.some((person) => person.id === author.id) ? (
                   <option value={author.id}>{author.name}</option>
                 ) : null}
-              </select>
-              <p id="post-author-hint" className="mt-1 text-xs text-muted">
+              </Select>
+              <p id="post-author-hint" className="mt-1.5 text-body-sm text-muted">
                 {team.isError
                   ? "The team list did not load. Reload the page and try again."
                   : "The name is shown with the date on your site."}
@@ -547,107 +525,88 @@ export function PostSettings({
       ) : (
         <>
           <section aria-labelledby="settings-email" className="flex flex-col gap-4">
-            <h3 id="settings-email" className="text-[13px] font-semibold text-ink">
+            <h3 id="settings-email" className="text-body font-semibold text-ink">
               Email
             </h3>
 
-            <div>
-              <label htmlFor="email-subject" className="text-xs font-medium text-ink">
-                Subject line
-              </label>
-              <input
+            <Field
+              label="Subject line"
+              htmlFor="email-subject"
+              help={`${emailLengthHint(seo.emailSubject.length, EMAIL_SUBJECT_HINT)} Empty uses the post title.`}
+            >
+              <Input
                 id="email-subject"
                 value={seo.emailSubject}
                 disabled={othersBusy}
                 maxLength={150}
                 placeholder={title.trim() === "" ? "Uses the post title" : title}
-                aria-describedby="email-subject-hint"
                 onChange={(event) =>
                   setSeo((now) => ({ ...now, emailSubject: event.target.value }))
                 }
                 onBlur={() => void saveSeo("emailSubject")}
-                className={`mt-1 ${FIELD}`}
               />
-              <p id="email-subject-hint" className="mt-1 text-xs text-muted">
-                {emailLengthHint(seo.emailSubject.length, EMAIL_SUBJECT_HINT)} Empty uses the post
-                title.
-              </p>
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="email-preview" className="text-xs font-medium text-ink">
-                Preview text
-              </label>
-              <input
+            <Field
+              label="Preview text"
+              htmlFor="email-preview"
+              help={`${emailLengthHint(seo.emailPreview.length, EMAIL_PREVIEW_HINT)} Empty uses the start of your text.`}
+            >
+              <Input
                 id="email-preview"
                 value={seo.emailPreview}
                 disabled={othersBusy}
                 maxLength={200}
                 placeholder="Uses the start of your text"
-                aria-describedby="email-preview-hint"
                 onChange={(event) =>
                   setSeo((now) => ({ ...now, emailPreview: event.target.value }))
                 }
                 onBlur={() => void saveSeo("emailPreview")}
-                className={`mt-1 ${FIELD}`}
               />
-              <p id="email-preview-hint" className="mt-1 text-xs text-muted">
-                {emailLengthHint(seo.emailPreview.length, EMAIL_PREVIEW_HINT)} Empty uses the start
-                of your text.
-              </p>
-            </div>
+            </Field>
           </section>
 
           <section aria-labelledby="settings-seo" className="flex flex-col gap-4">
-            <h3 id="settings-seo" className="text-[13px] font-semibold text-ink">
+            <h3 id="settings-seo" className="text-body font-semibold text-ink">
               SEO
             </h3>
 
-            <div>
-              <label htmlFor="seo-title" className="text-xs font-medium text-ink">
-                Search title
-              </label>
-              <input
+            <Field
+              label="Search title"
+              htmlFor="seo-title"
+              help={`${lengthHint(seo.seoTitle.length, SEO_TITLE_HINT)} Empty uses the post title.`}
+            >
+              <Input
                 id="seo-title"
                 value={seo.seoTitle}
                 disabled={othersBusy}
                 maxLength={120}
                 placeholder={title.trim() === "" ? "Uses the post title" : title}
-                aria-describedby="seo-title-hint"
                 onChange={(event) => setSeo((now) => ({ ...now, seoTitle: event.target.value }))}
                 onBlur={() => void saveSeo("seoTitle")}
-                className={`mt-1 ${FIELD}`}
               />
-              <p id="seo-title-hint" className="mt-1 text-xs text-muted">
-                {lengthHint(seo.seoTitle.length, SEO_TITLE_HINT)} Empty uses the post title.
-              </p>
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="seo-description" className="text-xs font-medium text-ink">
-                Search description
-              </label>
-              <textarea
+            <Field
+              label="Search description"
+              htmlFor="seo-description"
+              help={`${lengthHint(seo.seoDescription.length, SEO_DESCRIPTION_HINT)} Empty uses the start of your text.`}
+            >
+              <Textarea
                 id="seo-description"
                 value={seo.seoDescription}
                 disabled={othersBusy}
                 maxLength={320}
                 rows={3}
                 placeholder="Uses the start of your text"
-                aria-describedby="seo-description-hint"
                 onChange={(event) =>
                   setSeo((now) => ({ ...now, seoDescription: event.target.value }))
                 }
                 onBlur={() => void saveSeo("seoDescription")}
-                className="mt-1 w-full rounded-md border border-control bg-raised px-2 py-1.5 text-[13px] text-ink disabled:opacity-50"
               />
-              <p id="seo-description-hint" className="mt-1 text-xs text-muted">
-                {lengthHint(seo.seoDescription.length, SEO_DESCRIPTION_HINT)} Empty uses the start
-                of your text.
-              </p>
-            </div>
+            </Field>
 
-            <p className="text-xs text-muted">
+            <p className="text-body-sm text-muted">
               {cover
                 ? "Shared links show the cover picture."
                 : "Add a cover picture to show a picture when this post is shared."}

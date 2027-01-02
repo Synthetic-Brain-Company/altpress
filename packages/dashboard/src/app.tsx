@@ -173,7 +173,7 @@ function Frame() {
           onOpenMore={() => setMenuOpen(true)}
         />
       </div>
-      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} returnFocus={moreButton}>
+      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)}>
         <Sidebar {...sidebar} variant="sheet" onNavigate={() => setMenuOpen(false)} />
       </PhoneMenu>
     </div>

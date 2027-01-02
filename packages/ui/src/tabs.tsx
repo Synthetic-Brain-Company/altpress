@@ -27,11 +27,17 @@ export function Tabs({
   tabs,
   value,
   onChange,
+  idPrefix,
+  controls,
 }: {
   label: string;
   tabs: Item[];
   value: string;
   onChange: (id: string) => void;
+  /** Gives each tab the id `${idPrefix}-${tab.id}`, so the panel can name its tab. */
+  idPrefix?: string;
+  /** The id of the panel the tabs switch. */
+  controls?: string;
 }) {
   const onKeyDown = arrowKeys(
     tabs.map((tab) => tab.id),
@@ -49,6 +55,8 @@ export function Tabs({
             type="button"
             role="tab"
             data-tab={tab.id}
+            id={idPrefix ? `${idPrefix}-${tab.id}` : undefined}
+            aria-controls={controls}
             aria-selected={open}
             tabIndex={open ? 0 : -1}
             onClick={() => onChange(tab.id)}

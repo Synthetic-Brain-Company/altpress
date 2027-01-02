@@ -20,7 +20,7 @@ export type ButtonKind = keyof typeof KINDS;
 export type ButtonSize = keyof typeof SIZES;
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
 
 /** The look of a button as a class string, for a link that must look like one. */
 export const buttonClass = ({
@@ -75,19 +75,24 @@ export function IconButton({
   icon: Icon,
   size = "sm",
   type = "button",
+  pressed,
   ...rest
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "aria-label"> & {
   label: string;
   icon: LucideIcon | ((props: { size?: number }) => ReactNode);
   size?: "sm" | "md";
+  /** For a tool that is on or off, such as Bold. Adds `aria-pressed` and a fill when on. */
+  pressed?: boolean;
 }) {
   return (
     <button
       type={type}
       aria-label={label}
+      aria-pressed={pressed}
       title={label}
       className={cx(
-        "inline-flex items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center rounded-md transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-50",
+        pressed ? "bg-selected text-accent-ink" : "text-muted hover:text-ink",
         size === "sm"
           ? "size-(--control-sm) h-(--control-sm)"
           : "size-(--control-md) h-(--control-md)",

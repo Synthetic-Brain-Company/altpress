@@ -1,5 +1,5 @@
-import { X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import { Drawer, Tabs } from "@altpress/ui";
+import { type ReactNode, useEffect, useRef } from "react";
 
 export type PanelTab = "post" | "research" | "seo";
 
@@ -30,94 +30,38 @@ export function EditorPanel({
   stats: string;
   children: ReactNode;
 }) {
-  const tabButtons = useRef<Record<PanelTab, HTMLButtonElement | null>>({
-    post: null,
-    research: null,
-    seo: null,
-  });
   const wasOpen = useRef(false);
 
   // The focus goes to the chosen tab when the panel opens.
   useEffect(() => {
-    if (open && !wasOpen.current) tabButtons.current[tab]?.focus();
+    if (open && !wasOpen.current) {
+      document.getElementById(`panel-tab-${tab}`)?.focus();
+    }
     wasOpen.current = open;
   }, [open, tab]);
 
-  function move(event: KeyboardEvent<HTMLButtonElement>, from: number) {
-    const last = TABS.length - 1;
-    const to =
-      event.key === "ArrowRight"
-        ? from === last
-          ? 0
-          : from + 1
-        : event.key === "ArrowLeft"
-          ? from === 0
-            ? last
-            : from - 1
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
-    if (to === null) return;
-    event.preventDefault();
-    const next = TABS[to];
-    if (!next) return;
-    onTab(next.id);
-    tabButtons.current[next.id]?.focus();
-  }
-
   return (
-    <aside
-      aria-label="Post panel"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-          onClose();
-        }
-      }}
-      className={`${open ? "flex" : "hidden"} fixed inset-x-0 top-[52px] bottom-0 z-30 flex-col overflow-y-auto border-l border-subtle bg-raised lg:static lg:inset-auto lg:z-auto lg:h-full lg:w-[22rem] lg:shrink-0`}
+    <Drawer
+      pinned
+      open={open}
+      title="Post panel"
+      onClose={onClose}
+      closeLabel="Close panel"
+      header={
+        <Tabs
+          label="Panel sections"
+          tabs={TABS}
+          value={tab}
+          onChange={(id) => onTab(id as PanelTab)}
+          idPrefix="panel-tab"
+          controls="panel-body"
+        />
+      }
     >
-      <div className="flex items-center gap-2 border-b border-subtle px-3 py-2">
-        <div role="tablist" aria-label="Panel sections" className="flex flex-1 gap-1">
-          {TABS.map((item, index) => (
-            <button
-              key={item.id}
-              ref={(node) => {
-                tabButtons.current[item.id] = node;
-              }}
-              id={`panel-tab-${item.id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              aria-controls="panel-body"
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => onTab(item.id)}
-              onKeyDown={(event) => move(event, index)}
-              className={`h-8 rounded-md px-3 text-[13px] font-medium ${
-                tab === item.id
-                  ? "bg-selected text-accent-ink"
-                  : "text-muted hover:bg-hover hover:text-ink"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-label="Close panel"
-          onClick={onClose}
-          className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
-        >
-          <X size={16} aria-hidden />
-        </button>
-      </div>
       <div id="panel-body" role="tabpanel" aria-labelledby={`panel-tab-${tab}`}>
-        {tab === "post" ? <p className="px-5 pt-4 text-[13px] text-muted">{stats}</p> : null}
+        {tab === "post" ? <p className="px-5 pt-4 text-body-sm text-muted">{stats}</p> : null}
         {children}
       </div>
-    </aside>
+    </Drawer>
   );
 }

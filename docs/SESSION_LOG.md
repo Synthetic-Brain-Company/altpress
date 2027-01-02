@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 158: admin look, PR 7 of 8, the editor and the drawers (branch `refactor/editor-and-drawers`)
+
+**Date:** 2027-01-02
+**Scope:** PR 7 of Mridu's fix list: the editor screens and every drawer on the shared parts. Decision D-178.
+**Done:** The reader, publish and phone menu drawers and the editor side panel use one `Drawer` part (384 px, Tab trap, Escape, focus back). The editor panel has Post, Research and SEO tabs in its header. The editor, the email panel, the email preview (Desktop and Phone as one `Segmented`), the link box, the table and callout strips, the "/" menu and the three letter checks use the shared buttons, fields and alerts. The editor column is 720 px. The title has its own size token.
+**Decisions:** D-178. No new package. No existing test was changed.
+**Checked:** typecheck, lint, unit tests, the whole browser suite on desktop-light and phone-dark, a new browser test (`tests/e2e/editor-drawers.spec.ts`).
+**Not done:** PR 8. Before and after pictures (I cannot attach pictures from this session).
+**Status:** Complete
+
+---
+
 ## Session 157: admin look, PR 6 of 8, one Settings layout (branch `refactor/settings-layout`)
 
 **Date:** 2027-01-02

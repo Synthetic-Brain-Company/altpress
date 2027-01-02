@@ -113,6 +113,16 @@ describe("Button and IconButton", () => {
     expect(busy).toContain("animate-spin");
   });
 
+  it("IconButton can be pressed, and then shows it with a word for screen readers and a fill", () => {
+    const on = html(h(IconButton, { label: "Bold", icon, pressed: true }));
+    expect(on).toContain('aria-pressed="true"');
+    expect(on).toContain("bg-selected");
+    const off = html(h(IconButton, { label: "Bold", icon, pressed: false }));
+    expect(off).toContain('aria-pressed="false"');
+    expect(off).not.toContain("bg-selected");
+    expect(html(h(IconButton, { label: "Close", icon }))).not.toContain("aria-pressed");
+  });
+
   it("IconButton always has a spoken name and a tooltip", () => {
     const out = html(h(IconButton, { label: "Close", icon }));
     expect(out).toContain('aria-label="Close"');
@@ -204,6 +214,21 @@ describe("Tabs, SideNav, Segmented", () => {
     expect(out).toContain("border-b-2");
     // Five tabs must not wrap on a phone.
     expect(out).toContain("whitespace-nowrap");
+  });
+
+  it("Tabs can carry ids and point at their panel", () => {
+    const out = html(
+      h(Tabs, {
+        label: "Panel",
+        tabs,
+        value: "all",
+        onChange: () => {},
+        idPrefix: "panel-tab",
+        controls: "panel-body",
+      }),
+    );
+    expect(out).toContain('id="panel-tab-all"');
+    expect(out).toContain('aria-controls="panel-body"');
   });
 
   it("Tabs let only the open tab take the Tab key", () => {
@@ -485,6 +510,62 @@ describe("Drawer and Dialog", () => {
     expect(out).toContain("z-(--z-drawer)");
     expect(out).toContain('aria-label="Close"');
     expect(out).toContain("Publish now");
+  });
+
+  it("a Drawer can slide in from the left and name its close button", () => {
+    const out = html(
+      h(
+        Drawer,
+        { open: true, title: "Menu", onClose: () => {}, side: "left", closeLabel: "Close menu" },
+        "links",
+      ),
+    );
+    expect(out).toContain("left-0");
+    expect(out).toContain("border-r");
+    expect(out).not.toContain("right-0");
+    expect(out).toContain('aria-label="Close menu"');
+  });
+
+  it("a flush Drawer has no padding around its content", () => {
+    const flush = html(h(Drawer, { open: true, title: "M", onClose: () => {}, flush: true }, "x"));
+    const padded = html(h(Drawer, { open: true, title: "M", onClose: () => {} }, "x"));
+    expect(flush).not.toContain("overflow-y-auto p-5");
+    expect(padded).toContain("overflow-y-auto p-5");
+  });
+
+  it("a pinned Drawer sits beside the page from 1024 px, has no scrim, and stays in the page when shut", () => {
+    const open = html(
+      h(Drawer, { open: true, title: "Post panel", onClose: () => {}, pinned: true }, "body"),
+    );
+    expect(open).toContain("<aside");
+    expect(open).toContain('aria-label="Post panel"');
+    expect(open).toContain("lg:w-(--drawer-width)");
+    expect(open).not.toContain("bg-scrim");
+    expect(open).not.toContain('aria-modal="true"');
+    expect(open).toContain('aria-label="Close"');
+    const shut = html(
+      h(Drawer, { open: false, title: "Post panel", onClose: () => {}, pinned: true }, "body"),
+    );
+    expect(shut).toContain("hidden");
+    expect(shut).toContain("body");
+  });
+
+  it("a pinned Drawer can hold tabs in its header in place of a title", () => {
+    const out = html(
+      h(
+        Drawer,
+        {
+          open: true,
+          title: "Post panel",
+          onClose: () => {},
+          pinned: true,
+          header: h("span", null, "TABS"),
+        },
+        "body",
+      ),
+    );
+    expect(out).toContain("TABS");
+    expect(out).not.toContain("<h2");
   });
 
   it("an open Dialog is a centred 480 px box on its own layer", () => {

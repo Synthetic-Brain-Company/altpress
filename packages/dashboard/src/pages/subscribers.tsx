@@ -16,7 +16,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Download, HeartPulse, Trash2, Users } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { StatusChip } from "../components/status-chip";
 import { authClient } from "../lib/auth-client";
 import { rangeLabel } from "../lib/posts";
@@ -49,7 +49,6 @@ export function Subscribers() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   // The reader whose profile is open, and the button that opened it (it gets the focus back).
   const [openId, setOpenId] = useState<string | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
   // The reader the writer is about to erase. Erasing cannot be undone, so it asks first.
   const [erasing, setErasing] = useState<SubscriberItem | null>(null);
   const cursor = cursors[cursors.length - 1] ?? null;
@@ -94,10 +93,7 @@ export function Subscribers() {
         <>
           <button
             type="button"
-            onClick={(event) => {
-              opener.current = event.currentTarget;
-              setOpenId(item.id);
-            }}
+            onClick={() => setOpenId(item.id)}
             aria-label={`Open ${item.email}`}
             className="block max-w-full truncate text-left font-medium underline-offset-2 hover:underline"
           >
@@ -257,7 +253,7 @@ export function Subscribers() {
         ) : null}
       </Dialog>
 
-      <ReaderDrawer id={openId} onClose={() => setOpenId(null)} returnFocus={opener} />
+      <ReaderDrawer id={openId} onClose={() => setOpenId(null)} />
     </Page>
   );
 }

@@ -1,3 +1,4 @@
+import { Alert, Button, Field, IconButton, Input, Pill } from "@altpress/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -92,9 +93,6 @@ const SAVE_ICONS: Record<SaveState, LucideIcon> = {
   failed: AlertCircle,
 };
 
-const BUTTON =
-  "flex h-8 items-center whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-
 /** An ISO time as the value of a `datetime-local` box, in the writer's own time zone. */
 function toInputValue(iso: string): string {
   return toLocalInput(new Date(iso));
@@ -143,16 +141,18 @@ export function PostEditor({ id }: { id: string }) {
   if (post.isError) {
     return (
       <div className="px-4 py-6 lg:px-8">
-        <p role="alert" className="text-[13px] text-danger-ink">
+        <Alert kind="danger">
           {problemText(post.error)}{" "}
           <Link to="/posts" className="underline">
             Back to posts
           </Link>
-        </p>
+        </Alert>
       </div>
     );
   }
-  if (!post.data) return <p className="px-8 py-6 text-[13px] text-muted">Loading the post…</p>;
+  if (!post.data) {
+    return <p className="px-4 py-6 text-body-sm text-muted lg:px-8">Loading the post…</p>;
+  }
   return <EditorBody key={id} post={post.data} />;
 }
 
@@ -179,11 +179,11 @@ function EditorBody({ post }: { post: PostDetail }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<PanelTab>("post");
   const panelOpener = useRef<HTMLElement | null>(null);
-  const settingsButton = useRef<HTMLButtonElement>(null);
+  const settingsButton = useRef<HTMLSpanElement>(null);
   // The publish drawer: where the post goes, who gets the email and when. The email fields live
   // here too, so the settings drawer shows what the publish drawer saved.
   const [publishOpen, setPublishOpen] = useState<"now" | "later" | null>(null);
-  const publishButton = useRef<HTMLButtonElement>(null);
+  const publishButton = useRef<HTMLSpanElement>(null);
   // True after "Show it" in the drawer, so the next and previous buttons stay while the writer reads.
   const [reviewingAgent, setReviewingAgent] = useState(false);
   const [emailFields, setEmailFields] = useState({
@@ -191,7 +191,7 @@ function EditorBody({ post }: { post: PostDetail }) {
     preview: post.emailPreview,
   });
   // The research drawer: the writer adds a pack's confirmed facts to the text.
-  const researchButton = useRef<HTMLButtonElement>(null);
+  const researchButton = useRef<HTMLSpanElement>(null);
   const cursorPlaced = useRef(false);
   // True while the text holds words that an agent wrote and no person has edited yet (D-126).
   const [agentBlocks, setAgentBlocks] = useState(0);
@@ -572,24 +572,18 @@ function EditorBody({ post }: { post: PostDetail }) {
   });
 
   // One button of the toolbar. The small menu over selected words draws the same buttons.
-  function toolButton({ label, icon: Icon, active, disabled, run }: (typeof tools)[number]) {
+  function toolButton({ label, icon, active, disabled, run }: (typeof tools)[number]) {
     return (
-      <button
+      <IconButton
         key={label}
-        type="button"
-        aria-label={label}
-        aria-pressed={active}
-        title={label}
+        label={label}
+        icon={icon}
+        pressed={active}
         disabled={disabled}
         // A click must not take focus from the text, or the selection is lost.
         onMouseDown={(event) => event.preventDefault()}
         onClick={run}
-        className={`flex size-8 items-center justify-center rounded-md hover:bg-hover disabled:opacity-40 ${
-          active ? "bg-selected text-accent-ink" : "text-muted"
-        }`}
-      >
-        <Icon size={16} aria-hidden />
-      </button>
+      />
     );
   }
 
@@ -767,132 +761,120 @@ function EditorBody({ post }: { post: PostDetail }) {
       {/* The text scrolls in its own column, so the side panel beside it fills the page area
           without any window height (no vh units). */}
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-8 py-6">
+        <div className="mx-auto max-w-editor px-4 py-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/posts"
-              className="flex items-center gap-1 text-[13px] text-muted hover:text-ink"
+              className="flex items-center gap-1 text-body-sm text-muted hover:text-ink"
             >
               <ArrowLeft size={14} aria-hidden />
               Posts
             </Link>
             <span className="flex-1" />
             {unsupported ? null : (
-              <span aria-live="polite" className="flex items-center gap-1 text-xs text-muted">
+              <span aria-live="polite" className="flex items-center gap-1 text-caption text-muted">
                 <SaveIcon size={12} aria-hidden />
                 {saveLabel(saveState)}
               </span>
             )}
             {unsupported ? null : (
-              <button
-                ref={researchButton}
-                type="button"
-                aria-expanded={panelOpen && panelTab === "research"}
-                onClick={() => togglePanel("research", researchButton.current)}
-                className={`${BUTTON} gap-1.5`}
-              >
-                <Search size={14} aria-hidden />
-                Research
-              </button>
+              <span ref={researchButton}>
+                <Button
+                  size="sm"
+                  icon={Search}
+                  aria-expanded={panelOpen && panelTab === "research"}
+                  onClick={() =>
+                    togglePanel(
+                      "research",
+                      researchButton.current?.firstElementChild as HTMLElement | null,
+                    )
+                  }
+                >
+                  Research
+                </Button>
+              </span>
             )}
             {unsupported ? null : (
-              <button
-                type="button"
-                onClick={() => void openEmailPreview()}
-                className={`${BUTTON} gap-1.5`}
-              >
-                <Mail size={14} aria-hidden />
+              <Button size="sm" icon={Mail} onClick={() => void openEmailPreview()}>
                 Email preview
-              </button>
+              </Button>
             )}
-            <button
-              ref={settingsButton}
-              type="button"
-              aria-expanded={panelOpen && panelTab !== "research"}
-              onClick={() => togglePanel("post", settingsButton.current)}
-              className={`${BUTTON} gap-1.5`}
-            >
-              <Settings2 size={14} aria-hidden />
-              Settings
-            </button>
+            <span ref={settingsButton}>
+              <Button
+                size="sm"
+                icon={Settings2}
+                aria-expanded={panelOpen && panelTab !== "research"}
+                onClick={() =>
+                  togglePanel(
+                    "post",
+                    settingsButton.current?.firstElementChild as HTMLElement | null,
+                  )
+                }
+              >
+                Settings
+              </Button>
+            </span>
             {unsupported ? null : scheduling ? (
               <span className="flex shrink-0 items-center gap-2">
-                <input
+                <Input
                   type="datetime-local"
                   aria-label="Publish at"
                   value={when}
                   onChange={(event) => setWhen(event.target.value)}
-                  className="h-8 rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
                 />
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  kind="primary"
                   disabled={publishing || !choice.ok}
                   onClick={submitSchedule}
-                  className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
                 >
                   {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
-                </button>
-                <button
-                  type="button"
-                  disabled={publishing}
-                  onClick={() => setScheduling(false)}
-                  className={BUTTON}
-                >
+                </Button>
+                <Button size="sm" disabled={publishing} onClick={() => setScheduling(false)}>
                   Cancel
-                </button>
+                </Button>
               </span>
             ) : view.kind === "publish" ? (
               <span className="flex gap-2">
-                <button type="button" onClick={() => setPublishOpen("later")} className={BUTTON}>
+                <Button size="sm" onClick={() => setPublishOpen("later")}>
                   Schedule
-                </button>
-                <button
-                  ref={publishButton}
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={publishOpen !== null}
-                  onClick={() => setPublishOpen("now")}
-                  className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-                >
-                  {view.label}
-                </button>
+                </Button>
+                <span ref={publishButton}>
+                  <Button
+                    size="sm"
+                    kind="primary"
+                    aria-haspopup="dialog"
+                    aria-expanded={publishOpen !== null}
+                    onClick={() => setPublishOpen("now")}
+                  >
+                    {view.label}
+                  </Button>
+                </span>
               </span>
             ) : view.kind === "scheduled" ? (
               <span className="flex items-center gap-2">
-                <span className="flex items-center gap-1 rounded-full border border-subtle bg-selected px-2 py-0.5 text-xs text-accent-ink">
-                  <CalendarClock size={11} aria-hidden />
+                <Pill tone="indigo" icon={CalendarClock}>
                   {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
-                </span>
-                <button
-                  type="button"
-                  disabled={publishing}
-                  onClick={openScheduling}
-                  className={BUTTON}
-                >
+                </Pill>
+                <Button size="sm" disabled={publishing} onClick={openScheduling}>
                   Change time
-                </button>
-                <button
-                  type="button"
-                  disabled={publishing}
-                  onClick={backToDraft}
-                  className={BUTTON}
-                >
+                </Button>
+                <Button size="sm" disabled={publishing} onClick={backToDraft}>
                   Back to draft
-                </button>
+                </Button>
               </span>
             ) : (
               <span className="flex items-center gap-2">
                 <EmailPost postId={post.id} />
-                <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
-                  <Check size={11} aria-hidden />
+                <Pill tone="success" icon={Check}>
                   Published
-                </span>
+                </Pill>
               </span>
             )}
           </div>
 
           {post.status !== "published" && originalDateLabel(post.originalPublishedAt) ? (
-            <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+            <p className="mt-3 flex items-center gap-1.5 text-caption text-muted">
               <History size={12} aria-hidden />
               Imported post. When it goes live, it keeps its old date:{" "}
               {originalDateLabel(post.originalPublishedAt)}.
@@ -900,21 +882,27 @@ function EditorBody({ post }: { post: PostDetail }) {
           ) : null}
 
           {unsupported ? (
-            <p role="status" className="mt-3 text-[13px] text-muted">
+            <p role="status" className="mt-3 text-body-sm text-muted">
               This post has content that the editor cannot show yet, so it is read-only. Nothing was
               changed.
             </p>
           ) : null}
 
           {problem ? (
-            <p role="alert" className="mt-3 text-xs text-danger-ink">
-              {problem}{" "}
-              {saveState === "failed" ? (
-                <button type="button" onClick={() => void flush()} className="underline">
-                  Try again
-                </button>
-              ) : null}
-            </p>
+            <div className="mt-3">
+              <Alert
+                kind="danger"
+                actions={
+                  saveState === "failed" ? (
+                    <Button size="sm" onClick={() => void flush()}>
+                      Try again
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {problem}
+              </Alert>
+            </div>
           ) : null}
 
           <input
@@ -929,7 +917,7 @@ function EditorBody({ post }: { post: PostDetail }) {
                 editor?.commands.focus();
               }
             }}
-            className="mt-8 w-full bg-transparent text-[2rem] leading-10 font-semibold tracking-[-0.02em] text-ink placeholder:text-placeholder focus:outline-none"
+            className="mt-8 w-full bg-transparent text-editor-title text-ink placeholder:text-placeholder focus:outline-none"
           />
           <input
             aria-label="Subtitle"
@@ -937,7 +925,7 @@ function EditorBody({ post }: { post: PostDetail }) {
             readOnly={unsupported}
             placeholder="Add a subtitle"
             onChange={(event) => edit("subtitle", event.target.value)}
-            className="mt-2 w-full bg-transparent text-lg text-muted placeholder:text-placeholder focus:outline-none"
+            className="mt-2 w-full bg-transparent text-heading-md text-muted placeholder:text-placeholder focus:outline-none"
           />
 
           <div
@@ -946,15 +934,11 @@ function EditorBody({ post }: { post: PostDetail }) {
             className={`mt-6 flex-wrap gap-1 border-y border-subtle py-1.5 ${unsupported ? "hidden" : "flex"}`}
           >
             {tools.map(toolButton)}
-            <button
-              type="button"
-              aria-label="Picture"
-              title="Add a picture"
+            <IconButton
+              label="Picture"
+              icon={ImagePlus}
               onClick={() => fileInput.current?.click()}
-              className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
-            >
-              <ImagePlus size={16} aria-hidden />
-            </button>
+            />
             <input
               ref={fileInput}
               type="file"
@@ -969,7 +953,7 @@ function EditorBody({ post }: { post: PostDetail }) {
               }}
             />
             {adding > 0 ? (
-              <span role="status" className="ml-2 flex items-center gap-1 text-xs text-muted">
+              <span role="status" className="ml-2 flex items-center gap-1 text-caption text-muted">
                 <Loader size={12} aria-hidden />
                 {uploadingLabel(adding)}
               </span>
@@ -985,20 +969,19 @@ function EditorBody({ post }: { post: PostDetail }) {
           ) : null}
 
           {pictureAlt !== null && !unsupported ? (
-            <div className="mt-2 flex flex-col gap-1">
-              <label htmlFor="picture-alt" className="text-xs font-medium text-ink">
-                Describe this picture for people who cannot see it
-              </label>
-              <input
-                id="picture-alt"
-                value={pictureAlt}
-                maxLength={500}
-                onChange={(event) => describePicture(event.target.value)}
-                className="h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink"
-              />
-              <p className="text-xs text-muted">
-                Leave this empty if the picture is only decoration.
-              </p>
+            <div className="mt-2">
+              <Field
+                label="Describe this picture for people who cannot see it"
+                htmlFor="picture-alt"
+                help="Leave this empty if the picture is only decoration."
+              >
+                <Input
+                  id="picture-alt"
+                  value={pictureAlt}
+                  maxLength={500}
+                  onChange={(event) => describePicture(event.target.value)}
+                />
+              </Field>
             </div>
           ) : null}
 
@@ -1063,7 +1046,6 @@ function EditorBody({ post }: { post: PostDetail }) {
             initialWhen={publishOpen === "later" ? "later" : "now"}
             open={publishOpen !== null}
             onClose={() => setPublishOpen(null)}
-            returnFocus={publishButton}
             save={saveForPublish}
             agentBlocks={agentBlocks}
             onShowAgent={() => {

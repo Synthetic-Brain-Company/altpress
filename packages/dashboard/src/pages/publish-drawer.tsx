@@ -1,7 +1,8 @@
+import { Alert, Button, Drawer, Field, Input, Select } from "@altpress/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, Check, CircleCheck, OctagonX, Sparkles, TriangleAlert, X } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { ArrowDown, Check, CircleCheck, OctagonX, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
 import { defaultScheduleValue, readScheduleValue } from "../lib/editor";
 import { issuesApi } from "../lib/issues";
 import {
@@ -18,15 +19,6 @@ import { ApiProblem } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
 import { chosenTopicId, defaultNote, topicState, topicsApi } from "../lib/topics";
 import { publishWarning } from "./agent-text-note";
-
-const BUTTON =
-  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const MAIN =
-  "flex h-9 items-center justify-center rounded-md bg-accent px-4 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50";
-const FIELD =
-  "h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-50";
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -58,7 +50,6 @@ export function PublishDrawer({
   initialWhen,
   open,
   onClose,
-  returnFocus,
   save,
   onDone,
   agentBlocks,
@@ -72,8 +63,6 @@ export function PublishDrawer({
   initialWhen: "now" | "later";
   open: boolean;
   onClose: () => void;
-  /** The button that opened the drawer. It gets the focus back on close. */
-  returnFocus: RefObject<HTMLElement | null>;
   /** Saves the text. A sentence when it could not be saved: then nothing is published. */
   save: () => Promise<string | null>;
   onDone: (result: PublishResult, fields: EmailFields) => void;
@@ -94,9 +83,6 @@ export function PublishDrawer({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<PublishResult | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
 
   // Each time the drawer opens it starts fresh from the post as it is now.
   useEffect(() => {
@@ -108,37 +94,6 @@ export function PublishDrawer({
     setProblem(null);
     setDone(null);
   }, [open, initialWhen, post.emailSubject, post.emailPreview]);
-
-  useEffect(() => {
-    if (open) closeButton.current?.focus();
-    else if (wasOpen.current) returnFocus.current?.focus();
-    wasOpen.current = open;
-  }, [open, returnFocus]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !panel.current) return;
-      const found = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      const first = found[0];
-      const last = found[found.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   // A person who cannot see readers cannot send email either: they get the site choice only.
   const counts = useQuery({
@@ -223,253 +178,215 @@ export function PublishDrawer({
   }
 
   return (
-    <>
-      <div aria-hidden className="fixed inset-0 z-30 bg-scrim" onClick={onClose} />
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publish-drawer-title"
-        className="fixed top-0 right-0 z-40 flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-subtle bg-raised shadow-3"
-      >
-        <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
-          <h2 id="publish-drawer-title" className="flex-1 text-base font-semibold text-ink">
-            Publish this post
-          </h2>
-          <button
-            ref={closeButton}
-            type="button"
-            aria-label="Close publish panel"
-            onClick={onClose}
-            className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
-          >
-            <X size={16} aria-hidden />
-          </button>
-        </div>
-
-        {done ? (
-          <div className="flex flex-col gap-3 px-5 py-4 text-[13px]">
-            <p className="flex items-center gap-1.5 text-success-ink">
-              <CircleCheck size={14} aria-hidden />
-              The post is live on your site.
-            </p>
-            <p role="alert" className="flex items-start gap-1.5 text-danger-ink">
-              <OctagonX size={14} className="mt-px shrink-0" aria-hidden />
-              <span>
-                The email was not queued. {done.emailProblem} When that is fixed, use "Email to
-                readers" on the post.
-              </span>
-            </p>
-            <button type="button" onClick={onClose} className={`${BUTTON} self-start`}>
-              Close
-            </button>
-          </div>
+    <Drawer
+      open={open}
+      title="Publish this post"
+      onClose={onClose}
+      closeLabel="Close publish panel"
+      footer={
+        done ? (
+          <Button onClick={onClose}>Close</Button>
         ) : (
-          <form
-            className="flex flex-col gap-5 px-5 py-4 text-[13px]"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
-            }}
-          >
-            <fieldset className="flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-1 font-medium text-ink">Where does it go?</legend>
-              <label className="flex items-start gap-2">
-                <input
-                  type="radio"
-                  name="where"
-                  checked={where === "site"}
-                  onChange={() => setWhere("site")}
-                  className="mt-0.5"
-                />
-                <span>
-                  Site only
-                  <span className="block text-xs text-muted">Readers find it on your site.</span>
+          <Button type="submit" form="publish-form" kind="primary" disabled={busy || !ready}>
+            {busy
+              ? "Working…"
+              : publishButtonLabel({
+                  when,
+                  email,
+                  readers,
+                  time: choice?.ok ? choice.label : null,
+                })}
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <div className="flex flex-col gap-3 text-body-sm">
+          <Alert kind="success">The post is live on your site.</Alert>
+          <Alert kind="danger">
+            The email was not queued. {done.emailProblem} When that is fixed, use "Email to readers"
+            on the post.
+          </Alert>
+        </div>
+      ) : (
+        <form
+          id="publish-form"
+          className="flex flex-col gap-5 text-body-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <fieldset className="flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 font-medium text-ink">Where does it go?</legend>
+            <label className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="where"
+                checked={where === "site"}
+                onChange={() => setWhere("site")}
+                className="mt-1 accent-accent"
+              />
+              <span>
+                Site only
+                <span className="block text-caption text-muted">Readers find it on your site.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="where"
+                checked={where === "both" && when === "now"}
+                disabled={!canEmail || when === "later"}
+                onChange={() => setWhere("both")}
+                className="mt-1 accent-accent"
+              />
+              <span>
+                Site and email
+                <span className="block text-caption text-muted">
+                  {already.isSuccess && already.data
+                    ? "This post was already emailed. A post is emailed once."
+                    : counts.isError
+                      ? "Only an owner or an editor can email readers."
+                      : when === "later"
+                        ? "An email needs a live post. Publish now, or email it after it goes live."
+                        : "Readers also get it in their inbox."}
                 </span>
-              </label>
-              <label className="flex items-start gap-2">
-                <input
-                  type="radio"
-                  name="where"
-                  checked={where === "both" && when === "now"}
-                  disabled={!canEmail || when === "later"}
-                  onChange={() => setWhere("both")}
-                  className="mt-0.5"
-                />
-                <span>
-                  Site and email
-                  <span className="block text-xs text-muted">
-                    {already.isSuccess && already.data
-                      ? "This post was already emailed. A post is emailed once."
-                      : counts.isError
-                        ? "Only an owner or an editor can email readers."
-                        : when === "later"
-                          ? "An email needs a live post. Publish now, or email it after it goes live."
-                          : "Readers also get it in their inbox."}
-                  </span>
-                </span>
-              </label>
-            </fieldset>
+              </span>
+            </label>
+          </fieldset>
 
-            {canEmail && where === "both" && when === "now" ? (
-              <div className="flex flex-col gap-3">
-                <p className="font-medium text-ink">Who gets the email?</p>
-                {topics.isPending ? <p className="text-xs text-muted">Loading topics…</p> : null}
-                {topics.isError ? (
-                  <p role="alert" className="text-xs text-danger-ink">
-                    {problemText(topics.error)}
-                  </p>
-                ) : null}
-                {topic?.kind === "none" ? (
-                  <p className="text-xs text-muted">
-                    There is no topic yet.{" "}
-                    <Link to="/settings/email" className="underline">
-                      Add one in email settings
-                    </Link>
-                    .
-                  </p>
-                ) : null}
-                {topic?.kind === "one" ? (
-                  <p className="text-xs text-muted">
-                    <span className="font-medium text-ink">{topic.topic.name}</span>.{" "}
-                    {defaultNote(topic.topic)}
-                  </p>
-                ) : null}
-                {topic?.kind === "choose" ? (
-                  <label className="flex flex-col gap-1">
-                    <span className="text-xs text-muted">Topic</span>
-                    <select
-                      value={topic.picked}
-                      onChange={(event) => setPickedTopic(event.target.value)}
-                      className={FIELD}
-                    >
-                      <option value="">Choose a topic</option>
-                      {topic.topics.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <label className="flex flex-col gap-1">
-                  <span className="text-xs text-muted">Subject line</span>
-                  <input
-                    type="text"
-                    maxLength={150}
-                    value={fields.subject}
-                    placeholder={title.trim() || "The title of the post"}
-                    onChange={(event) => setFields({ ...fields, subject: event.target.value })}
-                    className={FIELD}
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-xs text-muted">Preview text</span>
-                  <input
-                    type="text"
-                    maxLength={200}
-                    value={fields.preview}
-                    placeholder="The first words of the post"
-                    onChange={(event) => setFields({ ...fields, preview: event.target.value })}
-                    className={FIELD}
-                  />
-                </label>
-              </div>
-            ) : null}
-
-            <fieldset className="flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-1 font-medium text-ink">When?</legend>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="when"
-                  checked={when === "now"}
-                  onChange={() => setWhen("now")}
-                />
-                Now
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="when"
-                  checked={when === "later"}
-                  onChange={() => setWhen("later")}
-                />
-                At a set time
-              </label>
-              {when === "later" ? (
-                <input
-                  type="datetime-local"
-                  aria-label="Publish at"
-                  value={time}
-                  onChange={(event) => setTime(event.target.value)}
-                  className={FIELD}
-                />
-              ) : null}
-            </fieldset>
-
-            {agentBlocks > 0 ? (
-              <div
-                role="status"
-                className="flex flex-col gap-2 rounded-md border border-agent-solid bg-agent-tint px-3 py-2 text-xs text-ink"
-              >
-                <p className="flex items-start gap-1.5">
-                  <Sparkles size={12} aria-hidden className="mt-0.5 shrink-0 text-agent-solid" />
-                  <span>
-                    <span className="font-medium text-agent-ink">Agent</span>{" "}
-                    {publishWarning(agentBlocks)}
-                  </span>
+          {canEmail && where === "both" && when === "now" ? (
+            <div className="flex flex-col gap-3">
+              <p className="font-medium text-ink">Who gets the email?</p>
+              {topics.isPending ? <p className="text-caption text-muted">Loading topics…</p> : null}
+              {topics.isError ? <Alert kind="danger">{problemText(topics.error)}</Alert> : null}
+              {topic?.kind === "none" ? (
+                <p className="text-caption text-muted">
+                  There is no topic yet.{" "}
+                  <Link to="/settings/email" className="underline">
+                    Add one in email settings
+                  </Link>
+                  .
                 </p>
-                <span className="flex gap-2">
-                  <button type="button" onClick={onShowAgent} className={BUTTON}>
-                    <ArrowDown size={12} aria-hidden className="mr-1" />
-                    {agentBlocks === 1 ? "Show it" : "Show the first one"}
-                  </button>
-                  <button type="button" onClick={onAcceptAgent} className={BUTTON}>
-                    <Check size={12} aria-hidden className="mr-1" />
-                    Accept agent text
-                  </button>
-                </span>
-              </div>
-            ) : null}
-
-            <div>
-              <p className="mb-1 font-medium text-ink">Checks</p>
-              <ul className="flex flex-col gap-1.5">
-                {checks.map((check) => (
-                  <li
-                    key={check.id}
-                    className={`flex items-start gap-1.5 text-xs ${CHECK_LOOK[check.state].className}`}
+              ) : null}
+              {topic?.kind === "one" ? (
+                <p className="text-caption text-muted">
+                  <span className="font-medium text-ink">{topic.topic.name}</span>.{" "}
+                  {defaultNote(topic.topic)}
+                </p>
+              ) : null}
+              {topic?.kind === "choose" ? (
+                <Field label="Topic" htmlFor="publish-topic">
+                  <Select
+                    id="publish-topic"
+                    value={topic.picked}
+                    onChange={(event) => setPickedTopic(event.target.value)}
                   >
-                    <CheckIcon state={check.state} />
-                    <span>
-                      <span className="font-medium">{CHECK_LOOK[check.state].word}.</span>{" "}
-                      {check.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                    <option value="">Choose a topic</option>
+                    {topic.topics.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              ) : null}
+              <Field label="Subject line" htmlFor="publish-subject">
+                <Input
+                  id="publish-subject"
+                  type="text"
+                  maxLength={150}
+                  value={fields.subject}
+                  placeholder={title.trim() || "The title of the post"}
+                  onChange={(event) => setFields({ ...fields, subject: event.target.value })}
+                />
+              </Field>
+              <Field label="Preview text" htmlFor="publish-preview">
+                <Input
+                  id="publish-preview"
+                  type="text"
+                  maxLength={200}
+                  value={fields.preview}
+                  placeholder="The first words of the post"
+                  onChange={(event) => setFields({ ...fields, preview: event.target.value })}
+                />
+              </Field>
             </div>
+          ) : null}
 
-            {problem ? (
-              <p role="alert" className="text-xs text-danger-ink">
-                {problem}
-              </p>
+          <fieldset className="flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 font-medium text-ink">When?</legend>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="when"
+                checked={when === "now"}
+                onChange={() => setWhen("now")}
+                className="accent-accent"
+              />
+              Now
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="when"
+                checked={when === "later"}
+                onChange={() => setWhen("later")}
+                className="accent-accent"
+              />
+              At a set time
+            </label>
+            {when === "later" ? (
+              <Input
+                type="datetime-local"
+                aria-label="Publish at"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+              />
             ) : null}
+          </fieldset>
 
-            <button type="submit" disabled={busy || !ready} className={MAIN}>
-              {busy
-                ? "Working…"
-                : publishButtonLabel({
-                    when,
-                    email,
-                    readers,
-                    time: choice?.ok ? choice.label : null,
-                  })}
-            </button>
-          </form>
-        )}
-      </div>
-    </>
+          {agentBlocks > 0 ? (
+            <Alert kind="agent" role="status">
+              <div className="flex flex-col gap-2">
+                <p>
+                  <span className="font-medium text-agent-ink">Agent</span>{" "}
+                  {publishWarning(agentBlocks)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" icon={ArrowDown} onClick={onShowAgent}>
+                    {agentBlocks === 1 ? "Show it" : "Show the first one"}
+                  </Button>
+                  <Button size="sm" icon={Check} onClick={onAcceptAgent}>
+                    Accept agent text
+                  </Button>
+                </div>
+              </div>
+            </Alert>
+          ) : null}
+
+          <div>
+            <p className="mb-1 font-medium text-ink">Checks</p>
+            <ul className="flex flex-col gap-1.5">
+              {checks.map((check) => (
+                <li
+                  key={check.id}
+                  className={`flex items-start gap-1.5 text-caption ${CHECK_LOOK[check.state].className}`}
+                >
+                  <CheckIcon state={check.state} />
+                  <span>
+                    <span className="font-medium">{CHECK_LOOK[check.state].word}.</span>{" "}
+                    {check.label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {problem ? <Alert kind="danger">{problem}</Alert> : null}
+        </form>
+      )}
+    </Drawer>
   );
 }
