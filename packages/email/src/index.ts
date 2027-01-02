@@ -137,3 +137,4 @@ export {
   type ResendDomain,
   type ResendSegment,
 } from "./resend-admin";
+export { renderTransactional, type TransactionalInput } from "./templates/transactional";

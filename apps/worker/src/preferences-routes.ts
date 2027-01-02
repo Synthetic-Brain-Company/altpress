@@ -7,6 +7,7 @@ import {
   setReadingInsights,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
+import { renderTransactional } from "@altpress/email";
 import { Hono } from "hono";
 import { emailFor } from "./email";
 import {
@@ -84,6 +85,16 @@ ${NOT_ON_THE_LIST}`,
       await emailFor(c.env, gate).send({
         to: email.trim().toLowerCase(),
         subject: `Your email choices for ${siteName}`,
+        html: await renderTransactional({
+          siteName,
+          preview: `Your email choices for ${siteName}`,
+          heading: "Your email choices",
+          paragraphs: [
+            `Tap the button to see and change your choices for ${siteName}.`,
+            `The link works for ${PREFERENCES_LINK_MINUTES} minutes. If you did not ask for this, ignore this email and nothing will change.`,
+          ],
+          button: { label: "Open my choices", url: `${origin}/preferences/${token}` },
+        }),
         text: `Open this link to see and change your choices for ${siteName}:\n\n${origin}/preferences/${token}\n\nThe link works for ${PREFERENCES_LINK_MINUTES} minutes. If you did not ask for this, ignore this email and nothing will change.`,
         idempotencyKey: `preferences-${token.slice(-16)}`,
       });

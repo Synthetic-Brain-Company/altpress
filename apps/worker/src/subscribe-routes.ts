@@ -9,7 +9,7 @@ import {
 } from "@altpress/core";
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
-import type { ResendAdmin } from "@altpress/email";
+import { type ResendAdmin, renderTransactional } from "@altpress/email";
 import { Hono } from "hono";
 import { emailFor } from "./email";
 import { PLAIN_TITLE_HEADER } from "./plain-page";
@@ -202,6 +202,18 @@ export function subscribeRoutes(
       await emailFor(c.env, gate).send({
         to: request.send.email,
         subject: `Confirm your subscription to ${siteName}`,
+        html: await renderTransactional({
+          siteName,
+          preview: `Confirm your subscription to ${siteName}`,
+          heading: "Confirm your subscription",
+          paragraphs: [
+            `Tap the button to confirm your subscription to ${siteName}.`,
+            "The link works for 48 hours. If you did not ask for this, ignore this email and nothing will happen.",
+          ],
+          button: { label: "Confirm my subscription", url: link },
+          postalAddress: postalAddress ?? undefined,
+          stopUrl: stop ?? undefined,
+        }),
         text: `Open this link to confirm your subscription to ${siteName}:\n\n${link}\n\nThe link works for 48 hours. If you did not ask for this, ignore this email and nothing will happen.${footer.length > 0 ? `\n\n${footer.join("\n\n")}` : ""}`,
         ...(stop
           ? {

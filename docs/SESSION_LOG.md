@@ -20,6 +20,14 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 162: email redesign, PR A, the frame and the transactional mail (branch `feat/email-frame`)
+
+**Date:** 2027-01-02
+**Scope:** Mridu answered the three questions: add the packages, one fixed look for all themes (transactional and marketing), the blog name as text with a logo when one exists. Decision D-182.
+**Done:** `packages/email/src/templates` (new): `look.ts`, `frame.tsx`, `transactional.tsx`. The sign-up confirm, invite, reminder, choices-link and sign-in emails now also carry styled HTML. Text parts are unchanged.
+**Decisions:** D-182. Packages added with approval. `tsconfig.base.json` got `jsx: react-jsx`.
+**Checked:** new tests seen failing first. A first try with the `@react-email/components` bundle broke the Workers test pool (Tailwind inside it is over 1 MiB), so the small packages are used instead. Worker bundle +150 KB compressed.
+**Not done:** PR B (newsletter design, preview), PR C (dark mode, logo setting and upload).
 
 ## Session 161: dashboard polish (branch `refactor/dashboard-polish`)
 
