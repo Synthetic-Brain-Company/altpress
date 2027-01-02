@@ -226,37 +226,39 @@ export function Subscribers() {
 
       {list.data && list.data.data.length > 0 ? (
         <>
-          <table className="mt-3 w-full table-fixed text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-subtle text-xs text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Email
-                </th>
-                <th scope="col" className="w-48 py-2 pr-3 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="w-36 py-2 pr-3 font-medium">
-                  Came from
-                </th>
-                <th scope="col" className="w-40 py-2 font-medium">
-                  Joined
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.data.map((item) => (
-                <Row
-                  key={item.id}
-                  item={item}
-                  mayErase={mayErase}
-                  onOpen={(id, button) => {
-                    opener.current = button;
-                    setOpenId(id);
-                  }}
-                />
-              ))}
-            </tbody>
-          </table>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-subtle text-xs text-muted">
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Email
+                  </th>
+                  <th scope="col" className="w-48 py-2 pr-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="w-36 py-2 pr-3 font-medium">
+                    Came from
+                  </th>
+                  <th scope="col" className="w-40 py-2 font-medium">
+                    Joined
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.data.data.map((item) => (
+                  <Row
+                    key={item.id}
+                    item={item}
+                    mayErase={mayErase}
+                    onOpen={(id, button) => {
+                      opener.current = button;
+                      setOpenId(id);
+                    }}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="mt-3 flex items-center justify-between text-xs text-muted">
             <p>{rangeLabel(start, list.data.data.length, null)}</p>
             <div className="flex gap-2">

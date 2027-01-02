@@ -117,64 +117,66 @@ export function Trash({ onBack }: { onBack: () => void }) {
           </p>
         </div>
       ) : (
-        <table className="mt-3 w-full table-fixed text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-subtle text-xs text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium">
-                Title
-              </th>
-              <th scope="col" className="w-44 py-2 pr-3 font-medium">
-                Deleted
-              </th>
-              <th scope="col" className="w-52 py-2 pr-3 font-medium">
-                Time left
-              </th>
-              <th scope="col" className="w-72 py-2 text-right font-medium">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((post) => (
-              <tr key={post.id} className="border-b border-subtle hover:bg-hover">
-                <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
-                  {post.title}
-                </td>
-                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                  {deletedLabel(post.deletedAt)}
-                </td>
-                <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                  {purgeLabel(post.purgeAt)}
-                </td>
-                <td className="py-2.5 text-right">
-                  <span className="flex flex-wrap items-start justify-end gap-2">
-                    <button
-                      type="button"
-                      className={PAGE_BUTTON}
-                      aria-label={`Restore ${post.title}`}
-                      disabled={restore.isPending}
-                      onClick={() => {
-                        setRestored(null);
-                        restore.mutate(post.id);
-                      }}
-                    >
-                      <RotateCcw size={13} aria-hidden />
-                      Restore
-                    </button>
-                    <DeleteForGood
-                      name={post.title}
-                      remove={() => trashApi.purge(post.id)}
-                      onRemoved={() => {
-                        setRestored(null);
-                        void queryClient.invalidateQueries({ queryKey: ["posts"] });
-                      }}
-                    />
-                  </span>
-                </td>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-subtle text-xs text-muted">
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Title
+                </th>
+                <th scope="col" className="w-44 py-2 pr-3 font-medium">
+                  Deleted
+                </th>
+                <th scope="col" className="w-52 py-2 pr-3 font-medium">
+                  Time left
+                </th>
+                <th scope="col" className="w-72 py-2 text-right font-medium">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((post) => (
+                <tr key={post.id} className="border-b border-subtle hover:bg-hover">
+                  <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
+                    {post.title}
+                  </td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
+                    {deletedLabel(post.deletedAt)}
+                  </td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
+                    {purgeLabel(post.purgeAt)}
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <span className="flex flex-wrap items-start justify-end gap-2">
+                      <button
+                        type="button"
+                        className={PAGE_BUTTON}
+                        aria-label={`Restore ${post.title}`}
+                        disabled={restore.isPending}
+                        onClick={() => {
+                          setRestored(null);
+                          restore.mutate(post.id);
+                        }}
+                      >
+                        <RotateCcw size={13} aria-hidden />
+                        Restore
+                      </button>
+                      <DeleteForGood
+                        name={post.title}
+                        remove={() => trashApi.purge(post.id)}
+                        onRemoved={() => {
+                          setRestored(null);
+                          void queryClient.invalidateQueries({ queryKey: ["posts"] });
+                        }}
+                      />
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="mt-3 flex items-center justify-between text-xs text-muted">

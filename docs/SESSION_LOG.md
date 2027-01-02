@@ -28,7 +28,7 @@ One entry per working session, newest at the top. At the start of a session, rea
 **Done:**
 - Bottom bar (Home, Posts, Approvals with count, Readers, More) and a "More" sheet with the whole menu. The side menu hides below 1024 px.
 - Fits: 16 px page sides, top bar, Approvals stacked, Settings wrapped, one-column grids, two scrolling boxes. Found by measuring 19 screens at 390 px: Home, Subscribers and the Activity log spilled. CI then found Posts spilled too (the filter row), which an empty local site hid. The Activity log now drops its Result column on a phone.
-- Six phone journeys in all four browser projects. CI failed once (Posts spill, and an accessibility finding on a scroll box); fixed with data-filled local runs.
+- Six phone journeys in all four browser projects. CI failed twice (Posts spill and a scroll box with nothing to focus; then the Subscribers table). Data builds up across the four browser projects, so I now check with the whole suite on two projects.
 **Not done:** a phone-sized Home, swipe to approve, moving the `@desktop` journeys to phone. `playwright.config.ts` still has an old comment (protected file).
 **Next:** PR 14, site stats with no cookies.
 
