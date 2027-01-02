@@ -28,6 +28,26 @@ export interface EmailInput {
    * a pixel needs the reader's consent and one broadcast has the same HTML for everyone.
    */
   trackIssueId?: string;
+  /**
+   * Builds the whole page from the cleaned parts. The Worker passes the AltPress email frame
+   * (D-183). Without it, a plain built-in page is used. Click tracking runs on what it returns.
+   */
+  frame?: (parts: EmailFrameParts) => string;
+}
+
+/** What a page builder gets. The text is plain (not escaped). The body is cleaned HTML. */
+export interface EmailFrameParts {
+  title: string;
+  siteName: string;
+  preview: string;
+  origin: string;
+  postUrl: string;
+  /** The postal address, one line each, with empty lines gone. */
+  addressLines: string[];
+  /** The post as email HTML. Braces are already written as codes, so Resend reads none of them. */
+  bodyHtml: string;
+  /** Where Resend puts each reader's own one-click unsubscribe address. */
+  unsubscribeUrl: string;
 }
 
 export interface RenderedEmail {
@@ -134,33 +154,44 @@ export function renderEmail(input: EmailInput): RenderedEmail {
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-  const page = [
-    "<!doctype html>",
-    '<html lang="en">',
-    "<head>",
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<meta name="color-scheme" content="light">',
-    '<meta name="supported-color-schemes" content="light">',
-    `<title>${title}</title>`,
-    `<style>${STYLE}</style>`,
-    "</head>",
-    '<body style="margin:0;background:#f6f6f4">',
-    `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${holdBraces(escapeHtml(preview))}</div>`,
-    '<div class="wrap" style="max-width:600px;margin:0 auto;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Inter,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6">',
-    `<h1><a href="${escapeHtml(postUrl)}">${title}</a></h1>`,
-    body,
-    '<div class="foot">',
-    `<p>You get this email because you signed up for ${site}. <a href="${escapeHtml(postUrl)}">Read it on the web</a>.</p>`,
-    ...(addressLines.length > 0
-      ? [`<p>${addressLines.map((line) => holdBraces(escapeHtml(line))).join("<br>")}</p>`]
-      : []),
-    `<p><a href="${origin}/preferences">Email choices</a> · <a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
-    "</div>",
-    "</div>",
-    "</body>",
-    "</html>",
-  ].join("\n");
+  const page = input.frame
+    ? input.frame({
+        title: input.title,
+        siteName: input.siteName,
+        preview,
+        origin,
+        postUrl,
+        addressLines,
+        bodyHtml: body,
+        unsubscribeUrl: UNSUBSCRIBE_PLACEHOLDER,
+      })
+    : [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        '<meta name="color-scheme" content="light">',
+        '<meta name="supported-color-schemes" content="light">',
+        `<title>${title}</title>`,
+        `<style>${STYLE}</style>`,
+        "</head>",
+        '<body style="margin:0;background:#f6f6f4">',
+        `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${holdBraces(escapeHtml(preview))}</div>`,
+        '<div class="wrap" style="max-width:600px;margin:0 auto;padding:24px;background:#ffffff;color:#1a1a1a;font-family:Inter,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6">',
+        `<h1><a href="${escapeHtml(postUrl)}">${title}</a></h1>`,
+        body,
+        '<div class="foot">',
+        `<p>You get this email because you signed up for ${site}. <a href="${escapeHtml(postUrl)}">Read it on the web</a>.</p>`,
+        ...(addressLines.length > 0
+          ? [`<p>${addressLines.map((line) => holdBraces(escapeHtml(line))).join("<br>")}</p>`]
+          : []),
+        `<p><a href="${origin}/preferences">Email choices</a> · <a href="${UNSUBSCRIBE_PLACEHOLDER}">Unsubscribe</a></p>`,
+        "</div>",
+        "</div>",
+        "</body>",
+        "</html>",
+      ].join("\n");
   const tracking =
     input.trackIssueId === undefined
       ? { html: page, links: [] as string[] }

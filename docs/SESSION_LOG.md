@@ -20,6 +20,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 
 ---
 
+## Session 163: email redesign, PR B, the newsletter frame (branch `feat/email-newsletter`)
+
+**Date:** 2027-01-02
+**Scope:** The newsletter, the test email and the email preview use the same fixed look as the transactional mail. Decision D-183.
+**Done:** `newsletterFrame` (new, in `packages/email`). `renderEmail` takes a `frame` option. The issue routes and the send workflow pass the new frame. Post styles for email are in `look.ts`. The preview screen needed no change.
+**Decisions:** D-183. No new package. No existing test was changed.
+**Checked:** new tests seen failing first. The postal address test still passes, because the address keeps its one-block form. Tracking, braces and plain text are unchanged.
+**Not done:** PR C (dark mode, logo setting and upload). The older plain page in `renderEmail` is still there for callers without a frame.
+**Status:** Complete
+
+---
+
 ## Session 162: email redesign, PR A, the frame and the transactional mail (branch `feat/email-frame`)
 
 **Date:** 2027-01-02

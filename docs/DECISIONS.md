@@ -2242,3 +2242,16 @@ Entry format:
 - **Logo.** The frame shows a logo when one is passed. No setting or upload exists yet, so none is shown. That comes in PR C.
 - **Next.** PR B: the newsletter design and the email preview. PR C: dark mode and the logo setting.
 - **Tests.** `packages/email/src/templates/transactional.test.ts` (new), `apps/worker/test/transactional-html.test.ts` (new, seen failing before the change).
+
+## D-183: The newsletter uses the same email frame
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR B of the email redesign, D-182).
+
+- **Same frame.** An issue, a test email and the email preview all use the frame from D-182: the name (or logo) on top, a white card with the title and the post, and a footer. The title links to the post. A button, "Read it on the web", ends the card. The post's own headings, lists, quotes, tables, callouts and pictures have email styles in `look.ts` (`POST_CSS`), the one place that sets them. The look is the same for every site.
+- **How it is wired.** `renderEmail` in `packages/editor` still cleans the post, holds the braces, builds the plain text and counts the links. It takes a new `frame` option: a function that gets the cleaned parts (`EmailFrameParts`) and returns the page. The Worker passes `newsletterFrame` from `packages/email`. The editor package does not depend on React or on `packages/email`. Without `frame`, the older plain page is built, as before.
+- **Kept as it was.** Click counting (the tracking runs on the page the frame returns), the one-click unsubscribe placeholder, the writer's braces written as codes, the postal address as one block with line breaks, and the plain-text part.
+- **Footer.** "You get this email because you signed up for {name}", the postal address, then "Email choices" and "Unsubscribe".
+- **The preview screen.** It shows the HTML from the preview route, so it shows the new look with no change to the dashboard.
+- **No new package.** `react-dom/server` renders the page at once (the editor calls it while it cleans the post).
+- **Later.** The older plain page can go when a session approves changing its tests. Dark mode and the logo setting are PR C.
+- **Tests.** `packages/email/src/templates/newsletter.test.ts`, `packages/editor/src/email-frame.test.ts` and `apps/worker/test/issue-look.test.ts` (new). No existing test was changed.

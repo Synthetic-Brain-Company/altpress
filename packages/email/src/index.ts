@@ -137,4 +137,5 @@ export {
   type ResendDomain,
   type ResendSegment,
 } from "./resend-admin";
+export { type NewsletterParts, newsletterFrame } from "./templates/newsletter";
 export { renderTransactional, type TransactionalInput } from "./templates/transactional";

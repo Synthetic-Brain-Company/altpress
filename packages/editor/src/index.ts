@@ -6,7 +6,13 @@ export {
   imageSrcset,
   safeUrl,
 } from "./doc";
-export { type EmailInput, type RenderedEmail, renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "./email";
+export {
+  type EmailFrameParts,
+  type EmailInput,
+  type RenderedEmail,
+  renderEmail,
+  UNSUBSCRIBE_PLACEHOLDER,
+} from "./email";
 export { escapeHtml, type RenderOptions, renderHtml } from "./html";
 export { type DocImage, extractImages } from "./images";
 export { extractLinks } from "./links";
