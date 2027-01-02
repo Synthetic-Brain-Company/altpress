@@ -1,4 +1,4 @@
-import { Alert, Button, Card } from "@altpress/ui";
+import { Alert, Button, Card, Skeleton } from "@altpress/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -52,7 +52,14 @@ export function ResearchDrawer({
           <p className="text-caption text-muted">
             Pick a pack to put its confirmed facts and sources into this post.
           </p>
-          {list.isPending ? <p className="text-body-sm text-muted">Loading packs…</p> : null}
+          {list.isPending ? (
+            <>
+              <p role="status" className="sr-only">
+                Loading packs…
+              </p>
+              <Skeleton rows={3} />
+            </>
+          ) : null}
           {list.isError ? (
             <Alert
               kind="danger"
@@ -114,7 +121,14 @@ export function ResearchDrawer({
               All packs
             </Button>
           </div>
-          {pack.isPending ? <p className="text-body-sm text-muted">Loading the pack…</p> : null}
+          {pack.isPending ? (
+            <>
+              <p role="status" className="sr-only">
+                Loading the pack…
+              </p>
+              <Skeleton rows={3} />
+            </>
+          ) : null}
           {pack.isError ? (
             <Alert
               kind="danger"

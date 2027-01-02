@@ -1,4 +1,4 @@
-import { Alert, Button, Field, IconButton, Input, Pill } from "@altpress/ui";
+import { Alert, Button, Field, IconButton, Input, Pill, Skeleton } from "@altpress/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -151,7 +151,14 @@ export function PostEditor({ id }: { id: string }) {
     );
   }
   if (!post.data) {
-    return <p className="px-4 py-6 text-body-sm text-muted lg:px-8">Loading the post…</p>;
+    return (
+      <div className="px-4 py-6 lg:px-8">
+        <p role="status" className="sr-only">
+          Loading the post…
+        </p>
+        <Skeleton rows={3} />
+      </div>
+    );
   }
   return <EditorBody key={id} post={post.data} />;
 }
@@ -762,115 +769,123 @@ function EditorBody({ post }: { post: PostDetail }) {
           without any window height (no vh units). */}
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-editor px-4 py-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/posts"
-              className="flex items-center gap-1 text-body-sm text-muted hover:text-ink"
-            >
-              <ArrowLeft size={14} aria-hidden />
-              Posts
-            </Link>
-            <span className="flex-1" />
-            {unsupported ? null : (
-              <span aria-live="polite" className="flex items-center gap-1 text-caption text-muted">
-                <SaveIcon size={12} aria-hidden />
-                {saveLabel(saveState)}
-              </span>
-            )}
-            {unsupported ? null : (
-              <span ref={researchButton}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/posts"
+                className="flex items-center gap-1 text-body-sm text-muted hover:text-ink"
+              >
+                <ArrowLeft size={14} aria-hidden />
+                Posts
+              </Link>
+              <span className="flex-1" />
+              {unsupported ? null : (
+                <span
+                  aria-live="polite"
+                  className="flex items-center gap-1 text-caption text-muted"
+                >
+                  <SaveIcon size={12} aria-hidden />
+                  {saveLabel(saveState)}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {unsupported ? null : (
+                <span ref={researchButton}>
+                  <Button
+                    size="sm"
+                    icon={Search}
+                    aria-expanded={panelOpen && panelTab === "research"}
+                    onClick={() =>
+                      togglePanel(
+                        "research",
+                        researchButton.current?.firstElementChild as HTMLElement | null,
+                      )
+                    }
+                  >
+                    Research
+                  </Button>
+                </span>
+              )}
+              {unsupported ? null : (
+                <Button size="sm" icon={Mail} onClick={() => void openEmailPreview()}>
+                  Email preview
+                </Button>
+              )}
+              <span ref={settingsButton}>
                 <Button
                   size="sm"
-                  icon={Search}
-                  aria-expanded={panelOpen && panelTab === "research"}
+                  icon={Settings2}
+                  aria-expanded={panelOpen && panelTab !== "research"}
                   onClick={() =>
                     togglePanel(
-                      "research",
-                      researchButton.current?.firstElementChild as HTMLElement | null,
+                      "post",
+                      settingsButton.current?.firstElementChild as HTMLElement | null,
                     )
                   }
                 >
-                  Research
+                  Settings
                 </Button>
               </span>
-            )}
-            {unsupported ? null : (
-              <Button size="sm" icon={Mail} onClick={() => void openEmailPreview()}>
-                Email preview
-              </Button>
-            )}
-            <span ref={settingsButton}>
-              <Button
-                size="sm"
-                icon={Settings2}
-                aria-expanded={panelOpen && panelTab !== "research"}
-                onClick={() =>
-                  togglePanel(
-                    "post",
-                    settingsButton.current?.firstElementChild as HTMLElement | null,
-                  )
-                }
-              >
-                Settings
-              </Button>
-            </span>
-            {unsupported ? null : scheduling ? (
-              <span className="flex shrink-0 items-center gap-2">
-                <Input
-                  type="datetime-local"
-                  aria-label="Publish at"
-                  value={when}
-                  onChange={(event) => setWhen(event.target.value)}
-                />
-                <Button
-                  size="sm"
-                  kind="primary"
-                  disabled={publishing || !choice.ok}
-                  onClick={submitSchedule}
-                >
-                  {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
-                </Button>
-                <Button size="sm" disabled={publishing} onClick={() => setScheduling(false)}>
-                  Cancel
-                </Button>
-              </span>
-            ) : view.kind === "publish" ? (
-              <span className="flex gap-2">
-                <Button size="sm" onClick={() => setPublishOpen("later")}>
-                  Schedule
-                </Button>
-                <span ref={publishButton}>
+              <span className="flex-1" />
+              {unsupported ? null : scheduling ? (
+                <span className="flex shrink-0 items-center gap-2">
+                  <Input
+                    type="datetime-local"
+                    aria-label="Publish at"
+                    value={when}
+                    onChange={(event) => setWhen(event.target.value)}
+                  />
                   <Button
                     size="sm"
                     kind="primary"
-                    aria-haspopup="dialog"
-                    aria-expanded={publishOpen !== null}
-                    onClick={() => setPublishOpen("now")}
+                    disabled={publishing || !choice.ok}
+                    onClick={submitSchedule}
                   >
-                    {view.label}
+                    {choice.ok ? `Schedule for ${choice.label}` : "Schedule"}
+                  </Button>
+                  <Button size="sm" disabled={publishing} onClick={() => setScheduling(false)}>
+                    Cancel
                   </Button>
                 </span>
-              </span>
-            ) : view.kind === "scheduled" ? (
-              <span className="flex items-center gap-2">
-                <Pill tone="indigo" icon={CalendarClock}>
-                  {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
-                </Pill>
-                <Button size="sm" disabled={publishing} onClick={openScheduling}>
-                  Change time
-                </Button>
-                <Button size="sm" disabled={publishing} onClick={backToDraft}>
-                  Back to draft
-                </Button>
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <EmailPost postId={post.id} />
-                <Pill tone="success" icon={Check}>
-                  Published
-                </Pill>
-              </span>
-            )}
+              ) : view.kind === "publish" ? (
+                <span className="flex gap-2">
+                  <Button size="sm" onClick={() => setPublishOpen("later")}>
+                    Schedule
+                  </Button>
+                  <span ref={publishButton}>
+                    <Button
+                      size="sm"
+                      kind="primary"
+                      aria-haspopup="dialog"
+                      aria-expanded={publishOpen !== null}
+                      onClick={() => setPublishOpen("now")}
+                    >
+                      {view.label}
+                    </Button>
+                  </span>
+                </span>
+              ) : view.kind === "scheduled" ? (
+                <span className="flex items-center gap-2">
+                  <Pill tone="indigo" icon={CalendarClock}>
+                    {scheduledAt ? `Scheduled for ${scheduleLabel(scheduledAt)}` : "Scheduled"}
+                  </Pill>
+                  <Button size="sm" disabled={publishing} onClick={openScheduling}>
+                    Change time
+                  </Button>
+                  <Button size="sm" disabled={publishing} onClick={backToDraft}>
+                    Back to draft
+                  </Button>
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <EmailPost postId={post.id} />
+                  <Pill tone="success" icon={Check}>
+                    Published
+                  </Pill>
+                </span>
+              )}
+            </div>
           </div>
 
           {post.status !== "published" && originalDateLabel(post.originalPublishedAt) ? (

@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { cx } from "./cx";
 
 type Item = { id: string; label: string; count?: number };
@@ -91,8 +91,18 @@ export function SideNav({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the menu scrolls sideways. Bring the open item into view, so it is never cut off.
+  useEffect(() => {
+    const box = nav.current;
+    const open = box?.querySelector<HTMLElement>("[aria-current]");
+    if (!box || !open || box.scrollWidth <= box.clientWidth) return;
+    const shift = open.getBoundingClientRect().left - box.getBoundingClientRect().left;
+    box.scrollLeft += shift - (box.clientWidth - open.offsetWidth) / 2;
+  }, [value]);
   return (
     <nav
+      ref={nav}
       aria-label={label}
       className="flex w-full shrink-0 gap-0.5 overflow-x-auto lg:w-(--settings-nav-width) lg:flex-col lg:overflow-visible"
     >

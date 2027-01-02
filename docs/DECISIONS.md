@@ -2215,3 +2215,16 @@ Entry format:
 - **Change.** The form and its answer both say "Not on the list yet? Use the sign-up box on the home page.", with a link to `/#subscribe`. The answer is still the same for every address, so it tells nobody who is on the list. The link text "Manage subscription" stays.
 - **Test.** `apps/worker/test/preferences.test.ts`: both pages point to the sign-up box.
 
+
+## D-181: Dashboard polish, inside the look rules
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request. The design language did not change.
+
+- **Editor bar.** The back link and the save state are one row. The Research, Email preview and Settings buttons are the next row, and Publish or Schedule sits at the right end of that row. Before, Schedule and Publish fell onto a third row.
+- **Loading.** Eleven loading lines that were plain text now use `Skeleton`, with the same words kept for screen readers (`role="status"`). The post editor, the setup wizard, the picture grid, Research, Newsletter writing and Import and export changed.
+- **Posts, empty.** "Import posts" was a disabled button that said "Import comes soon", but import exists. It is now a link to Import and export.
+- **Email sending.** The row above the key field said "API key" a second time. It now says "Connection".
+- **Agents.** The budget field is wider, so its label does not wrap.
+- **Phone settings menu.** `SideNav` scrolls the open item into view, so the open tab is not cut off.
+- **Not changed.** No font, colour, size or behaviour. No new token, no new package.
+- **Tests.** `tests/e2e/dashboard-polish.spec.ts` (new) and `packages/dashboard/src/pages/empty-posts.test.ts` (new).

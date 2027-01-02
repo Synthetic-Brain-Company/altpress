@@ -211,7 +211,7 @@ function ResendCard({
   return (
     <Block title="Resend account">
       <div className="flex items-center justify-between">
-        <span className="text-body-sm font-medium">API key</span>
+        <span className="text-body-sm font-medium">Connection</span>
         <Status state={connected ? "connected" : "not_connected"} />
       </div>
 

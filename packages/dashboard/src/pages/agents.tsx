@@ -144,7 +144,7 @@ function AgentCard({
         </div>
 
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="w-32">
+          <div className="w-48">
             <Field label="Monthly budget in US dollars" htmlFor={`budget-${usage.agent}`}>
               <Input
                 id={`budget-${usage.agent}`}
