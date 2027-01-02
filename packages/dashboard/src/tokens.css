@@ -1,0 +1,245 @@
+/*
+ * AltPress admin panel design tokens (v1.0.0, 2 Jan 2027).
+ * Drop-in for packages/dashboard/src/tokens.css. Source of truth: tokens.json in the same folder.
+ *
+ * How to use it:
+ *   1. Save this file as packages/dashboard/src/tokens.css.
+ *   2. In packages/dashboard/src/styles.css, keep the font imports and `@source "./";`,
+ *      then `@import "./tokens.css";` right after `@import "tailwindcss";`, and delete the old
+ *      :root, :root[data-theme="dark"], @media (prefers-color-scheme: dark) and @theme inline blocks
+ *      and the `html { ... }` block. Keep the `.post-text` rules.
+ *   3. Every colour name the code already uses (bg-app, text-muted, border-subtle, bg-accent,
+ *      text-danger-ink and so on) keeps working, with the same value. New names are added.
+ *
+ * Light and dark: every colour uses light-dark(). The html element's data-theme picks the scheme:
+ *   no attribute or "light" -> light, "dark" -> dark, "system" -> follows the device.
+ * This replaces the two copies of the dark colours the old file had, so they cannot drift apart.
+ */
+
+:root {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+:root {
+  /* Surfaces */
+  --bg-app: light-dark(#fcfbf9, #0f0e0d);
+  --bg-sidebar: light-dark(#f9f6f3, #151412);
+  --bg-raised: light-dark(#ffffff, #1e1b18);
+  --bg-element: light-dark(#f2eeea, #1e1b18);
+  --bg-sunken: light-dark(#f9f6f3, #151412); /* new: was used by 3 screens but never defined */
+  --bg-hover: light-dark(#ebe7e1, #25221d);
+  --bg-selected: light-dark(#e4ecff, #151739);
+
+  /* Lines */
+  --border-subtle: light-dark(#dbd5ce, #36322c);
+  --border-control: light-dark(#948e86, #6e6860);
+
+  /* Text */
+  --text: light-dark(#201e1a, #f1ede8);
+  --text-muted: light-dark(#635c54, #c4bcb3);
+  --text-placeholder: light-dark(#736e67, #8a857e);
+
+  /* Brand: the writer's own actions */
+  --accent: light-dark(#4845ca, #5b60d7);
+  --accent-hover: light-dark(#3d34b9, #686fe9);
+  --accent-text: light-dark(#4c51ad, #a7b4ff);
+  --on-accent: #ffffff;
+  --focus-ring: light-dark(#4845ca, #a7b4ff);
+
+  /* Agent: anything an agent made or did */
+  --agent-tint: light-dark(#d2f8f5, #002220);
+  --agent-border: light-dark(#4e9f9a, #207773); /* new */
+  --agent-solid: light-dark(#007c77, #30b4ad);
+  --agent-text: light-dark(#006d69, #73d1ca);
+  --on-agent: light-dark(#ffffff, #0f0e0d);
+
+  /* Status */
+  --success-tint: light-dark(#d9f9df, #08220f);
+  --success-border: light-dark(#62a070, #3b784b);
+  --success-solid: light-dark(#11813c, #54b66e); /* new */
+  --success-text: light-dark(#266e3b, #8ad299);
+  --on-success: light-dark(#ffffff, #0f0e0d); /* new */
+
+  --warning-tint: light-dark(#ffebc6, #2b1700); /* new: amber was missing */
+  --warning-border: light-dark(#b78437, #8e5e00);
+  --warning-solid: #f9ad26;
+  --warning-text: light-dark(#865000, #edb159);
+  --on-warning: #201e1a;
+
+  --danger-tint: light-dark(#ffded8, #350b0a);
+  --danger-border: light-dark(#d56a64, #a9433f);
+  --danger-solid: light-dark(#cc272e, #d73337); /* new */
+  --danger-text: light-dark(#a22e2e, #ff938b);
+  --on-danger: #ffffff; /* new */
+
+  /* Overlays */
+  --tooltip-bg: light-dark(#201e1a, #f1ede8);
+  --tooltip-text: light-dark(#fcfbf9, #201e1a);
+  --scrim: light-dark(rgb(15 14 13 / 40%), rgb(0 0 0 / 60%));
+
+  /* Depth. In dark, shadow-1 is see-through and the 1 px border does the work. */
+  --shadow-1: 0 1px 2px light-dark(rgb(27 22 17 / 6%), transparent);
+  --shadow-2: 0 4px 12px light-dark(rgb(27 22 17 / 10%), rgb(0 0 0 / 35%));
+  --shadow-3: 0 12px 32px light-dark(rgb(27 22 17 / 16%), rgb(0 0 0 / 50%));
+
+  /* Frame and page sizes. Use as w-(--sidebar-width), h-(--topbar-height), px-(--page-pad-x). */
+  --sidebar-width: 240px;
+  --sidebar-rail-width: 56px;
+  --topbar-height: 52px;
+  --bottombar-height: 56px;
+  --page-pad-x: 32px;
+  --page-pad-y: 24px;
+  --settings-nav-width: 176px;
+  --drawer-width: 384px;
+  --dialog-width: 480px;
+  --command-palette-width: 640px;
+
+  /* Controls */
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 40px;
+  --row-height: 48px;
+  --row-height-compact: 36px;
+  --list-row-height: 40px;
+  --menu-item-height: 32px;
+
+  /* Motion */
+  --duration-fast: 100ms;
+  --duration-menu: 150ms;
+  --duration-panel: 200ms;
+  --duration-page: 300ms;
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layers */
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-scrim: 30;
+  --z-drawer: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --page-pad-x: 16px;
+  }
+}
+
+/* Tailwind names. Existing class names keep working; new ones are marked. */
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-sidebar: var(--bg-sidebar);
+  --color-raised: var(--bg-raised);
+  --color-element: var(--bg-element);
+  --color-sunken: var(--bg-sunken); /* new */
+  --color-hover: var(--bg-hover);
+  --color-selected: var(--bg-selected);
+  --color-subtle: var(--border-subtle);
+  --color-control: var(--border-control);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-placeholder: var(--text-placeholder);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-agent-tint: var(--agent-tint);
+  --color-agent-border: var(--agent-border); /* new */
+  --color-agent-solid: var(--agent-solid);
+  --color-agent-ink: var(--agent-text);
+  --color-on-agent: var(--on-agent);
+  --color-success-tint: var(--success-tint);
+  --color-success-border: var(--success-border);
+  --color-success-solid: var(--success-solid); /* new */
+  --color-success-ink: var(--success-text);
+  --color-on-success: var(--on-success); /* new */
+  --color-warning-tint: var(--warning-tint); /* new */
+  --color-warning-border: var(--warning-border); /* new */
+  --color-warning-solid: var(--warning-solid); /* new */
+  --color-warning-ink: var(--warning-text); /* new */
+  --color-on-warning: var(--on-warning); /* new */
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-border: var(--danger-border);
+  --color-danger-solid: var(--danger-solid); /* new */
+  --color-danger-ink: var(--danger-text);
+  --color-on-danger: var(--on-danger); /* new */
+  --color-tooltip: var(--tooltip-bg); /* new */
+  --color-on-tooltip: var(--tooltip-text); /* new */
+  --color-scrim: var(--scrim); /* new */
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3); /* new */
+
+  --font-sans: "Inter Variable", "Mukta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Type scale (new). Use text-body, text-heading-lg and so on, never text-[13px]. */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-heading-sm: 16px;
+  --text-heading-sm--line-height: 24px;
+  --text-heading-sm--font-weight: 600;
+  --text-heading-md: 20px;
+  --text-heading-md--line-height: 28px;
+  --text-heading-md--font-weight: 600;
+  --text-heading-md--letter-spacing: -0.01em;
+  --text-heading-lg: 24px;
+  --text-heading-lg--line-height: 32px;
+  --text-heading-lg--font-weight: 600;
+  --text-heading-lg--letter-spacing: -0.01em;
+  --text-stat: 28px;
+  --text-stat--line-height: 36px;
+  --text-stat--font-weight: 600;
+  --text-stat--letter-spacing: -0.01em;
+
+  /* Page widths (new). max-w-content, max-w-form, max-w-editor. */
+  --container-content: 1280px;
+  --container-form: 720px;
+  --container-editor: 720px;
+
+  /* Motion (new). ease-enter, ease-leave. */
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  background: var(--bg-app);
+  color: var(--text);
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

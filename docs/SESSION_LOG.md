@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 153: admin look, PR 2 of 8, the rule file (branch `feat/admin-tokens`)
+
+**Date:** 2027-01-02
+**Scope:** PR 2 of Mridu's fix list: drop in the token files and the rules, add the missing colours. Decision D-173.
+**Done:** `tokens.css`, `docs/design-tokens.json`, `docs/UI_RULES.md` added; `styles.css` reduced to imports, `.post-text` and the phone rule; `DESIGN.md` points at the files; shadows and scrims on menus and drawers use the named values.
+**Decisions:** D-173.
+**Checked:** typecheck, lint, the three new browser journeys on desktop-light and desktop-dark, the whole browser suite on desktop-light and phone-dark, a dry-run build, and the built CSS was read to confirm the light, dark and system switch survives.
+**Not done:** PRs 3 to 8 of the list. Before and after screenshots for the PR. The 32 px side space (PR 3).
+**Status:** Complete
+
+---
+
 ## Session 152: admin look, PR 1 of 8, stop the window scrolling (branch `fix/frame-scroll`)
 
 **Date:** 2027-01-02
