@@ -207,6 +207,10 @@
   --text-heading-lg--line-height: 32px;
   --text-heading-lg--font-weight: 600;
   --text-heading-lg--letter-spacing: -0.01em;
+  --text-editor-title: 36px;
+  --text-editor-title--line-height: 44px;
+  --text-editor-title--font-weight: 600;
+  --text-editor-title--letter-spacing: -0.02em;
   --text-stat: 28px;
   --text-stat--line-height: 36px;
   --text-stat--font-weight: 600;

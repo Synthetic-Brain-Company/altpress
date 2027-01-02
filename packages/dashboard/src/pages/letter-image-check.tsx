@@ -1,3 +1,4 @@
+import { Button } from "@altpress/ui";
 import { useMutation } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, CircleX, Image, type LucideIcon } from "lucide-react";
 import {
@@ -10,9 +11,6 @@ import {
   newsletterWritingApi,
 } from "../lib/newsletter-writing";
 import { ApiProblem } from "../lib/settings-api";
-
-const BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 
 const ICONS: Record<ImageStatus, LucideIcon> = {
   broken: CircleX,
@@ -29,7 +27,7 @@ function toneOf(status: ImageStatus): string {
 export function ImageCheckResult({ check }: { check: ImageCheck }) {
   return (
     <div className="mt-2">
-      <p role="status" className="text-[13px] text-ink">
+      <p role="status" className="text-body-sm text-ink">
         {imageCheckSummary(check)}
       </p>
       {check.images.length > 0 ? (
@@ -39,7 +37,7 @@ export function ImageCheckResult({ check }: { check: ImageCheck }) {
             return (
               <li key={`${image.src}-${at}`} className="px-3 py-2">
                 <p
-                  className={`flex items-center gap-1.5 text-xs font-medium ${toneOf(image.status)}`}
+                  className={`flex items-center gap-1.5 text-caption font-medium ${toneOf(image.status)}`}
                 >
                   <Icon size={13} aria-hidden className="shrink-0" />
                   {IMAGE_STATUS_WORDS[image.status]}
@@ -50,9 +48,9 @@ export function ImageCheckResult({ check }: { check: ImageCheck }) {
                     </span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 break-all text-xs text-ink">{image.src}</p>
+                <p className="mt-0.5 break-all text-caption text-ink">{image.src}</p>
                 {image.notes.map((note) => (
-                  <p key={note} className="mt-0.5 text-xs text-muted">
+                  <p key={note} className="mt-0.5 text-caption text-muted">
                     {note}
                   </p>
                 ))}
@@ -82,25 +80,19 @@ export function LetterImageCheck({
   const check = run.data ?? initial;
   return (
     <div className="mt-3">
-      <button
-        type="button"
-        disabled={run.isPending}
-        onClick={() => run.mutate()}
-        className={`${BUTTON} inline-flex`}
-      >
-        <Image size={14} aria-hidden />
+      <Button size="sm" icon={Image} disabled={run.isPending} onClick={() => run.mutate()}>
         {run.isPending
           ? "Checking the pictures…"
           : check
             ? "Check the pictures again"
             : "Check the pictures"}
-      </button>
-      <p className="mt-1 text-xs text-muted">
+      </Button>
+      <p className="mt-1 text-caption text-muted">
         This looks for big files, missing alt text and missing files. It is only advice. It does not
         stop you from sending.
       </p>
       {run.isError ? (
-        <p role="alert" className="mt-1 text-xs text-danger-ink">
+        <p role="alert" className="mt-1 text-caption text-danger-ink">
           {run.error instanceof ApiProblem
             ? run.error.message
             : "Something went wrong. Reload the page and try again."}

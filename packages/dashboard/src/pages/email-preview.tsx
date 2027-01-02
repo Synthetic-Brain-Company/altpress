@@ -1,6 +1,7 @@
+import { Alert, Button, Field, Input, Page, PageHeader, Segmented, Skeleton } from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Mail, Monitor, Moon, Smartphone, Sun } from "lucide-react";
+import { ArrowLeft, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { editorApi } from "../lib/editor";
 import { issuesApi, TEST_SENT_NOTE } from "../lib/issues";
@@ -12,11 +13,9 @@ import {
 } from "../lib/post-settings";
 import { ApiProblem, settingsApi } from "../lib/settings-api";
 
-const BUTTON =
-  "flex h-8 items-center gap-1.5 rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const FIELD =
-  "h-8 w-full rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-50";
-const PRESSED = "border-accent bg-selected text-accent-ink";
+// The email is drawn on white in both themes, because most inboxes are light (docs/SCREENS.md,
+// rule 8). It is a fixed colour, not a theme colour, so it has a name here.
+const EMAIL_PAPER = "#ffffff";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -78,12 +77,19 @@ export function EmailPreview({ id }: { id: string }) {
     onError: (error) => setProblem(problemText(error)),
   });
 
-  if (post.isPending) return <p className="px-8 py-6 text-[13px] text-muted">Loading the post…</p>;
+  if (post.isPending) {
+    return (
+      <Page>
+        <p className="sr-only">Loading the post…</p>
+        <Skeleton rows={3} />
+      </Page>
+    );
+  }
   if (post.isError) {
     return (
-      <p role="alert" className="px-8 py-6 text-[13px] text-danger-ink">
-        {problemText(post.error)}
-      </p>
+      <Page>
+        <Alert kind="danger">{problemText(post.error)}</Alert>
+      </Page>
     );
   }
 
@@ -93,25 +99,35 @@ export function EmailPreview({ id }: { id: string }) {
     : null;
 
   return (
-    <div className="px-4 py-6 lg:px-8">
-      <Link
-        to="/posts/$id"
-        params={{ id }}
-        className="mb-3 inline-flex items-center gap-1.5 text-[13px] text-accent-ink underline"
-      >
-        <ArrowLeft size={14} aria-hidden />
-        Back to the post
-      </Link>
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Email preview</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        This is how “{post.data.title}” will look in an inbox. Nothing is sent from this page.
-      </p>
+    <Page>
+      <PageHeader
+        title="Email preview"
+        back={
+          <Link
+            to="/posts/$id"
+            params={{ id }}
+            className="inline-flex items-center gap-1.5 underline"
+          >
+            <ArrowLeft size={14} aria-hidden />
+            Back to the post
+          </Link>
+        }
+        description={`This is how “${post.data.title}” will look in an inbox. Nothing is sent from this page.`}
+      />
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4 text-[13px]">
-          <label className="flex flex-col gap-1">
-            <span className="font-medium text-ink">Subject line</span>
-            <input
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          <Field
+            label="Subject line"
+            htmlFor="preview-subject"
+            help={
+              subject.trim() === ""
+                ? "Empty: the title of the post is used."
+                : emailLengthHint(subject.trim().length, EMAIL_SUBJECT_HINT)
+            }
+          >
+            <Input
+              id="preview-subject"
               type="text"
               maxLength={150}
               value={subject}
@@ -122,17 +138,19 @@ export function EmailPreview({ id }: { id: string }) {
                   save.mutate({ field: "emailSubject", value: subject });
                 }
               }}
-              className={FIELD}
             />
-            <span className="text-xs text-muted">
-              {subject.trim() === ""
-                ? "Empty: the title of the post is used."
-                : emailLengthHint(subject.trim().length, EMAIL_SUBJECT_HINT)}
-            </span>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium text-ink">Preview text</span>
-            <input
+          </Field>
+          <Field
+            label="Preview text"
+            htmlFor="preview-text"
+            help={
+              previewText.trim() === ""
+                ? "Empty: the start of the post is used."
+                : emailLengthHint(previewText.trim().length, EMAIL_PREVIEW_HINT)
+            }
+          >
+            <Input
+              id="preview-text"
               type="text"
               maxLength={200}
               value={previewText}
@@ -143,17 +161,11 @@ export function EmailPreview({ id }: { id: string }) {
                   save.mutate({ field: "emailPreview", value: previewText });
                 }
               }}
-              className={FIELD}
             />
-            <span className="text-xs text-muted">
-              {previewText.trim() === ""
-                ? "Empty: the start of the post is used."
-                : emailLengthHint(previewText.trim().length, EMAIL_PREVIEW_HINT)}
-            </span>
-          </label>
+          </Field>
 
           {settings.data ? (
-            <p className="text-xs text-muted">
+            <p className="text-caption text-muted">
               {settings.data.fromName || settings.data.fromAddress ? (
                 <>
                   From{" "}
@@ -175,73 +187,41 @@ export function EmailPreview({ id }: { id: string }) {
           ) : null}
 
           <div className="flex flex-col items-start gap-2 border-t border-subtle pt-4">
-            <button
-              type="button"
-              disabled={sendTest.isPending}
-              onClick={() => sendTest.mutate()}
-              className={BUTTON}
-            >
-              <Mail size={14} aria-hidden />
+            <Button icon={Mail} disabled={sendTest.isPending} onClick={() => sendTest.mutate()}>
               {sendTest.isPending ? "Sending the test…" : "Send a test to me"}
-            </button>
+            </Button>
             {testNote ? (
-              <p role="status" className="text-xs text-muted">
+              <p role="status" className="text-caption text-muted">
                 {testNote}
               </p>
             ) : null}
-            {problem ? (
-              <p role="alert" className="text-xs text-danger-ink">
-                {problem}
-              </p>
-            ) : null}
+            {problem ? <Alert kind="danger">{problem}</Alert> : null}
           </div>
         </div>
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex gap-1">
-              <button
-                type="button"
-                aria-pressed={device === "desktop"}
-                onClick={() => setDevice("desktop")}
-                className={`${BUTTON} ${device === "desktop" ? PRESSED : ""}`}
-              >
-                <Monitor size={14} aria-hidden />
-                Desktop
-              </button>
-              <button
-                type="button"
-                aria-pressed={device === "phone"}
-                onClick={() => setDevice("phone")}
-                className={`${BUTTON} ${device === "phone" ? PRESSED : ""}`}
-              >
-                <Smartphone size={14} aria-hidden />
-                Phone
-              </button>
-            </span>
-            <span className="flex gap-1">
-              <button
-                type="button"
-                aria-pressed={!dark}
-                onClick={() => setDark(false)}
-                className={`${BUTTON} ${dark ? "" : PRESSED}`}
-              >
-                <Sun size={14} aria-hidden />
-                Light mail app
-              </button>
-              <button
-                type="button"
-                aria-pressed={dark}
-                onClick={() => setDark(true)}
-                className={`${BUTTON} ${dark ? PRESSED : ""}`}
-              >
-                <Moon size={14} aria-hidden />
-                Dark mail app
-              </button>
-            </span>
+            <Segmented
+              label="Device"
+              value={device}
+              options={[
+                { id: "desktop", label: "Desktop" },
+                { id: "phone", label: "Phone" },
+              ]}
+              onChange={(id) => setDevice(id as Device)}
+            />
+            <Segmented
+              label="Mail app"
+              value={dark ? "dark" : "light"}
+              options={[
+                { id: "light", label: "Light mail app" },
+                { id: "dark", label: "Dark mail app" },
+              ]}
+              onChange={(id) => setDark(id === "dark")}
+            />
           </div>
           {dark ? (
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-caption text-muted">
               This is only a guess. Mail apps change colours in their own way.
             </p>
           ) : null}
@@ -251,19 +231,15 @@ export function EmailPreview({ id }: { id: string }) {
               <p
                 role="status"
                 aria-label="Inbox line"
-                className="mb-3 overflow-hidden rounded-md border border-subtle bg-raised px-3 py-2 text-[13px] text-ellipsis whitespace-nowrap"
+                className="mb-3 overflow-hidden rounded-md border border-subtle bg-raised px-3 py-2 text-body-sm text-ellipsis whitespace-nowrap"
               >
                 {inbox}
               </p>
             ) : null}
             {preview.isPending ? (
-              <p className="text-[13px] text-muted">Building the email…</p>
+              <p className="text-body-sm text-muted">Building the email…</p>
             ) : null}
-            {preview.isError ? (
-              <p role="alert" className="text-[13px] text-danger-ink">
-                {problemText(preview.error)}
-              </p>
-            ) : null}
+            {preview.isError ? <Alert kind="danger">{problemText(preview.error)}</Alert> : null}
             {preview.data ? (
               <div className="flex justify-center">
                 {/* The frame is always on a light background: most inboxes are light. */}
@@ -275,15 +251,16 @@ export function EmailPreview({ id }: { id: string }) {
                     width: device === "phone" ? 375 : 640,
                     maxWidth: "100%",
                     height: 640,
+                    backgroundColor: EMAIL_PAPER,
                     filter: dark ? "invert(1) hue-rotate(180deg)" : undefined,
                   }}
-                  className="rounded-md border border-subtle bg-white"
+                  className="rounded-md border border-subtle"
                 />
               </div>
             ) : null}
           </div>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

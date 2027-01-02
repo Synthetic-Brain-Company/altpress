@@ -2186,3 +2186,14 @@ Entry format:
 - **One existing test changed, with the label.** `tests/e2e/ui-parts.spec.ts` expected 14 px of side space on a phone because the old rule was still there. It now expects the token's 16 px. The test was written to say this (see its comment). Needs `approved-test-change`.
 - **Tests.** `tests/e2e/settings-layout.spec.ts` (new) checks the one title, the menu, a heading per section and both layouts. `packages/ui/src/parts.test.ts` checks the scrolling row.
 
+## D-178: The editor and every drawer use the shared parts
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR 7 of the admin look list).
+
+- **Drawers.** The reader, publish and phone menu drawers, and the editor side panel, are all the `Drawer` part at 384 px. Their copied focus code is gone. `Drawer` now keeps the Tab key inside (Shift and Tab too), and no longer takes the focus back each time the page draws again (it keeps `onClose` in a ref). New options: `side` (left for the phone menu), `closeLabel`, `flush` (no body space), `pinned` (beside the text, no dark cover, stays mounted) and `header` (the editor panel puts its tabs there).
+- **Tabs and buttons.** `Tabs` takes `idPrefix` and `controls`, so the editor panel keeps its tab ids. `IconButton` takes `pressed` (for Bold, Italic and the other tools). `Button` has `shrink-0`. `Input` accepts a `ref`.
+- **Screens.** The editor, the email panel, the email preview, the link box, the table and callout strips, the "/" menu and the letter checks use `Button`, `IconButton`, `Field`, `Input`, `Select`, `Segmented`, `Alert` and `Pill`. The editor column is `max-w-editor` (720 px). The post title uses a new size token, `text-editor-title` (36/44, from DESIGN.md). The email preview body keeps a named light colour in both themes.
+- **Nothing functional changed.** Saving, publishing and sending work as before. The returnFocus props are gone because the drawer now gives focus back itself.
+- **Look changes to expect.** The phone menu is up to 384 px wide (it was 288 px). The editor panel tabs are underline tabs (they were pills).
+- **Tests.** `packages/ui/src/parts.test.ts` (new cases for the drawer options, the Tab trap, tab ids and pressed tools). `tests/e2e/editor-drawers.spec.ts` (new).
+

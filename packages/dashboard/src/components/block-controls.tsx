@@ -1,17 +1,16 @@
+import { Button, Segmented } from "@altpress/ui";
 import type { Editor } from "@tiptap/react";
 import { CALLOUT_TONES, type CalloutTone } from "../lib/callout-extension";
 
-const BUTTON =
-  "flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover";
-const PRESSED = "border-accent bg-selected text-accent-ink";
-
+// The cursor must stay where it is while a button is pressed, so a press never takes the focus.
 function Strip({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <fieldset
       aria-label={label}
+      onMouseDown={(event) => event.preventDefault()}
       className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 border-b border-subtle px-0 py-2"
     >
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="text-caption font-medium text-muted">{label}</span>
       {children}
     </fieldset>
   );
@@ -30,16 +29,9 @@ export function TableControls({ editor }: { editor: Editor }) {
   return (
     <Strip label="Table">
       {actions.map(({ label, run }) => (
-        <button
-          key={label}
-          type="button"
-          className={BUTTON}
-          // The cursor must stay in the cell.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={run}
-        >
+        <Button key={label} size="sm" onClick={run}>
           {label}
-        </button>
+        </Button>
       ))}
     </Strip>
   );
@@ -51,26 +43,15 @@ const TONE_LABELS: Record<CalloutTone, string> = { note: "Note", tip: "Tip", war
 export function CalloutControls({ editor, tone }: { editor: Editor; tone: CalloutTone }) {
   return (
     <Strip label="Callout">
-      {CALLOUT_TONES.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={option === tone}
-          className={`${BUTTON} ${option === tone ? PRESSED : ""}`}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => editor.chain().focus().updateAttributes("callout", { tone: option }).run()}
-        >
-          {TONE_LABELS[option]}
-        </button>
-      ))}
-      <button
-        type="button"
-        className={BUTTON}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => editor.chain().focus().lift("callout").run()}
-      >
+      <Segmented
+        label="Tone"
+        value={tone}
+        options={CALLOUT_TONES.map((option) => ({ id: option, label: TONE_LABELS[option] }))}
+        onChange={(id) => editor.chain().focus().updateAttributes("callout", { tone: id }).run()}
+      />
+      <Button size="sm" onClick={() => editor.chain().focus().lift("callout").run()}>
         Remove callout
-      </button>
+      </Button>
     </Strip>
   );
 }

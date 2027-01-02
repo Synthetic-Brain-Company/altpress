@@ -19,7 +19,7 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 | `Switch` | An on and off setting that saves at once | `checked`, `onChange`, `label` |
 | `Checkbox` | For picking items in a list | the usual input props |
 | `Card`, `CardHeader` | A raised box with a border, no shadow | `size`, `padding`, `agent`, `interactive`. `CardHeader`: `title`, `note`, `action`, `id`, `as` |
-| `Tabs` | Underline tabs for views of the same list. Arrow keys move | `label`, `tabs` (with `count`), `value`, `onChange` |
+| `Tabs` | Underline tabs for views of the same list. Arrow keys move | `label`, `tabs` (with `count`), `value`, `onChange`, `idPrefix`, `controls` |
 | `SideNav` | The menu of Settings: a column from 1024 px, a row that scrolls sideways below | `label`, `items`, `value`, `onChange` |
 | `Segmented` | Two to four options that change how something is shown | `label`, `options`, `value`, `onChange` |
 | `DataTable` | An outlined box with a shaded header row and 48 px rows. Long text is cut with an ellipsis. The box scrolls sideways on a phone and can be focused with Tab | `label`, `columns`, `rows`, `rowKey`. A column has `width`, `align`, `headerHidden` and `wrap` |
@@ -32,12 +32,12 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 | `Alert`, `InlineError` | A note (info, success, warning, danger, agent) and a short error | `kind`, `title`, `actions`, `role` |
 | `EmptyState` | What is missing, and the one next step | `icon`, `title`, `action` |
 | `Skeleton` | Rows shaped like the content, shown after 300 ms | `rows`, `delayMs` |
-| `Drawer`, `Dialog` | A side panel (384 px) and a centred box (480 px) | `open`, `title`, `onClose`, `footer` |
+| `Drawer`, `Dialog` | A side panel (384 px) and a centred box (480 px). Both keep the Tab key inside | `open`, `title`, `onClose`, `footer`; Drawer also `side`, `closeLabel`, `flush`, `pinned`, `header` |
 | `RowMenu` | The "..." menu at the end of a table row (moved from the dashboard) | `label` |
 
 ## Known gaps (on purpose)
 
 - **Spacing.** The app's root font is 14 px, so one Tailwind step is 3.5 px and `px-3` is about 10.5 px, not 12 px. Heights, widths, side space and layers are exact, because they read the tokens. Inside spacing is settled when the screens move onto the parts.
-- **Drawer and Dialog** close with Escape, move focus in, and give focus back. They do not trap the Tab key yet. That comes with PR 7, when the real drawers move over.
+- **Drawer and Dialog** close with Escape, move focus in, keep the Tab key inside and give focus back. A pinned Drawer (the editor panel) sits beside the text, so it does not trap the Tab key.
 - **DataTable** has no sticky header, row click or tick boxes yet. The list screens do not need them today.
-- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, Help, Agents, Research, Newsletter writing, the activity log, Approvals, Import and export (and the four import flows and the confirm emails), the side menu and the top bar, and Settings with its seven sections. The editor and its drawers, the sign-in and the setup wizard move over in PRs 7 and 8.
+- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, Help, Agents, Research, Newsletter writing, the activity log, Approvals, Import and export (and the four import flows and the confirm emails), the side menu and the top bar, and Settings with its seven sections. The editor, the email preview and all its drawers and panels are on the parts too. The sign-in and the setup wizard move over in PR 8.

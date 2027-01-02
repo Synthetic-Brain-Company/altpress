@@ -23,10 +23,10 @@ export function SlashMenu({
       role="listbox"
       aria-label="Blocks"
       style={{ left: x, top: y + 6 }}
-      className="fixed z-30 max-h-72 w-64 overflow-y-auto rounded-lg border border-subtle bg-raised p-1 shadow-2"
+      className="fixed z-(--z-dropdown) max-h-72 w-64 overflow-y-auto rounded-lg border border-subtle bg-raised p-1 shadow-2"
     >
       {blocks.length === 0 ? (
-        <p className="px-2 py-1.5 text-[13px] text-muted">No block has that name.</p>
+        <p className="px-3 py-2 text-body-sm text-muted">No block has that name.</p>
       ) : (
         blocks.map((block, index) => (
           <div
@@ -38,12 +38,12 @@ export function SlashMenu({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChoose(block)}
             onKeyDown={() => {}}
-            className={`flex cursor-pointer flex-col rounded-md px-2 py-1.5 ${
+            className={`flex cursor-pointer flex-col rounded-md px-3 py-2 ${
               index === selected ? "bg-selected" : "hover:bg-hover"
             }`}
           >
-            <span className="text-[13px] font-medium text-ink">{block.label}</span>
-            <span className="text-xs text-muted">{block.hint}</span>
+            <span className="text-body-sm font-medium text-ink">{block.label}</span>
+            <span className="text-caption text-muted">{block.hint}</span>
           </div>
         ))
       )}

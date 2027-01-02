@@ -1,3 +1,4 @@
+import { Button } from "@altpress/ui";
 import { useMutation } from "@tanstack/react-query";
 import {
   CircleAlert,
@@ -18,9 +19,6 @@ import {
 } from "../lib/newsletter-writing";
 import { ApiProblem } from "../lib/settings-api";
 
-const BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-
 const ICONS: Record<LinkStatus, LucideIcon> = {
   broken: CircleX,
   unreachable: CircleAlert,
@@ -38,7 +36,7 @@ function toneOf(status: LinkStatus): string {
 export function LinkCheckResult({ check }: { check: LinkCheck }) {
   return (
     <div className="mt-2">
-      <p role="status" className="text-[13px] text-ink">
+      <p role="status" className="text-body-sm text-ink">
         {linkCheckSummary(check)}
       </p>
       {check.links.length > 0 ? (
@@ -48,14 +46,14 @@ export function LinkCheckResult({ check }: { check: LinkCheck }) {
             return (
               <li key={link.url} className="px-3 py-2">
                 <p
-                  className={`flex items-center gap-1.5 text-xs font-medium ${toneOf(link.status)}`}
+                  className={`flex items-center gap-1.5 text-caption font-medium ${toneOf(link.status)}`}
                 >
                   <Icon size={13} aria-hidden className="shrink-0" />
                   {LINK_STATUS_WORDS[link.status]}
                   {link.code !== null ? <span className="font-normal"> ({link.code})</span> : null}
                 </p>
-                <p className="mt-0.5 break-all text-xs text-ink">{link.url}</p>
-                <p className="mt-0.5 text-xs text-muted">{link.note}</p>
+                <p className="mt-0.5 break-all text-caption text-ink">{link.url}</p>
+                <p className="mt-0.5 text-caption text-muted">{link.note}</p>
               </li>
             );
           })}
@@ -82,25 +80,19 @@ export function LetterLinkCheck({
   const check = run.data ?? initial;
   return (
     <div className="mt-3">
-      <button
-        type="button"
-        disabled={run.isPending}
-        onClick={() => run.mutate()}
-        className={`${BUTTON} inline-flex`}
-      >
-        <Link2 size={14} aria-hidden />
+      <Button size="sm" icon={Link2} disabled={run.isPending} onClick={() => run.mutate()}>
         {run.isPending
           ? "Checking the links…"
           : check
             ? "Check the links again"
             : "Check the links"}
-      </button>
-      <p className="mt-1 text-xs text-muted">
+      </Button>
+      <p className="mt-1 text-caption text-muted">
         This asks each site if the page is there. It is only advice. It does not stop you from
         sending. It can take a minute.
       </p>
       {run.isError ? (
-        <p role="alert" className="mt-1 text-xs text-danger-ink">
+        <p role="alert" className="mt-1 text-caption text-danger-ink">
           {run.error instanceof ApiProblem
             ? run.error.message
             : "Something went wrong. Reload the page and try again."}
