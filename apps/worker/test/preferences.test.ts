@@ -117,6 +117,17 @@ describe("asking for the link", () => {
     expect(await res.text()).toContain('<form method="post" action="/preferences">');
   });
 
+  it("tells a new reader where to sign up, on the form and in the answer", async () => {
+    // The footer link says "Manage subscription", so people tried to join here. It only mails a link
+    // to readers already on the list, so both pages point to the sign-up box on the home page.
+    const form = await (await app.request("/preferences", {}, testEnv)).text();
+    const answer = await (await ask("new-person@example.test")).text();
+    for (const html of [form, answer]) {
+      expect(html).toContain("Not on the list yet?");
+      expect(html).toContain('<a href="/#subscribe">');
+    }
+  });
+
   it("mails one link, to the confirmed reader only, and it opens the page", async () => {
     const id = await addReader();
     const res = await ask(` ${EMAIL.toUpperCase()} `);

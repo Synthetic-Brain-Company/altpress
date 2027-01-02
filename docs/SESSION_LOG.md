@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 160: the Manage subscription page, wording (branch `fix/preferences-wording`)
+
+**Date:** 2027-01-02
+**Scope:** Mridu tried to subscribe through the footer link "Manage subscription" and got no email. Decision D-180.
+**Done:** Traced it. The message on the screen came from `/preferences`, which mails a link only to confirmed readers and answers every address the same. Sign-up (`/subscribe`) was not the cause, and Mridu confirmed it works. The preferences form and its answer now say "Not on the list yet? Use the sign-up box on the home page." with a link. The answer is still the same for every address.
+**Decisions:** D-180. No new package. No existing test was changed.
+**Checked:** the preferences tests (new one seen failing first), typecheck, lint.
+**Not done:** The two earlier people who got no confirm email may have used the same footer link. Not confirmed.
+**Status:** Complete
+
+---
+
 ## Session 159: admin look, PR 8 of 8, the look guard (branch `test/look-guard`)
 
 **Date:** 2027-01-02
