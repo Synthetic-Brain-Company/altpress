@@ -3,7 +3,7 @@ import { Ellipsis } from "lucide-react";
 import type { ReactNode } from "react";
 
 const ITEM =
-  "flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-[13px] outline-none data-[highlighted]:bg-hover";
+  "flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-md px-2 text-body-sm outline-none data-[highlighted]:bg-hover";
 
 /** The small "..." menu at the end of a table row. `label` names the row for screen readers. */
 export function RowMenu({ label, children }: { label: string; children: ReactNode }) {
@@ -11,7 +11,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
     <Menu.Root>
       <Menu.Trigger
         aria-label={label}
-        className="inline-flex size-8 items-center justify-center rounded-md border border-transparent text-muted hover:bg-hover hover:text-ink focus-visible:border-control data-[state=open]:bg-hover"
+        className="inline-flex size-(--control-sm) items-center justify-center rounded-md border border-transparent text-muted hover:bg-hover hover:text-ink focus-visible:border-control data-[state=open]:bg-hover"
       >
         <Ellipsis size={16} aria-hidden />
       </Menu.Trigger>
@@ -19,7 +19,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
         <Menu.Content
           align="end"
           sideOffset={4}
-          className="z-50 min-w-44 rounded-lg border border-subtle bg-raised p-1 shadow-2"
+          className="z-(--z-dropdown) min-w-44 rounded-lg border border-subtle bg-raised p-1 shadow-2"
         >
           {children}
         </Menu.Content>

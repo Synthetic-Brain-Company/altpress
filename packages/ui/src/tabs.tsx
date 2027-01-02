@@ -1,0 +1,148 @@
+import type { KeyboardEvent, ReactNode } from "react";
+import { cx } from "./cx";
+
+type Item = { id: string; label: string; count?: number };
+
+/** Moves to the next or previous item with the arrow keys, and focuses it. */
+function arrowKeys(ids: string[], value: string, onChange: (id: string) => void, attr: string) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = ids[(ids.indexOf(value) + step + ids.length) % ids.length];
+    if (next === undefined) return;
+    onChange(next);
+    event.currentTarget.parentElement?.querySelector<HTMLElement>(`[${attr}="${next}"]`)?.focus();
+  };
+}
+
+/** Underline tabs: different views of the same list or item, inside one page. */
+export function Tabs({
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  label: string;
+  tabs: Item[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const onKeyDown = arrowKeys(
+    tabs.map((tab) => tab.id),
+    value,
+    onChange,
+    "data-tab",
+  );
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-5 border-b border-subtle">
+      {tabs.map((tab) => {
+        const open = tab.id === value;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            data-tab={tab.id}
+            aria-selected={open}
+            tabIndex={open ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            onKeyDown={onKeyDown}
+            className={cx(
+              "-mb-px flex items-center gap-2 border-b-2 pb-2 text-body font-medium",
+              open ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
+            )}
+          >
+            {tab.label}
+            {tab.count !== undefined ? (
+              <span className="rounded-full bg-element px-2 text-caption text-muted">
+                {tab.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The left menu. It is used in one place only: Settings. */
+export function SideNav({
+  label,
+  items,
+  value,
+  onChange,
+}: {
+  label: string;
+  items: Array<Item & { icon?: ReactNode }>;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <nav aria-label={label} className="flex w-(--settings-nav-width) shrink-0 flex-col gap-0.5">
+      {items.map((item) => {
+        const open = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={open ? "page" : undefined}
+            onClick={() => onChange(item.id)}
+            className={cx(
+              "flex h-(--control-md) items-center gap-2 rounded-md px-3 text-left text-body",
+              open
+                ? "bg-selected font-medium text-ink"
+                : "text-muted hover:bg-hover hover:text-ink",
+            )}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Two to four short options that change how something is shown, not what is shown. */
+export function Segmented({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Item[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <fieldset
+      aria-label={label}
+      className="inline-flex rounded-md border border-subtle bg-element p-0.5"
+    >
+      {options.map((option) => {
+        const on = option.id === value;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(option.id)}
+            className={cx(
+              "h-(--control-sm) rounded-sm px-3 text-body-sm font-medium",
+              on ? "bg-raised text-ink shadow-1" : "text-muted hover:text-ink",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
