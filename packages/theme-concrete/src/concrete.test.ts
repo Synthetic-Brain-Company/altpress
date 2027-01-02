@@ -337,3 +337,31 @@ describe("Concrete weight", () => {
     ]);
   });
 });
+
+describe("the site menu", () => {
+  const withMenu: SiteView = {
+    ...site,
+    menu: [
+      { name: "About <us>", href: "/about" },
+      { name: "Contact", href: "/contact" },
+    ],
+  };
+
+  it("puts the chosen pages in the header after Home and Search, escaped, in both menus", () => {
+    const html = concrete.home(withMenu, { heading: "Small Print", intro: "x", rows: [] });
+    const links =
+      html.match(/<a href="\/about">About &#60;us&#62;<\/a><a href="\/contact">Contact<\/a>/g) ??
+      [];
+    expect(links.length).toBe(2);
+    expect(html.indexOf('href="/search"')).toBeLessThan(html.indexOf('href="/about"'));
+    expect(html).not.toContain("About <us>");
+  });
+
+  it("has nothing extra when the menu is empty or left out", () => {
+    for (const view of [site, { ...site, menu: [] }]) {
+      const html = concrete.notFound(view);
+      expect(html).toContain('href="/search"');
+      expect(html).not.toContain('href="/about"');
+    }
+  });
+});

@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import { getPublishedPost, readSiteDesignForServer } from "@altpress/core";
+import { getPublishedPost, readSiteDesignForServer, readSiteMenuForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import { renderHtml } from "@altpress/editor";
 import Reader from "../layouts/Reader.astro";
@@ -32,6 +32,7 @@ if (post && wantsMarkdown) {
 
 const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
+const menu = await readSiteMenuForServer(db).catch(() => []);
 if (!post) Astro.response.status = 404;
 const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : null;
 ---
@@ -50,7 +51,7 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     publishedTime={post.publishedAt.toISOString()}
     design={design}
   >
-    <Fragment set:html={themeFor(design).post(siteView(site, design), postView(post, renderHtml(post.content, { responsive: true }), { readingTime: design.showReadingTime }))} />
+    <Fragment set:html={themeFor(design).post(siteView(site, design, "other", menu), postView(post, renderHtml(post.content, { responsive: true }), { readingTime: design.showReadingTime }))} />
   </Reader>
 ) : (
   <Reader
@@ -60,6 +61,6 @@ const head = post ? postHead(post, site.siteName, siteOrigin(env.SITE_URL)) : nu
     siteName={site.siteName}
     design={design}
   >
-    <Fragment set:html={themeFor(design).notFound(siteView(site, design))} />
+    <Fragment set:html={themeFor(design).notFound(siteView(site, design, "other", menu))} />
   </Reader>
 )}

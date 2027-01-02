@@ -369,6 +369,15 @@ export {
   saveSiteDesign,
 } from "./site-design";
 export {
+  getSiteMenu,
+  MAX_MENU_ITEMS,
+  MAX_MENU_LABEL_LENGTH,
+  type MenuItem,
+  type MenuPage,
+  readSiteMenuForServer,
+  saveSiteMenu,
+} from "./site-menu";
+export {
   CONFIRM_HOURS,
   type ConfirmResult,
   confirmSubscription,

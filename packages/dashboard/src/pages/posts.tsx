@@ -6,6 +6,7 @@ import {
   Check,
   ExternalLink,
   EyeOff,
+  FilePlus,
   FlaskConical,
   Pencil,
   Search,
@@ -35,6 +36,7 @@ import { TRASH_NOTE } from "../lib/trash";
 
 type RowKind = "publish" | "unpublish" | "delete";
 
+import { useNewPage } from "../lib/use-new-post";
 import { EmptyPosts } from "./empty-posts";
 import { SampleBanner } from "./sample-banner";
 import { Trash } from "./trash";
@@ -72,6 +74,7 @@ function problemText(error: unknown): string {
 
 /** The Posts page: tabs for each status, a search box, and the table a page at a time. */
 export function Posts() {
+  const newPage = useNewPage();
   const [tab, setTab] = useState<PostTab>("all");
   const [tag, setTag] = useState("");
   const [category, setCategory] = useState("");
@@ -187,10 +190,30 @@ export function Posts() {
     <div className="px-8 py-6">
       <div className="flex items-center justify-between">
         <h1 className={HEADING}>Posts</h1>
-        <button type="button" onClick={() => setInTrash(true)} className={`${PAGE_BUTTON} gap-1.5`}>
-          <Trash2 size={14} aria-hidden />
-          Trash
-        </button>
+        <div className="flex items-center gap-2">
+          {newPage.isError ? (
+            <span role="alert" className="text-xs text-danger-ink">
+              Could not start a page. Try again.
+            </span>
+          ) : null}
+          <button
+            type="button"
+            disabled={newPage.isPending}
+            onClick={() => newPage.mutate()}
+            className={`${PAGE_BUTTON} gap-1.5`}
+          >
+            <FilePlus size={14} aria-hidden />
+            New page
+          </button>
+          <button
+            type="button"
+            onClick={() => setInTrash(true)}
+            className={`${PAGE_BUTTON} gap-1.5`}
+          >
+            <Trash2 size={14} aria-hidden />
+            Trash
+          </button>
+        </div>
       </div>
 
       <SampleBanner />

@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import { CoreError, listPublishedPosts, readSiteDesignForServer } from "@altpress/core";
+import { CoreError, listPublishedPosts, readSiteDesignForServer, readSiteMenuForServer } from "@altpress/core";
 import { createDb } from "@altpress/db";
 import Reader from "../layouts/Reader.astro";
 import { siteOrigin } from "../reader";
@@ -13,6 +13,7 @@ const siteCode = await readerPageCode(db);
 for (const [name, value] of Object.entries(siteCode.headers)) Astro.response.headers.set(name, value);
 const site = await siteInfo(env);
 const design = await readSiteDesignForServer(db);
+const menu = await readSiteMenuForServer(db).catch(() => []);
 const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
 
 let page: Awaited<ReturnType<typeof listPublishedPosts>> = { items: [], nextCursor: null };
@@ -36,7 +37,7 @@ try {
   origin={siteOrigin(env.SITE_URL)}
   design={design}
 >
-  <Fragment set:html={themeFor(design).home(siteView(site, design, "home"), {
+  <Fragment set:html={themeFor(design).home(siteView(site, design, "home", menu), {
     heading: site.siteName,
     intro: design.tagline,
     rows: page.items.map((post) => rowView(post)),

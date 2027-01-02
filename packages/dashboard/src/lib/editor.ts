@@ -27,6 +27,7 @@ export function editableContent(content: Record<string, unknown>): Record<string
 }
 
 export const NEW_POST_TITLE = "Untitled post";
+export const NEW_PAGE_TITLE = "Untitled page";
 export const SAVE_DELAY_MS = 1000;
 
 export const editorApi = {
@@ -35,6 +36,13 @@ export const editorApi = {
     call<PostItem>(
       "",
       { method: "POST", body: JSON.stringify({ title: NEW_POST_TITLE }) },
+      "/api/v1/posts",
+    ),
+  /** A draft page (About, Contact). It is published like a post, and never emailed (D-168). */
+  createPage: () =>
+    call<PostItem>(
+      "",
+      { method: "POST", body: JSON.stringify({ title: NEW_PAGE_TITLE, kind: "page" }) },
       "/api/v1/posts",
     ),
   save: (id: string, draft: Draft) =>

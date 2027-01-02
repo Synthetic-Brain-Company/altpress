@@ -58,6 +58,8 @@ export interface SiteView {
   showSignup: boolean;
   /** The face for titles: the theme's serif, or its sans. */
   headings: "serif" | "sans";
+  /** Pages the owner put in the menu (D-168). They follow Home and Search. May be left out. */
+  menu?: LinkView[];
 }
 
 /** One post in a list: on the home page, in a category or tag, or in search results. */

@@ -420,6 +420,14 @@ Two small fields, "Google Analytics ID" (like G-ABC123XYZ) and "Google Tag Manag
 
 Not built: a preview, a test of the ID, and a consent banner.
 
+### 30. Publication (proposed, added in code on 2 Jan 2027, no picture yet)
+
+This screen is not in the Claude Doc (D-168). It is the "Publication" item of Settings, which the Settings menu already listed. Only the Owner can open it. It has two parts. "Name" is one field and a "Save name" button; the name shows in the header of the public site and in emails. "Menu" sets which pages sit in the header of the public site after Home and Search. Each link has a name field, "Move up", "Move down" and "Remove" buttons. A list of published pages and an "Add to menu" button add a link. "Save menu" is the one indigo button. The menu holds up to 6 links, and a link name is 1 to 30 characters. If a page in the menu is not published now, a note says readers do not see its link. "Start a page" makes a draft page and opens it in the editor, so a new writer can make About and Contact pages. The Posts list also has a "New page" button.
+
+Not built: links to other websites in the menu, a footer menu, a logo, and a preview of the header.
+
+*Picture in the Claude Doc: none*
+
 ## Open questions for Mridu
 
 These are choices I made to finish the drawings. Each one is easy to change before the build starts.

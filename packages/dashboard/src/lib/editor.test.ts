@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultScheduleValue,
   editorApi,
+  NEW_PAGE_TITLE,
   NEW_POST_TITLE,
   publishView,
   readScheduleValue,
@@ -77,6 +78,13 @@ describe("editorApi", () => {
     expect(request?.url).toBe("/api/v1/posts");
     expect(request?.method).toBe("POST");
     expect(JSON.parse(request?.body ?? "{}")).toEqual({ title: NEW_POST_TITLE });
+  });
+
+  it("starts a page with POST and kind page (D-168)", async () => {
+    const [request] = await capture(() => editorApi.createPage());
+    expect(request?.url).toBe("/api/v1/posts");
+    expect(request?.method).toBe("POST");
+    expect(JSON.parse(request?.body ?? "{}")).toEqual({ title: NEW_PAGE_TITLE, kind: "page" });
   });
 });
 

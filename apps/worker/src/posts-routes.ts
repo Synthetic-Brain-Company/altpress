@@ -37,6 +37,8 @@ const createBody = z
     categoryId: z.string().max(60).nullable().optional(),
     // A picture ID, or null for none. packages/core checks that it was uploaded.
     coverMediaId: z.string().max(60).nullable().optional(),
+    // `page` makes an About or Contact page. It is a draft like any other (D-168).
+    kind: z.enum(["post", "page"]).optional(),
   })
   .strict();
 
