@@ -56,6 +56,9 @@ importers:
       '@altpress/agents':
         specifier: workspace:*
         version: link:../../packages/agents
+      '@altpress/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@altpress/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -145,7 +148,11 @@ importers:
         specifier: workspace:*
         version: link:../db
 
-  packages/analytics: {}
+  packages/analytics:
+    dependencies:
+      '@altpress/crypto':
+        specifier: workspace:*
+        version: link:../crypto
 
   packages/api: {}
 

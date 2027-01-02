@@ -1,6 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, signInAsOwner, unique, watchProblems } from "./helpers";
 
+// The pages that count visits (D-171). The search, not found and email choices pages do not.
+const COUNTED_PAGES = ["the home page", "a post", "a category", "a tag"];
+
 // The Concrete theme (D-150): the owner chooses it on Site design, readers see it, and every page
 // passes axe-core in light and dark, wide and narrow, with no script and no cookie. The theme goes
 // back to Margin at the end, so the other journeys see the default.
@@ -113,12 +116,15 @@ test("readers see Concrete on every page, light and dark, wide and narrow", asyn
       await expect(page.getByRole("main"), label).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 }), label).toHaveCount(1);
       await expectAccessible(page, label);
+      // The only script is the site stats script (D-171): written into the page, with no address.
       expect(
-        await page.evaluate(
-          () => [...document.scripts].filter((script) => !script.src.includes("/@vite/")).length,
+        await page.evaluate(() =>
+          [...document.scripts]
+            .filter((script) => !script.src.includes("/@vite/"))
+            .map((script) => (script.src === "" ? "inline" : script.src)),
         ),
         `${label}: scripts`,
-      ).toBe(0);
+      ).toEqual(COUNTED_PAGES.includes(label) ? ["inline"] : []);
       const faces = await page.evaluate(() =>
         [...document.fonts].map((face) => `${face.family.replaceAll('"', "")}:${face.status}`),
       );

@@ -378,6 +378,18 @@ export {
   saveSiteMenu,
 } from "./site-menu";
 export {
+  loadSiteStats,
+  purgeSiteViews,
+  recordSitePing,
+  recordSiteView,
+  SITE_VIEW_KEEP_DAYS,
+  SITE_VIEWS_PER_VISITOR_PER_DAY,
+  type SiteStats,
+  type SiteViewInput,
+  STATS_RANGES,
+  type StatsRange,
+} from "./site-stats";
+export {
   CONFIRM_HOURS,
   type ConfirmResult,
   confirmSubscription,

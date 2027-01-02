@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@altpress/agents": "workspace:*",
+    "@altpress/analytics": "workspace:*",
     "@altpress/auth": "workspace:*",
     "@altpress/core": "workspace:*",
     "@altpress/crypto": "workspace:*",

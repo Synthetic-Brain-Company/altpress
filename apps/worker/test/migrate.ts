@@ -36,6 +36,7 @@ const OUR_TABLES = [
   "issue_mail_events",
   "issues",
   "topics",
+  "site_views",
   "user",
 ];
 

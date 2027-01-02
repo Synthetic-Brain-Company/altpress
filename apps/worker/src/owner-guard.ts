@@ -89,6 +89,15 @@ export function samplesGuard(): MiddlewareHandler<OwnerEnvironment> {
   );
 }
 
+/** Site stats (D-171): owner and editor, never a key. Agent access to the numbers comes in phase 2. */
+export function statsGuard(): MiddlewareHandler<OwnerEnvironment> {
+  return sessionGuard(
+    ["owner", "editor"],
+    "Sign in to see your site numbers.",
+    "Only the owner or an editor can see the site numbers.",
+  );
+}
+
 /** The Newsletter writing agent: owner and editor, never a key. Only a person starts an agent. */
 export function newsletterGuard(): MiddlewareHandler<OwnerEnvironment> {
   return sessionGuard(

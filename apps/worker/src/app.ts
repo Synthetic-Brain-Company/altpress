@@ -28,6 +28,7 @@ import { webhookRoutes } from "./resend-webhook";
 import { samplesRoutes } from "./samples-routes";
 import { type SettingsRouteOptions, settingsRoutes } from "./settings-routes";
 import { overSignInLimit } from "./signin-limit";
+import { siteCollectRoutes, siteStatsRoutes } from "./site-stats-routes";
 import { subscribeRoutes } from "./subscribe-routes";
 import { subscribersRoutes } from "./subscribers-routes";
 import { tagsRoutes } from "./tags-routes";
@@ -103,6 +104,8 @@ export function createApp(
   );
   app.route("/", webhookRoutes());
   app.route("/", clickRoutes());
+  app.route("/", siteCollectRoutes());
+  app.route("/api/v1/analytics", siteStatsRoutes());
   app.route("/", preferencesRoutes());
   app.route("/", unsubscribeRoutes());
 

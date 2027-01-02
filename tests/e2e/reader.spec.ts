@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, signInAsOwner, unique, watchProblems } from "./helpers";
 
+// The pages that count visits (D-171). The search, not found and email choices pages do not.
+const COUNTED_PAGES = ["the home page", "a post", "a category", "a tag"];
+
 // The reader pages in the Margin theme (D-149): light and dark, wide and narrow (the four projects
 // in playwright.config.ts), with no serious accessibility problem, no script, no cookie, and
 // nothing loaded from another address.
@@ -81,14 +84,16 @@ test("the reader pages pass axe-core, send no script and no cookie, and load not
     await expect(page.getByRole("main"), label).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 }), label).toHaveCount(1);
     await expectAccessible(page, label);
-    // No script on the page (the dev server adds its own reload script, which is not ours), and the
-    // fonts came from the site itself.
+    // The dev server adds its own reload script, which is not ours. The fonts came from the site itself.
+    // The only script is the site stats script (D-171): written into the page, with no address.
     expect(
-      await page.evaluate(
-        () => [...document.scripts].filter((script) => !script.src.includes("/@vite/")).length,
+      await page.evaluate(() =>
+        [...document.scripts]
+          .filter((script) => !script.src.includes("/@vite/"))
+          .map((script) => (script.src === "" ? "inline" : script.src)),
       ),
       `${label}: scripts`,
-    ).toBe(0);
+    ).toEqual(COUNTED_PAGES.includes(label) ? ["inline"] : []);
     const faces = await page.evaluate(() =>
       [...document.fonts].map((face) => face.family.replaceAll('"', "")),
     );

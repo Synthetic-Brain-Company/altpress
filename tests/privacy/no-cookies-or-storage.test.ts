@@ -4,6 +4,7 @@ import { createApp } from "../../apps/worker/src/app";
 import { outboxFor } from "../../apps/worker/src/email";
 import { buildSiteCode } from "../../apps/worker/src/site-code";
 import { resetDatabase } from "../../apps/worker/test/migrate";
+import { SITE_SCRIPT_SOURCE } from "../../packages/analytics/src/index";
 
 // CLAUDE.md > Hard rule 4: the reader site sets no cookies and uses no localStorage, IndexedDB or
 // session storage. Reader pages are made by Astro, which the Workers pool cannot run, so their
@@ -59,15 +60,22 @@ describe("the reader pages and the public routes, as source", () => {
     }
   });
 
-  it("send no script of their own, so nothing on a reader page can reach the browser's storage", () => {
+  it("send one script of their own, the site stats script, and no other", () => {
+    // The layout writes that script into the page, and it is checked for cookies and storage in
+    // tests/privacy/site-stats.test.ts. Every other file has no script at all (D-171).
     for (const [name, source] of Object.entries(reader)) {
-      expect(code(source), name).not.toMatch(/<script\b/i);
+      const tags = code(source).match(/<script\b[^>]*>/gi) ?? [];
+      expect(tags, name).toEqual(
+        name.endsWith("/layouts/Reader.astro")
+          ? ["<script is:inline set:html={SITE_SCRIPT} />"]
+          : [],
+      );
     }
   });
 });
 
 describe("the site code, when the owner has set nothing", () => {
-  it("adds no script and leaves the strict content policy", async () => {
+  it("adds only the site stats script to the strict content policy", async () => {
     const built = await buildSiteCode({
       gaId: "",
       gtmId: "",
@@ -76,8 +84,11 @@ describe("the site code, when the owner has set nothing", () => {
       bodyEnd: "",
     });
     expect(built.parts).toEqual({ head: "", bodyStart: "", bodyEnd: "" });
-    expect(built.headers["content-security-policy"]).toMatch(/^default-src 'none'/);
-    expect(built.headers["content-security-policy"]).not.toContain("script-src");
+    const policy = built.headers["content-security-policy"] ?? "";
+    expect(policy).toMatch(/^default-src 'none'/);
+    // One script, named by its hash (so no 'unsafe-inline' and no address), and it may talk only to this site.
+    expect(policy.match(/script-src [^;]*/g)).toEqual([`script-src ${SITE_SCRIPT_SOURCE}`]);
+    expect(policy).toContain("connect-src 'self'");
   });
 });
 

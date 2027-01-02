@@ -21,6 +21,7 @@ import { useNewPost } from "./lib/use-new-post";
 import { ActivityLog } from "./pages/activity-log";
 import { AgentKeys } from "./pages/agent-keys";
 import { Agents } from "./pages/agents";
+import { AnalyticsPage } from "./pages/analytics";
 import { Approvals } from "./pages/approvals";
 import { ComingSoon } from "./pages/coming-soon";
 import { DataPage } from "./pages/data";
@@ -313,7 +314,7 @@ const routeTree = rootRoute.addChildren([
     issueReportRoute,
     page("/subscribers", Subscribers),
     page("/subscribers/health", ListHealth),
-    soon("/analytics"),
+    page("/analytics", AnalyticsPage),
     page("/agents", Agents),
     page("/agents/research", Research),
     page("/agents/newsletter", NewsletterWriting),

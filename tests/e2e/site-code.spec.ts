@@ -22,6 +22,8 @@ test("a Google ID alone pins one start-up script and nothing wider @desktop", as
     await expect(async () => {
       const res = await site.goto("/");
       policy = res?.headers()["content-security-policy"] ?? "";
+      // Every page now names the site stats script by its hash, so wait for the Google policy itself.
+      expect(policy).toContain("'strict-dynamic'");
       expect(policy).toContain("'sha256-");
     }).toPass({ timeout: 30_000 });
     expect(policy).not.toContain("script-src 'unsafe-inline'");

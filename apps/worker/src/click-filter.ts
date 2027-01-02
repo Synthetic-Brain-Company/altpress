@@ -51,12 +51,20 @@ export interface ClickFacts {
   now: Date;
 }
 
+/**
+ * Does the browser name, or the network, belong to a robot? The same rule counts a click on an
+ * email link and a visit to a page (D-171).
+ */
+export function looksLikeMachineBrowser(userAgent: string | null, network: number | null): boolean {
+  const agent = (userAgent ?? "").toLowerCase();
+  if (agent === "" || MACHINE_WORDS.some((word) => agent.includes(word))) return true;
+  return network !== null && DATA_CENTRE_NETWORKS.has(network);
+}
+
 /** `GET` is a click. `HEAD` and the like are checks, and they are never counted as readers. */
 export function looksLikeMachine(facts: ClickFacts): boolean {
   if (facts.method !== "GET") return true;
-  const agent = (facts.userAgent ?? "").toLowerCase();
-  if (agent === "" || MACHINE_WORDS.some((word) => agent.includes(word))) return true;
-  if (facts.network !== null && DATA_CENTRE_NETWORKS.has(facts.network)) return true;
+  if (looksLikeMachineBrowser(facts.userAgent, facts.network)) return true;
   if (facts.sentAt === null) return true;
   return facts.now.getTime() - facts.sentAt.getTime() < MIN_SECONDS_AFTER_SEND * 1000;
 }
