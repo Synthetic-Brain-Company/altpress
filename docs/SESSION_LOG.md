@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 156: admin look, PR 5 of 8, the agent and data screens (branch `refactor/agent-and-data-screens`)
+
+**Date:** 2027-01-02
+**Scope:** PR 5 of Mridu's fix list: agent and data screens, side menu and top bar onto the shared parts. Decision D-176.
+**Done:** Agents, Research, Newsletter writing, activity log, Approvals, Import and export with its four import flows and the confirm emails, the side menu (20 px icons) and the top bar (steps with links). Three small additions to the parts (`Kbd`, `FileButton`, an `id` on `SectionHeader`).
+**Decisions:** D-176. No new package. No existing test changed.
+**Checked:** typecheck, lint, unit tests, the whole browser suite on desktop-light and phone-dark. The suite showed that the narrow page width cannot be used for Research and Newsletter writing, because an existing test wants the same side space as Posts. Both use the wide width, and D-176 says so.
+**Not done:** PRs 6 to 8. Before and after pictures.
+**Status:** Complete
+
+---
+
 ## Session 155: admin look, PR 4 of 8, the list screens (branch `refactor/list-screens`)
 
 **Date:** 2027-01-02

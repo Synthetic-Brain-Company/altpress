@@ -1,11 +1,10 @@
+import { Alert, Button, Card } from "@altpress/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { packDate, packToNodes, researchApi } from "../lib/research";
 import { ApiProblem } from "../lib/settings-api";
 
-const BUTTON =
-  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
@@ -47,81 +46,93 @@ export function ResearchDrawer({
 
   if (!open) return null;
   return (
-    <div className="flex flex-col gap-3 px-5 py-4">
+    <div className="flex flex-col gap-3 px-4 py-4">
       {openId === null ? (
         <>
-          <p className="text-xs text-muted">
+          <p className="text-caption text-muted">
             Pick a pack to put its confirmed facts and sources into this post.
           </p>
-          {list.isPending ? <p className="text-[13px] text-muted">Loading packs…</p> : null}
+          {list.isPending ? <p className="text-body-sm text-muted">Loading packs…</p> : null}
           {list.isError ? (
-            <p role="alert" className="text-xs text-danger-ink">
-              {problemText(list.error)}{" "}
-              <button type="button" onClick={() => list.refetch()} className="underline">
-                Try again
-              </button>
-            </p>
+            <Alert
+              kind="danger"
+              actions={
+                <Button size="sm" onClick={() => list.refetch()}>
+                  Try again
+                </Button>
+              }
+            >
+              {problemText(list.error)}
+            </Alert>
           ) : null}
           {list.isSuccess && items.length === 0 ? (
-            <p className="text-[13px] text-muted">
+            <p className="text-body-sm text-muted">
               No packs yet. Ask the Research agent a question on the Agents page first.
             </p>
           ) : null}
           {items.length > 0 ? (
-            <ul className="divide-y divide-subtle rounded-lg border border-subtle">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDone(null);
-                      setOpenId(item.id);
-                    }}
-                    className="block w-full px-3 py-2 text-left hover:bg-hover"
-                  >
-                    <span className="block text-[13px] font-medium text-ink">{item.question}</span>
-                    <span className="block text-xs text-muted">{packDate(item.createdAt)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Card padding="none">
+              <ul className="divide-y divide-subtle">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDone(null);
+                        setOpenId(item.id);
+                      }}
+                      className="block w-full px-4 py-3 text-left hover:bg-hover"
+                    >
+                      <span className="block text-body-sm font-medium text-ink">
+                        {item.question}
+                      </span>
+                      <span className="block text-caption text-muted">
+                        {packDate(item.createdAt)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           ) : null}
           {list.hasNextPage ? (
-            <button
-              type="button"
-              disabled={list.isFetchingNextPage}
-              onClick={() => list.fetchNextPage()}
-              className={BUTTON}
-            >
-              Show more
-            </button>
+            <div>
+              <Button
+                size="sm"
+                disabled={list.isFetchingNextPage}
+                onClick={() => list.fetchNextPage()}
+              >
+                Show more
+              </Button>
+            </div>
           ) : null}
         </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => setOpenId(null)}
-            className="flex items-center gap-1 self-start text-xs text-muted hover:text-ink"
-          >
-            <ArrowLeft size={12} aria-hidden />
-            All packs
-          </button>
-          {pack.isPending ? <p className="text-[13px] text-muted">Loading the pack…</p> : null}
+          <div>
+            <Button kind="ghost" size="sm" icon={ArrowLeft} onClick={() => setOpenId(null)}>
+              All packs
+            </Button>
+          </div>
+          {pack.isPending ? <p className="text-body-sm text-muted">Loading the pack…</p> : null}
           {pack.isError ? (
-            <p role="alert" className="text-xs text-danger-ink">
-              {problemText(pack.error)}{" "}
-              <button type="button" onClick={() => pack.refetch()} className="underline">
-                Try again
-              </button>
-            </p>
+            <Alert
+              kind="danger"
+              actions={
+                <Button size="sm" onClick={() => pack.refetch()}>
+                  Try again
+                </Button>
+              }
+            >
+              {problemText(pack.error)}
+            </Alert>
           ) : null}
           {pack.data ? (
             <div className="flex flex-col gap-3">
-              <p className="border-l-4 border-l-agent-solid pl-3 text-[13px] font-medium text-ink">
+              <p className="border-l-4 border-l-agent-solid pl-3 text-body-sm font-medium text-ink">
                 {pack.data.question}
               </p>
-              <p className="text-xs text-muted">
+              <p className="text-caption text-muted">
                 By the Research agent, {packDate(pack.data.createdAt)}. It adds{" "}
                 {pack.data.facts.length} {pack.data.facts.length === 1 ? "fact" : "facts"} and their
                 sources after the paragraph where your cursor is, or at the end if you have not
@@ -129,22 +140,23 @@ export function ResearchDrawer({
                 before you publish.
               </p>
               {nodes.length === 0 ? (
-                <p role="status" className="text-[13px] text-muted">
+                <p role="status" className="text-body-sm text-muted">
                   This pack has no confirmed fact to add.
                 </p>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDone(onInsert(nodes));
-                  }}
-                  className={BUTTON}
-                >
-                  Add facts to the post
-                </button>
+                <div>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setDone(onInsert(nodes));
+                    }}
+                  >
+                    Add facts to the post
+                  </Button>
+                </div>
               )}
               {done ? (
-                <p role="status" className="text-xs text-muted">
+                <p role="status" className="text-caption text-muted">
                   {done === "cursor"
                     ? "Added after the paragraph where your cursor was."
                     : "Added at the end of your text."}

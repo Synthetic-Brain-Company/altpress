@@ -1,7 +1,5 @@
+import { Button } from "@altpress/ui";
 import { ArrowDown, Check, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
-
-const NOTE_BUTTON =
-  "flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-control bg-raised px-2 text-xs font-medium text-ink hover:bg-hover";
 
 /** The warning before publishing. It says how many parts hold agent text (D-131). */
 export function publishWarning(blocks: number): string {
@@ -53,7 +51,7 @@ export function AgentTextNote({
       }
     >
       <p
-        className={`flex flex-1 items-center gap-1.5 text-xs ${publishing ? "text-ink" : "text-muted"}`}
+        className={`flex flex-1 items-center gap-1.5 text-caption ${publishing ? "text-ink" : "text-muted"}`}
         role={publishing ? "status" : undefined}
       >
         <Sparkles size={12} aria-hidden className="shrink-0 text-agent-solid" />
@@ -63,42 +61,38 @@ export function AgentTextNote({
           : "The teal bar marks words an agent wrote. It goes when you edit those words."}
       </p>
       {publishing ? (
-        <button type="button" onClick={onShowFirst} className={NOTE_BUTTON}>
-          <ArrowDown size={12} aria-hidden />
+        <Button size="sm" icon={ArrowDown} onClick={onShowFirst}>
           {blocks === 1 ? "Show it" : "Show the first one"}
-        </button>
+        </Button>
       ) : null}
       {publishing && blocks > 1 ? (
         <>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            icon={ChevronUp}
             onClick={onPrevious}
             aria-label="Previous part with agent text"
-            className={NOTE_BUTTON}
           >
-            <ChevronUp size={12} aria-hidden />
             Previous
-          </button>
+          </Button>
           {position > 0 ? (
-            <span aria-live="polite" className="shrink-0 whitespace-nowrap text-xs text-muted">
+            <span aria-live="polite" className="shrink-0 whitespace-nowrap text-caption text-muted">
               {positionText(position, blocks)}
             </span>
           ) : null}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            icon={ChevronDown}
             onClick={onNext}
             aria-label="Next part with agent text"
-            className={NOTE_BUTTON}
           >
-            <ChevronDown size={12} aria-hidden />
             Next
-          </button>
+          </Button>
         </>
       ) : null}
-      <button type="button" onClick={onAccept} className={NOTE_BUTTON}>
-        <Check size={12} aria-hidden />
+      <Button size="sm" icon={Check} onClick={onAccept}>
         Accept agent text
-      </button>
+      </Button>
     </div>
   );
 }

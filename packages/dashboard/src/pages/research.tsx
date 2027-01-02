@@ -1,10 +1,22 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  InlineError,
+  Input,
+  Page,
+  PageHeader,
+  SectionHeader,
+  Textarea,
+} from "@altpress/ui";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   CircleCheck,
   ExternalLink,
-  Loader,
   RotateCcw,
   Search,
   Sparkles,
@@ -31,30 +43,25 @@ import { ApiProblem } from "../lib/settings-api";
 import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
 
-const FIELD =
-  "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const TEXTAREA =
-  "w-full rounded-md border border-control bg-raised px-2 py-1.5 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const SECONDARY_BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const MAIN_BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50";
-const CARD = "rounded-lg border border-subtle bg-raised p-4 shadow-1";
-
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
 }
 
-function Problem({ children }: { children: React.ReactNode }) {
+/** A load that failed, with a way to try again. */
+function LoadProblem({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <p
-      role="alert"
-      className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
+    <Alert
+      kind="danger"
+      actions={
+        <Button size="sm" onClick={retry}>
+          Try again
+        </Button>
+      }
     >
-      {children}
-    </p>
+      {problemText(error)}
+    </Alert>
   );
 }
 
@@ -90,76 +97,71 @@ function KeyCard() {
   }
 
   return (
-    <section aria-labelledby="exa-key" className={CARD}>
-      <h2 id="exa-key" className="text-base font-semibold">
-        Exa key
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">
-        The Research agent searches the web with Exa, using your own Exa account. Searches are paid
-        to Exa, and they also count against the agent's monthly budget on the Agents page. The key
-        is saved encrypted and is never shown again.
-      </p>
-      {status.isPending ? <p className="mt-3 text-[13px] text-muted">Checking the key…</p> : null}
-      {status.isError ? (
-        <Problem>
-          {problemText(status.error)}{" "}
-          <button type="button" onClick={() => status.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
-      ) : null}
-      {status.isSuccess ? (
-        <>
-          <p className="mt-3 flex items-center gap-1.5 text-[13px]">
-            {status.data.saved ? (
-              <>
-                <CircleCheck size={14} aria-hidden className="text-success-ink" />
-                Key saved. It ends in {status.data.lastFour}.
-              </>
-            ) : (
-              <>
-                <TriangleAlert size={14} aria-hidden />
-                No key saved yet. The Research agent cannot search without one.
-              </>
-            )}
-          </p>
-          <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
-            <div className="min-w-[16rem] flex-1">
-              <label htmlFor="exa-key-input" className="mb-1 block text-xs font-medium">
-                {status.data.saved ? "Replace the key" : "Exa API key"}
-              </label>
-              <input
-                id="exa-key-input"
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-                className={FIELD}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={save.isPending || typed.trim() === ""}
-              className={SECONDARY_BUTTON}
-            >
-              Save key
-            </button>
-            {status.data.saved ? (
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate()}
-                className={SECONDARY_BUTTON}
-              >
-                Remove key
-              </button>
+    <section aria-labelledby="exa-key">
+      <Card agent>
+        <CardHeader
+          id="exa-key"
+          as="h2"
+          title="Exa key"
+          note="The Research agent searches the web with Exa, using your own Exa account. Searches are paid to Exa, and they also count against the agent's monthly budget on the Agents page. The key is saved encrypted and is never shown again."
+        />
+        {status.isPending ? <p className="text-body-sm text-muted">Checking the key…</p> : null}
+        {status.isError ? (
+          <LoadProblem error={status.error} retry={() => status.refetch()} />
+        ) : null}
+        {status.isSuccess ? (
+          <>
+            <p className="flex items-center gap-2 text-body-sm">
+              {status.data.saved ? (
+                <>
+                  <CircleCheck size={16} aria-hidden className="text-success-ink" />
+                  Key saved. It ends in {status.data.lastFour}.
+                </>
+              ) : (
+                <>
+                  <TriangleAlert size={16} aria-hidden />
+                  No key saved yet. The Research agent cannot search without one.
+                </>
+              )}
+            </p>
+            <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3">
+              <div className="min-w-64 flex-1">
+                <Field
+                  label={status.data.saved ? "Replace the key" : "Exa API key"}
+                  htmlFor="exa-key-input"
+                >
+                  <Input
+                    id="exa-key-input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                </Field>
+              </div>
+              <Button type="submit" disabled={save.isPending || typed.trim() === ""}>
+                Save key
+              </Button>
+              {status.data.saved ? (
+                <Button disabled={remove.isPending} onClick={() => remove.mutate()}>
+                  Remove key
+                </Button>
+              ) : null}
+            </form>
+            {save.isError ? (
+              <div className="mt-2">
+                <InlineError>{problemText(save.error)}</InlineError>
+              </div>
             ) : null}
-          </form>
-          {save.isError ? <Problem>{problemText(save.error)}</Problem> : null}
-          {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
-        </>
-      ) : null}
+            {remove.isError ? (
+              <div className="mt-2">
+                <InlineError>{problemText(remove.error)}</InlineError>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -196,88 +198,89 @@ function SourceLinks({ pack, numbers }: { pack: ResearchPack; numbers: number[] 
 
 export function PackView({ pack }: { pack: ResearchPack }) {
   return (
-    <section aria-labelledby="pack-title" className={`${CARD} border-l-4 border-l-agent-solid`}>
-      <div className="flex items-start gap-3">
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-agent-solid text-on-agent"
-          aria-hidden
-        >
-          <Sparkles size={14} />
-        </span>
-        <div>
-          <h2 id="pack-title" className="text-base font-semibold">
-            {pack.question}
-          </h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Research pack by the Research agent, {packDate(pack.createdAt)}. Check every claim
-            before you use it.
-          </p>
+    <section aria-labelledby="pack-title">
+      <Card agent>
+        <div className="flex items-start gap-3">
+          <span
+            className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-agent-solid text-on-agent"
+            aria-hidden
+          >
+            <Sparkles size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <CardHeader
+              id="pack-title"
+              as="h2"
+              title={pack.question}
+              note={`Research pack by the Research agent, ${packDate(pack.createdAt)}. Check every claim before you use it.`}
+            />
+          </div>
         </div>
-      </div>
 
-      <h3 className="mt-4 text-[13px] font-semibold">Summary</h3>
-      <p className="mt-1 text-[13px]">{pack.summary}</p>
+        <h3 className="mt-4 text-body font-semibold">Summary</h3>
+        <p className="mt-1 text-body">{pack.summary}</p>
 
-      <h3 className="mt-4 text-[13px] font-semibold">Key facts</h3>
-      {pack.facts.length === 0 ? (
-        <p className="mt-1 text-[13px] text-muted">No fact could be tied to a source.</p>
-      ) : (
-        <ul className="mt-1 list-disc space-y-1.5 pl-5 text-[13px]">
-          {pack.facts.map((fact) => (
-            <li key={fact.text}>
-              {fact.text}
-              <SourceLinks pack={pack} numbers={fact.sources} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {pack.unconfirmed.length > 0 ? (
-        <>
-          <h3 className="mt-4 flex items-center gap-1.5 text-[13px] font-semibold">
-            <TriangleAlert size={14} aria-hidden />
-            Could not confirm
-          </h3>
-          <p className="mt-0.5 text-xs text-muted">
-            No source backs these claims. Do not use them without checking.
-          </p>
-          <ul className="mt-1 list-disc space-y-1.5 pl-5 text-[13px]">
-            {pack.unconfirmed.map((claim) => (
-              <li key={claim}>{claim}</li>
+        <h3 className="mt-4 text-body font-semibold">Key facts</h3>
+        {pack.facts.length === 0 ? (
+          <p className="mt-1 text-body text-muted">No fact could be tied to a source.</p>
+        ) : (
+          <ul className="mt-1 list-disc space-y-2 pl-5 text-body">
+            {pack.facts.map((fact) => (
+              <li key={fact.text}>
+                {fact.text}
+                <SourceLinks pack={pack} numbers={fact.sources} />
+              </li>
             ))}
           </ul>
-        </>
-      ) : null}
+        )}
 
-      <h3 className="mt-4 text-[13px] font-semibold">Sources</h3>
-      <ol className="mt-1 space-y-1 text-[13px]">
-        {pack.sources.map((source) => {
-          const href = safeHref(source.url);
-          return (
-            <li key={source.n} className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-muted">[{source.n}]</span>
-              {href === "" ? (
-                <span>{sourceName(source)}</span>
-              ) : (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-accent-ink underline"
-                >
-                  {sourceName(source)}
-                  <ExternalLink size={12} aria-hidden />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              )}
-              <span className="text-xs text-muted">
-                {sourceHost(source.url)}
-                {source.publishedDate ? `, ${packDate(source.publishedDate)}` : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+        {pack.unconfirmed.length > 0 ? (
+          <>
+            <h3 className="mt-4 flex items-center gap-2 text-body font-semibold">
+              <TriangleAlert size={16} aria-hidden />
+              Could not confirm
+            </h3>
+            <p className="mt-1 text-caption text-muted">
+              No source backs these claims. Do not use them without checking.
+            </p>
+            <ul className="mt-1 list-disc space-y-2 pl-5 text-body">
+              {pack.unconfirmed.map((claim) => (
+                <li key={claim}>{claim}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        <h3 className="mt-4 text-body font-semibold">Sources</h3>
+        <ol className="mt-1 space-y-1 text-body">
+          {pack.sources.map((source) => {
+            const href = safeHref(source.url);
+            return (
+              <li key={source.n} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-muted">[{source.n}]</span>
+                {href === "" ? (
+                  <span>{sourceName(source)}</span>
+                ) : (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-accent-ink underline"
+                  >
+                    {sourceName(source)}
+                    <ExternalLink size={12} aria-hidden />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                )}
+                <span className="text-caption text-muted">
+                  {sourceHost(source.url)}
+                  {source.publishedDate ? `, ${packDate(source.publishedDate)}` : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
     </section>
   );
 }
@@ -318,37 +321,39 @@ export function DeletePack({
   if (!confirming) {
     return (
       <div>
-        <button type="button" onClick={() => setConfirming(true)} className={SECONDARY_BUTTON}>
-          <Trash2 size={14} aria-hidden />
+        <Button icon={Trash2} onClick={() => setConfirming(true)}>
           Delete this pack
-        </button>
+        </Button>
       </div>
     );
   }
   return (
-    <section
-      aria-label="Confirm delete"
-      className="rounded-md border border-danger-border bg-danger-tint p-3"
-    >
-      <p className="text-[13px] text-danger-ink">
-        Delete this pack? It goes to the trash for 30 days. After that it is deleted for good. Words
-        you already added to a post stay in the post.
-      </p>
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-danger-border bg-raised px-3 text-[13px] font-medium text-danger-ink disabled:opacity-70"
-        >
-          <Trash2 size={14} aria-hidden />
-          {remove.isPending ? "Deleting…" : "Delete pack"}
-        </button>
-        <button type="button" onClick={() => setConfirming(false)} className={SECONDARY_BUTTON}>
-          Keep pack
-        </button>
-      </div>
-      {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
+    <section aria-label="Confirm delete">
+      <Alert kind="danger" role="status">
+        <p>
+          Delete this pack? It goes to the trash for 30 days. After that it is deleted for good.
+          Words you already added to a post stay in the post.
+        </p>
+        <div className="mt-3 flex gap-2">
+          <Button
+            kind="danger"
+            size="sm"
+            icon={Trash2}
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            {remove.isPending ? "Deleting…" : "Delete pack"}
+          </Button>
+          <Button size="sm" onClick={() => setConfirming(false)}>
+            Keep pack
+          </Button>
+        </div>
+        {remove.isError ? (
+          <div className="mt-2">
+            <InlineError>{problemText(remove.error)}</InlineError>
+          </div>
+        ) : null}
+      </Alert>
     </section>
   );
 }
@@ -364,49 +369,39 @@ function Earlier({ onOpen, openId }: { onOpen: (id: string) => void; openId: str
 
   return (
     <section aria-labelledby="earlier-packs">
-      <h2 id="earlier-packs" className="text-[13px] font-medium text-muted">
-        Earlier packs
-      </h2>
-      {list.isPending ? <p className="mt-2 text-[13px] text-muted">Loading packs…</p> : null}
-      {list.isError ? (
-        <Problem>
-          {problemText(list.error)}{" "}
-          <button type="button" onClick={() => list.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
-      ) : null}
+      <SectionHeader id="earlier-packs" title="Earlier packs" />
+      {list.isPending ? <p className="text-body-sm text-muted">Loading packs…</p> : null}
+      {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
-        <p className="mt-2 text-[13px] text-muted">
+        <p className="text-body-sm text-muted">
           No packs yet. Ask a question above and the first pack will show here.
         </p>
       ) : null}
       {items.length > 0 ? (
-        <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(item.id)}
-                aria-current={item.id === openId ? "true" : undefined}
-                className="block w-full px-3 py-2 text-left hover:bg-hover"
-              >
-                <span className="block text-[13px] font-medium">{item.question}</span>
-                <span className="block text-xs text-muted">{packDate(item.createdAt)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Card padding="none">
+          <ul className="divide-y divide-subtle">
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(item.id)}
+                  aria-current={item.id === openId ? "true" : undefined}
+                  className="block w-full px-4 py-3 text-left hover:bg-hover"
+                >
+                  <span className="block text-body font-medium">{item.question}</span>
+                  <span className="block text-caption text-muted">{packDate(item.createdAt)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
       {list.hasNextPage ? (
-        <button
-          type="button"
-          disabled={list.isFetchingNextPage}
-          onClick={() => list.fetchNextPage()}
-          className={`${SECONDARY_BUTTON} mt-2`}
-        >
-          Show more
-        </button>
+        <div className="mt-3">
+          <Button size="sm" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+            Show more
+          </Button>
+        </div>
       ) : null}
     </section>
   );
@@ -439,23 +434,15 @@ export function ResearchTrash() {
 
   return (
     <section aria-labelledby="deleted-packs">
-      <h2 id="deleted-packs" className="text-[13px] font-medium text-muted">
-        Recently deleted
-      </h2>
-      <p className="mt-1 text-xs text-muted">
-        A deleted pack stays here for 30 days. You can bring it back until then.
-      </p>
-      {list.isPending ? <p className="mt-2 text-[13px] text-muted">Loading…</p> : null}
-      {list.isError ? (
-        <Problem>
-          {problemText(list.error)}{" "}
-          <button type="button" onClick={() => list.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
-      ) : null}
+      <SectionHeader
+        id="deleted-packs"
+        title="Recently deleted"
+        description="A deleted pack stays here for 30 days. You can bring it back until then."
+      />
+      {list.isPending ? <p className="text-body-sm text-muted">Loading…</p> : null}
+      {list.isError ? <LoadProblem error={list.error} retry={() => list.refetch()} /> : null}
       {list.isSuccess && items.length === 0 ? (
-        <p className="mt-2 text-[13px] text-muted">No deleted packs.</p>
+        <p className="text-body-sm text-muted">No deleted packs.</p>
       ) : null}
       {items.length > 0 ? (
         <EmptyTrash
@@ -465,46 +452,51 @@ export function ResearchTrash() {
         />
       ) : null}
       {items.length > 0 ? (
-        <ul className="mt-2 divide-y divide-subtle rounded-lg border border-subtle bg-raised">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
-              <span className="min-w-0">
-                <span className="block text-[13px] font-medium">{item.question}</span>
-                <span className="block text-xs text-muted">
-                  Deleted {packDate(item.deletedAt)}. Deleted for good on {packDate(item.purgeAt)}.
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-wrap items-start justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={restore.isPending}
-                  onClick={() => restore.mutate(item.id)}
-                  aria-label={`Restore the pack: ${item.question}`}
-                  className={SECONDARY_BUTTON}
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  Restore
-                </button>
-                <DeleteForGood
-                  name={item.question}
-                  remove={() => researchApi.purge(item.id)}
-                  onRemoved={() => client.invalidateQueries({ queryKey: ["research-trash"] })}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3">
+          <Card padding="none">
+            <ul className="divide-y divide-subtle">
+              {items.map((item) => (
+                <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block text-body font-medium">{item.question}</span>
+                    <span className="block text-caption text-muted">
+                      Deleted {packDate(item.deletedAt)}. Deleted for good on{" "}
+                      {packDate(item.purgeAt)}.
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-wrap items-start justify-end gap-2">
+                    <Button
+                      size="sm"
+                      icon={RotateCcw}
+                      disabled={restore.isPending}
+                      onClick={() => restore.mutate(item.id)}
+                      aria-label={`Restore the pack: ${item.question}`}
+                    >
+                      Restore
+                    </Button>
+                    <DeleteForGood
+                      name={item.question}
+                      remove={() => researchApi.purge(item.id)}
+                      onRemoved={() => client.invalidateQueries({ queryKey: ["research-trash"] })}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
       ) : null}
-      {restore.isError ? <Problem>{problemText(restore.error)}</Problem> : null}
+      {restore.isError ? (
+        <div className="mt-2">
+          <InlineError>{problemText(restore.error)}</InlineError>
+        </div>
+      ) : null}
       {list.hasNextPage ? (
-        <button
-          type="button"
-          disabled={list.isFetchingNextPage}
-          onClick={() => list.fetchNextPage()}
-          className={`${SECONDARY_BUTTON} mt-2`}
-        >
-          Show more
-        </button>
+        <div className="mt-3">
+          <Button size="sm" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+            Show more
+          </Button>
+        </div>
       ) : null}
     </section>
   );
@@ -549,68 +541,72 @@ export function Research() {
   }
 
   return (
-    <div className="px-(--page-pad-x) py-(--page-pad-y)">
-      <Link to="/agents" className="inline-flex items-center gap-1 text-[13px] text-accent-ink">
-        <ArrowLeft size={14} aria-hidden />
-        Agents
-      </Link>
-      <h1 className="mt-2 text-2xl leading-8 font-semibold tracking-[-0.01em]">Research</h1>
-      <p className="mt-1 max-w-xl text-[13px] text-muted">
-        Ask a question and the Research agent reads web pages and writes a short pack. Every fact
-        has a link. It only reads. It never publishes, sends or deletes anything.
-      </p>
+    <Page>
+      <PageHeader
+        title="Research"
+        back={
+          <Link to="/agents" className="inline-flex items-center gap-1.5 underline">
+            <ArrowLeft size={14} aria-hidden />
+            Agents
+          </Link>
+        }
+        description="Ask a question and the Research agent reads web pages and writes a short pack. Every fact has a link. It only reads. It never publishes, sends or deletes anything."
+      />
 
-      <div className="mt-4 grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <KeyCard />
 
-        <section aria-labelledby="ask-title" className={CARD}>
-          <h2 id="ask-title" className="text-base font-semibold">
-            Ask a question
-          </h2>
-          <form onSubmit={submit} className="mt-3">
-            <label htmlFor="research-question" className="mb-1 block text-xs font-medium">
-              Your question
-            </label>
-            <textarea
-              id="research-question"
-              rows={3}
-              value={question}
-              maxLength={QUESTION_MAX * 2}
-              aria-describedby="research-help"
-              aria-invalid={length > QUESTION_MAX}
-              onChange={(event) => setQuestion(event.target.value)}
-              className={TEXTAREA}
-            />
-            <p
-              id="research-help"
-              className={`mt-1 text-xs ${length > QUESTION_MAX ? "text-danger-ink" : "text-muted"}`}
-            >
-              {length > QUESTION_MAX
-                ? `This is ${length - QUESTION_MAX} characters too long.`
-                : `Use 3 to ${QUESTION_MAX} characters. Ask about one story at a time.`}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={!valid || ask.isPending} className={MAIN_BUTTON}>
+        <section aria-labelledby="ask-title">
+          <Card agent>
+            <CardHeader id="ask-title" as="h2" title="Ask a question" />
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <Field
+                label="Your question"
+                htmlFor="research-question"
+                help={`Use 3 to ${QUESTION_MAX} characters. Ask about one story at a time.`}
+                error={
+                  length > QUESTION_MAX
+                    ? `This is ${length - QUESTION_MAX} characters too long.`
+                    : undefined
+                }
+              >
+                <Textarea
+                  id="research-question"
+                  rows={3}
+                  value={question}
+                  maxLength={QUESTION_MAX * 2}
+                  aria-invalid={length > QUESTION_MAX}
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
+              </Field>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="submit"
+                  kind="primary"
+                  icon={Search}
+                  busy={ask.isPending}
+                  disabled={!valid}
+                >
+                  {ask.isPending ? "Researching" : "Run research"}
+                </Button>
                 {ask.isPending ? (
-                  <Loader size={14} aria-hidden className="animate-spin" />
-                ) : (
-                  <Search size={14} aria-hidden />
-                )}
-                {ask.isPending ? "Researching" : "Run research"}
-              </button>
-              {ask.isPending ? (
-                <p role="status" className="text-[13px] text-muted">
-                  Searching and reading pages. This can take up to half a minute. Please stay on
-                  this page.
-                </p>
-              ) : null}
-            </div>
-          </form>
-          {ask.isError ? <Problem>{problemText(ask.error)}</Problem> : null}
+                  <p role="status" className="text-body-sm text-muted">
+                    Searching and reading pages. This can take up to half a minute. Please stay on
+                    this page.
+                  </p>
+                ) : null}
+              </div>
+            </form>
+            {ask.isError ? (
+              <div className="mt-2">
+                <InlineError>{problemText(ask.error)}</InlineError>
+              </div>
+            ) : null}
+          </Card>
         </section>
 
-        {open.isPending ? <p className="text-[13px] text-muted">Opening the pack…</p> : null}
-        {open.isError ? <Problem>{problemText(open.error)}</Problem> : null}
+        {open.isPending ? <p className="text-body-sm text-muted">Opening the pack…</p> : null}
+        {open.isError ? <InlineError>{problemText(open.error)}</InlineError> : null}
         {shown ? <PackView pack={shown} /> : null}
         {shown ? (
           <DeletePack
@@ -625,6 +621,6 @@ export function Research() {
         <Earlier onOpen={(id) => open.mutate(id)} openId={openId} />
         <ResearchTrash />
       </div>
-    </div>
+    </Page>
   );
 }

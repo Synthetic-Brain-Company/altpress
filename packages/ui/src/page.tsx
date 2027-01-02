@@ -54,11 +54,14 @@ export function PageHeader({
 
 /** A title for a part of a page, or (with `inCard`) for a part of a card. */
 export function SectionHeader({
+  id,
   title,
   description,
   actions,
   inCard,
 }: {
+  /** For `aria-labelledby` on the section around it. */
+  id?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -67,7 +70,9 @@ export function SectionHeader({
   return (
     <div className="mb-3 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h2 className={inCard ? "text-heading-sm" : "text-heading-md"}>{title}</h2>
+        <h2 id={id} className={inCard ? "text-heading-sm" : "text-heading-md"}>
+          {title}
+        </h2>
         {description ? <p className="mt-1 text-body-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

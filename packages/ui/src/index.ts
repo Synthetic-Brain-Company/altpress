@@ -3,6 +3,8 @@ export { Button, type ButtonKind, type ButtonSize, buttonClass, IconButton } fro
 export { Card, CardHeader } from "./card";
 export { type Column, DataTable, DescriptionList, List, Pager } from "./data";
 export { Checkbox, Field, Input, SearchInput, Select, Switch, Textarea } from "./fields";
+export { FileButton } from "./file-button";
+export { Kbd } from "./kbd";
 export { Dialog, Drawer } from "./overlay";
 export { Page, PageHeader, SectionHeader } from "./page";
 export { RowMenu, RowMenuItem, RowMenuSeparator } from "./row-menu";

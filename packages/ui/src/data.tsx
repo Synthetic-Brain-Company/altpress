@@ -31,7 +31,13 @@ export function DataTable<Row>({
   rowKey: (row: Row) => string;
 }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-subtle bg-raised">
+    <section
+      aria-label={`${label}, scrolls sideways`}
+      // A box that scrolls must be reachable with the keyboard, even when no row holds a link.
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: the scroll box is a labelled region
+      tabIndex={0}
+      className="relative overflow-x-auto rounded-lg border border-subtle bg-raised"
+    >
       <table
         aria-label={label}
         className="w-full min-w-[44rem] table-fixed border-collapse text-left text-body"
@@ -79,7 +85,7 @@ export function DataTable<Row>({
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 

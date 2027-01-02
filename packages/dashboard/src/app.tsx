@@ -12,7 +12,7 @@ import { createContext, useContext, useRef, useState } from "react";
 import { BottomBar } from "./components/bottom-bar";
 import { PhoneMenu } from "./components/phone-menu";
 import { Sidebar } from "./components/sidebar";
-import { Topbar } from "./components/topbar";
+import { type ParentPath, Topbar } from "./components/topbar";
 import { approvalsApi } from "./lib/approvals";
 import { authClient } from "./lib/auth-client";
 import { settingsApi } from "./lib/settings-api";
@@ -78,6 +78,14 @@ const TITLES = {
   "/settings/keys": "Settings › Agent keys and API",
   "/help": "Help and docs",
 } as const;
+
+/** The screen an earlier step of the title links to: the first part of the address. */
+function parentOf(path: string): ParentPath | undefined {
+  const first = `/${path.split("/")[1] ?? ""}`;
+  return ["/posts", "/newsletter", "/subscribers", "/agents", "/settings"].includes(first)
+    ? (first as ParentPath)
+    : undefined;
+}
 
 function useSession() {
   return useQuery({
@@ -153,7 +161,7 @@ function Frame() {
     <div className="flex h-dvh overflow-hidden">
       <Sidebar {...sidebar} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Topbar title={title} newPost={inEditor ? undefined : newPost} />
+        <Topbar title={title} parent={parentOf(path)} newPost={inEditor ? undefined : newPost} />
         {/* "relative" makes the page area the box that absolute items (hidden screen-reader words
             in table rows) belong to, so they are clipped by it and cannot stretch the window. */}
         <main data-app-main className="relative min-h-0 flex-1 overflow-y-auto">

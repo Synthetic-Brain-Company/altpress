@@ -8,11 +8,13 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 |---|---|---|
 | `Page` | Wraps every screen: side space 32 px (16 px on a phone), top and bottom 24 px, one width | `width`: `wide` (1280), `form` (720), `full` |
 | `PageHeader` | The one 24 px title, with a back link, a line of help, a status line and buttons | `title`, `back`, `description`, `meta`, `actions` |
-| `SectionHeader` | A 20 px title for a part of a page, or 16 px inside a card | `title`, `description`, `actions`, `inCard` |
+| `SectionHeader` | A 20 px title for a part of a page, or 16 px inside a card | `id`, `title`, `description`, `actions`, `inCard` |
 | `Button` | Five kinds, three sizes (32, 36, 40 px) | `kind`: primary, secondary, ghost, danger, agent. `size`, `icon`, `busy`. `buttonClass({ kind, size })` gives a link the same look |
 | `IconButton` | A square ghost button. Always has a spoken name and a tooltip | `label`, `icon`, `size` |
 | `Field` | Label, control, then help text or an error | `label`, `htmlFor`, `help`, `error` |
-| `Input`, `Select`, `Textarea` | 36 px controls with 16 px text on a phone | the usual element props |
+| `Input`, `Select`, `Textarea` | 36 px controls with 16 px text on a phone. A control that is off is faded with `not-enabled:`, so its class string never holds the word "disabled" | the usual element props |
+| `FileButton` | A button that opens the file picker. The real input is hidden, the label is drawn as a small secondary button with an upload icon | `id`, `accept`, `onFile` |
+| `Kbd` | A key name such as "A" or "Ctrl K" | `onAccent` for use inside a main button |
 | `SearchInput` | A search box with a magnifying glass | `aria-label`, `placeholder`, `value`, `onChange` |
 | `Switch` | An on and off setting that saves at once | `checked`, `onChange`, `label` |
 | `Checkbox` | For picking items in a list | the usual input props |
@@ -20,7 +22,7 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 | `Tabs` | Underline tabs for views of the same list. Arrow keys move | `label`, `tabs` (with `count`), `value`, `onChange` |
 | `SideNav` | The left menu. Settings only | `label`, `items`, `value`, `onChange` |
 | `Segmented` | Two to four options that change how something is shown | `label`, `options`, `value`, `onChange` |
-| `DataTable` | An outlined box with a shaded header row and 48 px rows. Long text is cut with an ellipsis | `label`, `columns`, `rows`, `rowKey`. A column has `width`, `align`, `headerHidden` and `wrap` |
+| `DataTable` | An outlined box with a shaded header row and 48 px rows. Long text is cut with an ellipsis. The box scrolls sideways on a phone and can be focused with Tab | `label`, `columns`, `rows`, `rowKey`. A column has `width`, `align`, `headerHidden` and `wrap` |
 | `Pager` | Under a table: "1 to 10 of 42" with Previous and Next | `summary`, `canPrevious`, `canNext`, `onPrevious`, `onNext` |
 | `List` | Short list with 40 px rows | `items` |
 | `DescriptionList` | Key and value pairs | `items` |
@@ -38,4 +40,4 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 - **Spacing.** The app's root font is 14 px, so one Tailwind step is 3.5 px and `px-3` is about 10.5 px, not 12 px. Heights, widths, side space and layers are exact, because they read the tokens. Inside spacing is settled when the screens move onto the parts.
 - **Drawer and Dialog** close with Escape, move focus in, and give focus back. They do not trap the Tab key yet. That comes with PR 7, when the real drawers move over.
 - **DataTable** has no sticky header, row click or tick boxes yet. The list screens do not need them today.
-- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, and Help. Everything else moves over in PRs 5 to 8.
+- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, Help, Agents, Research, Newsletter writing, the activity log, Approvals, Import and export (and the four import flows and the confirm emails), the side menu and the top bar. Settings, the editor and its drawers, the sign-in and the setup wizard move over in PRs 6 to 8.
