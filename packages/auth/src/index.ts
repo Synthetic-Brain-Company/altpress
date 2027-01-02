@@ -8,7 +8,7 @@ import {
   user,
   verification,
 } from "@altpress/db";
-import type { EmailProvider } from "@altpress/email";
+import { type EmailProvider, renderTransactional } from "@altpress/email";
 import { generateId } from "@altpress/ids";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
@@ -105,6 +105,16 @@ export function createAuth(options: AuthOptions) {
           await email.send({
             to: address,
             subject: "Your sign-in link",
+            html: await renderTransactional({
+              siteName: options.siteName ?? "AltPress",
+              preview: "Your sign-in link",
+              heading: "Sign in",
+              paragraphs: [
+                `Tap the button to sign in. It works once and stops working after ${MAGIC_LINK_MINUTES} minutes.`,
+                "If you did not ask for this, ignore this email. Nobody can sign in without the link.",
+              ],
+              button: { label: "Sign in", url },
+            }),
             text: [
               "Open this link to sign in. It works once and stops working after 15 minutes.",
               "",

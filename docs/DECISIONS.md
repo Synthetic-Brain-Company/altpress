@@ -2228,3 +2228,17 @@ Entry format:
 - **Phone settings menu.** `SideNav` scrolls the open item into view, so the open tab is not cut off.
 - **Not changed.** No font, colour, size or behaviour. No new token, no new package.
 - **Tests.** `tests/e2e/dashboard-polish.spec.ts` (new) and `packages/dashboard/src/pages/empty-posts.test.ts` (new).
+
+## D-182: One look for every AltPress email, built with React Email
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR A of the email redesign).
+
+- **One fixed look.** Every email has the same design for every site and every reader theme. The site accent colour and the theme do not reach email. Both kinds of mail use it: transactional (confirm, sign-in, choices link) and the newsletter.
+- **The frame.** `packages/email/src/templates/frame.tsx`: the site name as text (or the owner's logo when there is one, with the name as alt text), a white card, and a footer with the name, the postal address and a stop link. The colours and fonts are in `look.ts`, the only place that sets them.
+- **The transactional mail.** `renderTransactional` (heading, short paragraphs, one button, a paste-this-address line). The sign-up confirm email, the invite and reminder emails, the "manage your choices" email and the sign-in email now carry this HTML. The plain-text part is unchanged, so no reader or test that uses text sees a difference.
+- **Safe by design.** Words and the site name are React text, so they are escaped. A button address or logo address is used only when it is http or https.
+- **Packages.** Added, with Mridu's OK, to `packages/email` (all MIT): `react`, `react-dom`, `@react-email/render` and the small component packages (`html`, `head`, `preview`, `body`, `container`, `section`, `text`, `heading`, `button`, `link`, `img`). Not the `@react-email/components` bundle: it also loads Tailwind (2 MB) and the Workers test pool could not carry it.
+- **Size.** The Worker bundle grows by about 150 KB compressed (807 KB to 959 KB).
+- **Logo.** The frame shows a logo when one is passed. No setting or upload exists yet, so none is shown. That comes in PR C.
+- **Next.** PR B: the newsletter design and the email preview. PR C: dark mode and the logo setting.
+- **Tests.** `packages/email/src/templates/transactional.test.ts` (new), `apps/worker/test/transactional-html.test.ts` (new, seen failing before the change).

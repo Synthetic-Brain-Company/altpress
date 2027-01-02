@@ -13,6 +13,7 @@ import {
   releaseReminder,
 } from "@altpress/core";
 import { createDb } from "@altpress/db";
+import { renderTransactional } from "@altpress/email";
 import { emailFor } from "./email";
 import { siteOrigin } from "./reader";
 import { siteInfo } from "./site";
@@ -88,6 +89,25 @@ export async function sendInviteBatch(
         subject: reminder
           ? `Reminder: please confirm your subscription to ${siteName}`
           : `Please confirm your subscription to ${siteName}`,
+        html: await renderTransactional({
+          siteName,
+          preview: reminder
+            ? `One reminder about the newsletter of ${siteName}`
+            : `Please confirm your subscription to ${siteName}`,
+          heading: reminder ? "A reminder to confirm" : "Please confirm your subscription",
+          paragraphs: reminder
+            ? [
+                `A few days ago we emailed you about the email newsletter of ${siteName}, and we did not hear back. This is the one reminder.`,
+                "The link works for 48 hours. If you do nothing, you will not get the newsletter, and we will not email you again.",
+              ]
+            : [
+                `${siteName} has a new home for its email newsletter. To keep getting it, confirm below.`,
+                "The link works for 48 hours. If you do not want the newsletter, ignore this email and nothing will happen. You will not get it until you confirm.",
+              ],
+          button: { label: "Confirm my subscription", url: link },
+          postalAddress,
+          stopUrl: stop,
+        }),
         text: reminder
           ? reminderText(siteName, link, stop, postalAddress)
           : `${siteName} has a new home for its email newsletter. To keep getting it, open this link and confirm:\n\n${link}\n\nThe link works for 48 hours. If you do not want the newsletter, ignore this email and nothing will happen. You will not get it until you confirm.\n\nDo not want it? Stop here and we will not email you again:\n${stop}\n\n${siteName}\n${postalAddress}`,
