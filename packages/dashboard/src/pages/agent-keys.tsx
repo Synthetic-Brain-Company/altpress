@@ -1,31 +1,27 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  Checkbox,
+  DataTable,
+  Field,
+  InlineError,
+  Input,
+  SectionHeader,
+  Skeleton,
+  Tag,
+} from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { endOfDay, lastUsedText, mcpAddress, SCOPES, scopeLabel } from "../lib/agent-keys";
-import { type AgentKeyScope, ApiProblem, keysApi } from "../lib/settings-api";
-
-const FIELD =
-  "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const SECONDARY_BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-70";
-const CHIP =
-  "inline-flex items-center gap-1 rounded-full border border-subtle bg-element px-2 py-0.5 text-xs text-ink";
+import { type AgentKey, type AgentKeyScope, ApiProblem, keysApi } from "../lib/settings-api";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
-}
-
-function Problem({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      role="alert"
-      className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-    >
-      {children}
-    </p>
-  );
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -40,44 +36,50 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <button type="button" onClick={copy} className={SECONDARY_BUTTON}>
-      {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+    <Button icon={copied ? Check : Copy} onClick={copy}>
       {copied ? "Copied" : label}
-    </button>
+    </Button>
   );
 }
 
-function ScopeChip({ id }: { id: AgentKeyScope }) {
-  const approval = SCOPES.find((scope) => scope.id === id)?.approval;
+/** A scope as a small label. A lock means the action always waits for approval. */
+function ScopeTag({ locked, children }: { locked?: boolean; children: string }) {
   return (
-    <span className={CHIP}>
-      {approval ? <Lock size={10} aria-hidden /> : null}
-      {scopeLabel(id)}
-    </span>
+    <Tag>
+      <span className="inline-flex items-center gap-1">
+        {locked ? <Lock size={10} aria-hidden /> : null}
+        {children}
+      </span>
+    </Tag>
   );
 }
 
 /** The one place the secret is shown. It is only in this component's memory, and goes when it closes. */
 function NewSecret({ secret, onDone }: { secret: string; onDone: () => void }) {
   return (
-    <section className="mt-4 rounded-lg border border-success-border bg-success-tint p-4">
-      <h2 className="text-base font-semibold text-success-ink">Copy your key now</h2>
-      <p className="mt-0.5 text-[13px] text-ink">
-        This is the only time you will see it. If you lose it, revoke it and make a new one.
-      </p>
-      <div className="mt-3 flex items-center gap-2">
-        <input
-          readOnly
-          aria-label="New key"
-          value={secret}
-          onFocus={(event) => event.currentTarget.select()}
-          className={`${FIELD} [font-feature-settings:'zero','tnum']`}
-        />
-        <CopyButton text={secret} label="Copy key" />
-      </div>
-      <button type="button" onClick={onDone} className={`${SECONDARY_BUTTON} mt-3`}>
-        I have saved it
-      </button>
+    <section aria-label="Your new key">
+      <Alert kind="success">
+        <div className="flex flex-col gap-3">
+          <div>
+            <h3 className="text-heading-sm">Copy your key now</h3>
+            <p className="text-body-sm">
+              This is the only time you will see it. If you lose it, revoke it and make a new one.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              readOnly
+              aria-label="New key"
+              value={secret}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <CopyButton text={secret} label="Copy key" />
+          </div>
+          <div>
+            <Button onClick={onDone}>I have saved it</Button>
+          </div>
+        </div>
+      </Alert>
     </section>
   );
 }
@@ -111,125 +113,156 @@ function NewKeyForm({
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-      <h2 className="text-base font-semibold">New key</h2>
-      <div className="mt-3">
-        <label htmlFor="key-name" className="mb-1 block text-xs font-medium">
-          Name
-        </label>
-        <input
-          id="key-name"
-          value={name}
-          maxLength={60}
-          required
-          placeholder="For example, Claude desktop"
-          onChange={(event) => setName(event.target.value)}
-          className={FIELD}
-        />
-      </div>
-      <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-medium">What it may do</legend>
-        {SCOPES.map((scope) => (
-          <label key={scope.id} className="flex items-start gap-2 py-1 text-[13px]">
-            <input
-              type="checkbox"
-              checked={scopes.includes(scope.id)}
-              onChange={(event) => toggle(scope.id, event.target.checked)}
-              className="mt-0.5 size-4 accent-[var(--accent)]"
+    <Card>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <CardHeader title="New key" />
+        <Field label="Name" htmlFor="key-name">
+          <Input
+            id="key-name"
+            value={name}
+            maxLength={60}
+            required
+            placeholder="For example, Claude desktop"
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <fieldset>
+          <legend className="mb-2 text-body-sm font-medium">What it may do</legend>
+          {SCOPES.map((scope) => (
+            <label
+              key={scope.id}
+              htmlFor={`scope-${scope.id}`}
+              className="flex items-start gap-2 py-1 text-body"
+            >
+              <span className="mt-1">
+                <Checkbox
+                  id={`scope-${scope.id}`}
+                  checked={scopes.includes(scope.id)}
+                  onChange={(event) => toggle(scope.id, event.target.checked)}
+                />
+              </span>
+              <span>
+                {scope.label}
+                <span className="block text-body-sm text-muted">{scope.detail}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <Field label="Stops working on (optional)" htmlFor="key-end">
+          <div className="w-48">
+            <Input
+              id="key-end"
+              type="date"
+              value={endDate}
+              onChange={(event) => setEndDate(event.target.value)}
             />
-            <span>
-              {scope.label}
-              <span className="block text-xs text-muted">{scope.detail}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="mt-3">
-        <label htmlFor="key-end" className="mb-1 block text-xs font-medium">
-          Stops working on (optional)
-        </label>
-        <input
-          id="key-end"
-          type="date"
-          value={endDate}
-          onChange={(event) => setEndDate(event.target.value)}
-          className={`${FIELD} w-48`}
-        />
+          </div>
+        </Field>
+        {create.isError ? <InlineError>{problemText(create.error)}</InlineError> : null}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
+            type="submit"
+            kind="primary"
+            disabled={create.isPending || name.trim() === "" || scopes.length === 0}
+          >
+            {create.isPending ? "Making the key…" : "Make key"}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/** Revoke one key, after a short question. */
+function RevokeCell({ agentKey }: { agentKey: AgentKey }) {
+  const client = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const revoke = useMutation({
+    mutationFn: () => keysApi.revoke(agentKey.id),
+    onSuccess: async () => {
+      setAsking(false);
+      await client.invalidateQueries({ queryKey: ["keys"] });
+    },
+  });
+
+  if (asking) {
+    return (
+      <div className="flex flex-col items-end gap-2">
+        <p className="max-w-48 text-body-sm text-muted">
+          Anything using this key stops working at once.
+        </p>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            kind="danger"
+            disabled={revoke.isPending}
+            onClick={() => revoke.mutate()}
+          >
+            {revoke.isPending ? "Revoking…" : "Revoke key"}
+          </Button>
+          <Button size="sm" onClick={() => setAsking(false)}>
+            Cancel
+          </Button>
+        </div>
+        {revoke.isError ? <InlineError>{problemText(revoke.error)}</InlineError> : null}
       </div>
-      {create.isError ? <Problem>{problemText(create.error)}</Problem> : null}
-      <div className="mt-4 flex gap-2">
-        <button
-          type="submit"
-          disabled={create.isPending || name.trim() === "" || scopes.length === 0}
-          className="flex h-9 items-center rounded-md bg-accent px-4 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
-          {create.isPending ? "Making the key…" : "Make key"}
-        </button>
-        <button type="button" onClick={onCancel} className={SECONDARY_BUTTON}>
-          Cancel
-        </button>
-      </div>
-    </form>
+    );
+  }
+  return (
+    <Button
+      size="sm"
+      kind="ghost"
+      icon={Trash2}
+      onClick={() => {
+        revoke.reset();
+        setAsking(true);
+      }}
+    >
+      Revoke
+      <span className="sr-only"> {agentKey.name}</span>
+    </Button>
   );
 }
 
 /** Settings > Agent keys and API. Keys are made and revoked here, by the owner only. */
 export function AgentKeys({ domain, siteName }: { domain: string; siteName: string }) {
-  const client = useQueryClient();
   const keys = useQuery({ queryKey: ["keys"], queryFn: keysApi.list });
   const [making, setMaking] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
-  const [revoking, setRevoking] = useState<string | null>(null);
-  const revoke = useMutation({
-    mutationFn: (id: string) => keysApi.revoke(id),
-    onSuccess: async () => {
-      setRevoking(null);
-      await client.invalidateQueries({ queryKey: ["keys"] });
-    },
-  });
   const address = mcpAddress(domain);
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">
-            Agent keys and API
-          </h1>
-          <p className="mt-1 text-[13px] text-muted">
-            Let outside tools like Claude, ChatGPT or Zapier work with {siteName}. Each key only
-            does what you allow.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setMaking(true);
-            setSecret(null);
-          }}
-          disabled={making || secret !== null}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
-          <Plus size={14} aria-hidden />
-          New key
-        </button>
-      </div>
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        title="Agent keys and API"
+        description={`Let outside tools like Claude, ChatGPT or Zapier work with ${siteName}. Each key only does what you allow.`}
+        actions={
+          <Button
+            kind="primary"
+            icon={Plus}
+            onClick={() => {
+              setMaking(true);
+              setSecret(null);
+            }}
+            disabled={making || secret !== null}
+          >
+            New key
+          </Button>
+        }
+      />
 
-      <section className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-        <h2 className="text-base font-semibold">MCP server address</h2>
-        <p className="mt-0.5 text-[13px] text-muted">
-          Paste this into Claude or another AI tool, then add a key. The server is not live yet, so
-          tools cannot connect for now.
-        </p>
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            readOnly
-            aria-label="MCP server address"
-            value={address}
-            className={`${FIELD} bg-element`}
+      <section aria-label="MCP server address">
+        <Card>
+          <CardHeader
+            title="MCP server address"
+            note="Paste this into Claude or another AI tool, then add a key. The server is not live yet, so tools cannot connect for now."
           />
-          <CopyButton text={address} label="Copy" />
-        </div>
+          <div className="flex items-center gap-2">
+            <Input readOnly aria-label="MCP server address" value={address} />
+            <CopyButton text={address} label="Copy" />
+          </div>
+        </Card>
       </section>
 
       {secret ? <NewSecret secret={secret} onDone={() => setSecret(null)} /> : null}
@@ -243,130 +276,102 @@ export function AgentKeys({ domain, siteName }: { domain: string; siteName: stri
         />
       ) : null}
 
-      <section className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-        {keys.isPending ? <p className="text-[13px] text-muted">Loading keys…</p> : null}
-        {keys.isError ? (
-          <Problem>
-            {problemText(keys.error)}{" "}
-            <button type="button" onClick={() => keys.refetch()} className="underline">
+      {keys.isPending ? (
+        <>
+          <p className="sr-only">Loading keys…</p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
+      {keys.isError ? (
+        <Alert
+          kind="danger"
+          actions={
+            <Button size="sm" onClick={() => keys.refetch()}>
               Try again
-            </button>
-          </Problem>
-        ) : null}
-        {keys.isSuccess && keys.data.length === 0 ? (
-          <p className="text-[13px] text-muted">
-            No keys yet. Make one when you want a tool to work with your site.
-          </p>
-        ) : null}
-        {keys.isSuccess && keys.data.length > 0 ? (
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-subtle text-xs text-muted">
-                <th scope="col" className="py-1.5 pr-3 font-medium">
-                  Key
-                </th>
-                <th scope="col" className="py-1.5 pr-3 font-medium">
-                  What it may do
-                </th>
-                <th scope="col" className="py-1.5 pr-3 font-medium">
-                  Last used
-                </th>
-                <th scope="col" className="py-1.5 font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {keys.data.map((key) => (
-                <tr key={key.id} className="border-b border-subtle align-top last:border-0">
-                  <td className="py-2 pr-3">
-                    <p className="font-medium">{key.name}</p>
-                    <p className="text-xs text-muted [font-feature-settings:'zero','tnum']">
-                      ap_…{key.lastFour}
-                    </p>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <div className="flex flex-wrap gap-1">
-                      {key.scopes.map((scope) => (
-                        <ScopeChip key={scope} id={scope} />
-                      ))}
-                    </div>
-                    {key.expiresAt ? (
-                      <p className="mt-1 text-xs text-muted">
-                        Stops working{" "}
-                        {new Date(key.expiresAt).toLocaleDateString("en-IN", {
-                          dateStyle: "medium",
-                        })}
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{lastUsedText(key.lastUsedAt)}</td>
-                  <td className="py-2 text-right">
-                    {revoking === key.id ? (
-                      <div className="flex flex-col items-end gap-1">
-                        <p className="max-w-48 text-xs text-muted">
-                          Anything using this key stops working at once.
-                        </p>
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            disabled={revoke.isPending}
-                            onClick={() => revoke.mutate(key.id)}
-                            className="flex h-7 items-center rounded-md border border-danger-border bg-danger-tint px-2 text-xs font-medium text-danger-ink disabled:opacity-70"
-                          >
-                            {revoke.isPending ? "Revoking…" : "Revoke key"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setRevoking(null)}
-                            className="flex h-7 items-center rounded-md border border-control bg-raised px-2 text-xs"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                        {revoke.isError ? <Problem>{problemText(revoke.error)}</Problem> : null}
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          revoke.reset();
-                          setRevoking(key.id);
-                        }}
-                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted hover:bg-hover hover:text-ink"
-                      >
-                        <Trash2 size={12} aria-hidden />
-                        Revoke
-                        <span className="sr-only"> {key.name}</span>
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
-        <p className="mt-3 flex items-center gap-2 border-t border-subtle pt-3 text-xs text-muted">
-          <ShieldCheck size={14} aria-hidden />
-          No key can publish, send email or delete. Those always come to Approvals.
+            </Button>
+          }
+        >
+          {problemText(keys.error)}
+        </Alert>
+      ) : null}
+      {keys.isSuccess && keys.data.length === 0 ? (
+        <p className="text-body-sm text-muted">
+          No keys yet. Make one when you want a tool to work with your site.
         </p>
-      </section>
+      ) : null}
+      {keys.isSuccess && keys.data.length > 0 ? (
+        <DataTable
+          label="Agent keys"
+          rows={keys.data}
+          rowKey={(key) => key.id}
+          columns={[
+            {
+              key: "key",
+              header: "Key",
+              wrap: true,
+              cell: (key) => (
+                <div>
+                  <p className="font-medium">{key.name}</p>
+                  <p className="text-body-sm text-muted [font-feature-settings:'zero','tnum']">
+                    ap_…{key.lastFour}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "scopes",
+              header: "What it may do",
+              wrap: true,
+              cell: (key) => (
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap gap-1">
+                    {key.scopes.map((scope) => (
+                      <ScopeTag
+                        key={scope}
+                        locked={SCOPES.find((item) => item.id === scope)?.approval}
+                      >
+                        {scopeLabel(scope)}
+                      </ScopeTag>
+                    ))}
+                  </div>
+                  {key.expiresAt ? (
+                    <p className="text-body-sm text-muted">
+                      Stops working{" "}
+                      {new Date(key.expiresAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            },
+            { key: "used", header: "Last used", cell: (key) => lastUsedText(key.lastUsedAt) },
+            {
+              key: "actions",
+              header: "Actions",
+              headerHidden: true,
+              align: "right",
+              wrap: true,
+              cell: (key) => <RevokeCell agentKey={key} />,
+            },
+          ]}
+        />
+      ) : null}
+      <p className="flex items-center gap-2 text-body-sm text-muted">
+        <ShieldCheck size={14} aria-hidden />
+        No key can publish, send email or delete. Those always come to Approvals.
+      </p>
 
-      <section className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-        <h2 className="text-base font-semibold">Scopes you can give a key</h2>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {SCOPES.map((scope) => (
-            <span key={scope.id} className={CHIP}>
-              {scope.approval ? <Lock size={10} aria-hidden /> : null}
-              {scope.label}
-              {scope.approval ? ": needs approval" : ""}
-            </span>
-          ))}
-          <span className={CHIP}>
-            <Lock size={10} aria-hidden />
-            Delete anything: always needs approval
-          </span>
-        </div>
+      <section aria-label="Scopes you can give a key">
+        <Card>
+          <CardHeader title="Scopes you can give a key" />
+          <div className="flex flex-wrap gap-2">
+            {SCOPES.map((scope) => (
+              <ScopeTag key={scope.id} locked={scope.approval}>
+                {`${scope.label}${scope.approval ? ": needs approval" : ""}`}
+              </ScopeTag>
+            ))}
+            <ScopeTag locked>Delete anything: always needs approval</ScopeTag>
+          </div>
+        </Card>
       </section>
     </div>
   );

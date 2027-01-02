@@ -1,3 +1,18 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  DataTable,
+  Field,
+  Input,
+  Pill,
+  SectionHeader,
+  Select,
+  Skeleton,
+  Switch,
+  Textarea,
+} from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Lock, TriangleAlert } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -11,38 +26,49 @@ import {
 import { ApiProblem, type BotCheck, settingsApi } from "../lib/settings-api";
 import { defaultNote, topicsApi } from "../lib/topics";
 
-const FIELD =
-  "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const TEXTAREA =
-  "w-full rounded-md border border-control bg-raised px-2 py-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const SECONDARY_BUTTON =
-  "flex h-8 items-center gap-1.5 rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-70";
-
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
 }
 
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+/** One group on this screen: a card with a title, a one-line note and the parts inside. */
+function Block({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-      <h2 className="text-base font-semibold">{title}</h2>
-      {note ? <p className="mt-0.5 text-[13px] text-muted">{note}</p> : null}
-      <div className="mt-3">{children}</div>
+    <section aria-label={title}>
+      <Card>
+        <CardHeader title={title} note={note} />
+        <div className="flex flex-col gap-4">{children}</div>
+      </Card>
     </section>
   );
 }
 
-function Problem({ id, children }: { id?: string; children: ReactNode }) {
+/** A problem with a way to try again, or only the words when there is nothing to retry. */
+function Problem({
+  id,
+  retry,
+  children,
+}: {
+  id?: string;
+  retry?: () => void;
+  children: ReactNode;
+}) {
   return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-    >
-      {children}
-    </p>
+    <div id={id}>
+      <Alert
+        kind="danger"
+        actions={
+          retry ? (
+            <Button size="sm" onClick={retry}>
+              Try again
+            </Button>
+          ) : undefined
+        }
+      >
+        {children}
+      </Alert>
+    </div>
   );
 }
 
@@ -50,18 +76,31 @@ function Problem({ id, children }: { id?: string; children: ReactNode }) {
 function Status({ state }: { state: "connected" | "needs_setup" | "not_connected" }) {
   if (state === "connected") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs font-medium text-success-ink">
-        <CircleCheck size={12} aria-hidden />
+      <Pill tone="success" icon={CircleCheck}>
         Connected
-      </span>
+      </Pill>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-control bg-element px-2 py-0.5 text-xs font-medium text-ink">
-      <TriangleAlert size={12} aria-hidden />
+    <Pill tone="neutral" icon={TriangleAlert}>
       {state === "needs_setup" ? "Needs setup" : "Not connected"}
-    </span>
+    </Pill>
   );
+}
+
+/** A key that was saved. It shows the last four characters and nothing else. */
+function Masked({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-(--control-md) min-w-0 flex-1 items-center gap-2 rounded-md border border-subtle bg-element px-3 text-body text-muted [font-feature-settings:'zero','tnum']">
+      <Lock size={14} aria-hidden />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** A line of text with the name of a thing, in the same type as a key. */
+function Code({ children }: { children: ReactNode }) {
+  return <code className="text-body-sm [font-feature-settings:'zero','tnum']">{children}</code>;
 }
 
 function KeyForm({ connected, onDone }: { connected: boolean; onDone: () => void }) {
@@ -82,39 +121,28 @@ function KeyForm({ connected, onDone }: { connected: boolean; onDone: () => void
   }
 
   return (
-    <form onSubmit={submit} className="mt-3">
-      <label htmlFor="resend-key" className="mb-1 block text-xs font-medium">
-        {connected ? "New API key" : "API key"}
-      </label>
-      <input
-        id="resend-key"
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        required
-        value={apiKey}
-        onChange={(event) => setApiKey(event.target.value)}
-        aria-describedby={save.isError ? "resend-key-problem" : "resend-key-help"}
-        className={FIELD}
-      />
-      <p id="resend-key-help" className="mt-1 text-xs text-muted">
-        Create an API key with full access in Resend and paste it here. We test the key, then store
-        it encrypted.
-      </p>
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field
+        label={connected ? "New API key" : "API key"}
+        htmlFor="resend-key"
+        help="Create an API key with full access in Resend and paste it here. We test the key, then store it encrypted."
+      >
+        <Input
+          id="resend-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={apiKey}
+          onChange={(event) => setApiKey(event.target.value)}
+        />
+      </Field>
       {save.isError ? <Problem id="resend-key-problem">{problemText(save.error)}</Problem> : null}
-      <div className="mt-3 flex gap-2">
-        <button
-          type="submit"
-          disabled={save.isPending || apiKey.trim() === ""}
-          className={SECONDARY_BUTTON}
-        >
+      <div className="flex justify-end gap-2">
+        {connected ? <Button onClick={onDone}>Cancel</Button> : null}
+        <Button type="submit" disabled={save.isPending || apiKey.trim() === ""}>
           {save.isPending ? "Testing the key…" : "Test and save key"}
-        </button>
-        {connected ? (
-          <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
-            Cancel
-          </button>
-        ) : null}
+        </Button>
       </div>
     </form>
   );
@@ -181,41 +209,32 @@ function ResendCard({
   }
 
   return (
-    <Card title="Resend account">
+    <Block title="Resend account">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium">API key</span>
+        <span className="text-body-sm font-medium">API key</span>
         <Status state={connected ? "connected" : "not_connected"} />
       </div>
 
       {connected && !replacing ? (
-        <div className="mt-1 flex items-center gap-2">
-          <div className="flex h-9 flex-1 items-center gap-2 rounded-md border border-subtle bg-element px-2 text-[13px] text-muted [font-feature-settings:'zero','tnum']">
-            <Lock size={14} aria-hidden />
-            <span>{maskedKey(keyLastFour)}</span>
-          </div>
-          <button type="button" onClick={() => setReplacing(true)} className={SECONDARY_BUTTON}>
-            Replace key
-          </button>
+        <div className="flex items-center gap-2">
+          <Masked>{maskedKey(keyLastFour)}</Masked>
+          <Button onClick={() => setReplacing(true)}>Replace key</Button>
         </div>
       ) : (
         <KeyForm connected={connected} onDone={() => setReplacing(false)} />
       )}
-      <p className="mt-2 text-xs text-muted">
+      <p className="text-caption text-muted">
         Stored encrypted in your database. Nobody can read it back, not even you or an agent.
       </p>
 
       {connected ? (
-        <form onSubmit={submit} className="mt-4 space-y-3 border-t border-subtle pt-4">
-          <div>
-            <label htmlFor="segment" className="mb-1 block text-xs font-medium">
-              Audience in Resend
-            </label>
-            <select
+        <form onSubmit={submit} className="flex flex-col gap-4 border-t border-subtle pt-4">
+          <Field label="Audience in Resend" htmlFor="segment">
+            <Select
               id="segment"
               value={segment}
               onChange={(event) => setSegment(event.target.value)}
               disabled={segments.isPending}
-              className={FIELD}
             >
               <option value="">
                 {segments.isPending ? "Loading audiences…" : "Choose an audience"}
@@ -226,86 +245,62 @@ function ResendCard({
                   {item.name}
                 </option>
               ))}
-            </select>
-            {segments.isError ? (
-              <Problem>
-                {problemText(segments.error)}{" "}
-                <button type="button" onClick={() => segments.refetch()} className="underline">
-                  Try again
-                </button>
-              </Problem>
-            ) : null}
-            {segments.isSuccess && options.length === 0 ? (
-              <p className="mt-1 text-xs text-muted">
-                Resend has no audiences yet. Create one in Resend, then reload this page.
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <label htmlFor="from-name" className="mb-1 block text-xs font-medium">
-              From name
-            </label>
-            <input
+            </Select>
+          </Field>
+          {segments.isError ? (
+            <Problem retry={() => segments.refetch()}>{problemText(segments.error)}</Problem>
+          ) : null}
+          {segments.isSuccess && options.length === 0 ? (
+            <p className="text-caption text-muted">
+              Resend has no audiences yet. Create one in Resend, then reload this page.
+            </p>
+          ) : null}
+          <Field label="From name" htmlFor="from-name">
+            <Input
               id="from-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
-              className={FIELD}
             />
-          </div>
-          <div>
-            <label htmlFor="from-address" className="mb-1 block text-xs font-medium">
-              From address
-            </label>
-            <input
+          </Field>
+          <Field
+            label="From address"
+            htmlFor="from-address"
+            help="The address must be on a domain verified below."
+          >
+            <Input
               id="from-address"
               type="email"
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              className={FIELD}
             />
-            <p className="mt-1 text-xs text-muted">
-              The address must be on a domain verified below.
-            </p>
-          </div>
-          <div>
-            <label htmlFor="postal-address" className="mb-1 block text-xs font-medium">
-              Postal address
-            </label>
-            <textarea
+          </Field>
+          <Field
+            label="Postal address"
+            htmlFor="postal-address"
+            help="Printed at the bottom of every email to your readers, because email law in many places asks for it. Use a street address or a P.O. box. You cannot email readers until it is set. Up to 5 lines."
+          >
+            <Textarea
               id="postal-address"
               value={postal}
               onChange={(event) => setPostal(event.target.value)}
               rows={3}
               maxLength={700}
-              aria-describedby="postal-address-help"
-              className={TEXTAREA}
             />
-            <p id="postal-address-help" className="mt-1 text-xs text-muted">
-              Printed at the bottom of every email to your readers, because email law in many places
-              asks for it. Use a street address or a P.O. box. You cannot email readers until it is
-              set. Up to 5 lines.
-            </p>
-            {postalAddress === "" ? (
-              <p className="mt-1 text-xs text-danger-ink">Not set yet.</p>
-            ) : null}
-          </div>
-          {save.isError ? <Problem>{problemText(save.error)}</Problem> : null}
-          {save.isSuccess && !dirty ? (
-            <p role="status" className="text-xs text-success-ink">
-              Saved.
-            </p>
+          </Field>
+          {postalAddress === "" ? (
+            <p className="text-body-sm text-danger-ink">Not set yet.</p>
           ) : null}
-          <button
-            type="submit"
-            disabled={!dirty || save.isPending}
-            className="flex h-9 items-center rounded-md bg-accent px-4 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-          >
-            {save.isPending ? "Saving…" : "Save changes"}
-          </button>
+          {save.isError ? <Problem>{problemText(save.error)}</Problem> : null}
+          {save.isSuccess && !dirty ? <Alert kind="success">Saved.</Alert> : null}
+          <div className="flex justify-end">
+            <Button type="submit" kind="primary" disabled={!dirty || save.isPending}>
+              {save.isPending ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
         </form>
       ) : null}
-    </Card>
+    </Block>
   );
 }
 
@@ -314,64 +309,54 @@ function DomainCard({ domain }: { domain: string }) {
   const records = (domains.data ?? []).flatMap((item) => item.records);
 
   return (
-    <Card
+    <Block
       title="Sending domain"
       note={`These records prove you own ${domain || "your domain"}, so mail lands in inboxes.`}
     >
-      {domains.isPending ? <p className="text-[13px] text-muted">Loading records…</p> : null}
+      {domains.isPending ? (
+        <>
+          <p className="sr-only">Loading records…</p>
+          <Skeleton rows={2} />
+        </>
+      ) : null}
       {domains.isError ? (
-        <Problem>
-          {problemText(domains.error)}{" "}
-          <button type="button" onClick={() => domains.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
+        <Problem retry={() => domains.refetch()}>{problemText(domains.error)}</Problem>
       ) : null}
       {domains.isSuccess && records.length === 0 ? (
-        <p className="text-[13px] text-muted">
+        <p className="text-body-sm text-muted">
           Resend has no sending domain for this key yet. Add one in Resend, then reload this page.
         </p>
       ) : null}
-      <p className="text-[13px] text-muted">
+      <p className="text-body-sm text-muted">
         AltPress counts link clicks itself. In Resend, turn off click tracking for this domain, or
         every link is wrapped twice.
       </p>
       {records.length > 0 ? (
-        <table className="w-full text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-subtle text-xs text-muted">
-              <th scope="col" className="py-1.5 pr-3 font-medium">
-                Record
-              </th>
-              <th scope="col" className="py-1.5 pr-3 font-medium">
-                Name
-              </th>
-              <th scope="col" className="py-1.5 pr-3 font-medium">
-                Purpose
-              </th>
-              <th scope="col" className="py-1.5 font-medium">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((record) => (
-              <tr
-                key={`${record.purpose}-${record.name}-${record.type}`}
-                className="border-b border-subtle last:border-0"
-              >
-                <td className="py-2 pr-3">{record.type}</td>
-                <td className="py-2 pr-3 break-all">{record.name}</td>
-                <td className="py-2 pr-3">{recordPurpose(record.purpose)}</td>
-                <td className="py-2">
-                  <Status state={recordState(record.status)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          label="DNS records"
+          rows={records}
+          rowKey={(record) => `${record.purpose}-${record.name}-${record.type}`}
+          columns={[
+            { key: "type", header: "Record", cell: (record) => record.type },
+            {
+              key: "name",
+              header: "Name",
+              cell: (record) => <span className="break-all">{record.name}</span>,
+            },
+            {
+              key: "purpose",
+              header: "Purpose",
+              cell: (record) => recordPurpose(record.purpose),
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (record) => <Status state={recordState(record.status)} />,
+            },
+          ]}
+        />
       ) : null}
-    </Card>
+    </Block>
   );
 }
 
@@ -396,31 +381,24 @@ const RULES = [
 
 function RulesCard() {
   return (
-    <Card title="Rules for every email">
-      <ul className="divide-y divide-subtle">
+    <Block title="Rules for every email">
+      <ul className="flex flex-col divide-y divide-subtle">
         {RULES.map((rule) => (
-          <li key={rule.title} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+          <li key={rule.title} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex-1">
-              <p className="text-[13px] font-medium">{rule.title}</p>
-              <p className="text-xs text-muted">{rule.text}</p>
-              <p className="text-xs text-muted">{rule.why}</p>
+              <p className="text-body font-medium">{rule.title}</p>
+              <p className="text-body-sm text-muted">{rule.text}</p>
+              <p className="text-body-sm text-muted">{rule.why}</p>
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+            <span className="inline-flex items-center gap-1 text-caption font-medium text-muted">
               <Lock size={12} aria-hidden />
               Always on
             </span>
-            <input
-              type="checkbox"
-              checked
-              disabled
-              readOnly
-              aria-label={`${rule.title}: always on`}
-              className="relative h-5 w-9 shrink-0 appearance-none rounded-full bg-accent opacity-60 after:absolute after:top-0.5 after:right-0.5 after:size-4 after:rounded-full after:bg-on-accent"
-            />
+            <Switch label={`${rule.title}: always on`} checked onChange={() => {}} disabled />
           </li>
         ))}
       </ul>
-    </Card>
+    </Block>
   );
 }
 
@@ -444,12 +422,9 @@ function BotCheckForm({ enabled, onDone }: { enabled: boolean; onDone: () => voi
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-3">
-      <div>
-        <label htmlFor="bot-site-key" className="mb-1 block text-xs font-medium">
-          Site key
-        </label>
-        <input
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field label="Site key" htmlFor="bot-site-key">
+        <Input
           id="bot-site-key"
           type="text"
           autoComplete="off"
@@ -457,14 +432,14 @@ function BotCheckForm({ enabled, onDone }: { enabled: boolean; onDone: () => voi
           required
           value={siteKey}
           onChange={(event) => setSiteKey(event.target.value)}
-          className={FIELD}
         />
-      </div>
-      <div>
-        <label htmlFor="bot-secret-key" className="mb-1 block text-xs font-medium">
-          Secret key
-        </label>
-        <input
+      </Field>
+      <Field
+        label="Secret key"
+        htmlFor="bot-secret-key"
+        help="In your Cloudflare dashboard, open Turnstile and add a widget. Use your site address as the hostname. Paste both keys here. We test the secret key, then store it encrypted."
+      >
+        <Input
           id="bot-secret-key"
           type="password"
           autoComplete="off"
@@ -472,28 +447,17 @@ function BotCheckForm({ enabled, onDone }: { enabled: boolean; onDone: () => voi
           required
           value={secretKey}
           onChange={(event) => setSecretKey(event.target.value)}
-          aria-describedby={save.isError ? "bot-check-problem" : "bot-check-help"}
-          className={FIELD}
         />
-        <p id="bot-check-help" className="mt-1 text-xs text-muted">
-          In your Cloudflare dashboard, open Turnstile and add a widget. Use your site address as
-          the hostname. Paste both keys here. We test the secret key, then store it encrypted.
-        </p>
-      </div>
+      </Field>
       {save.isError ? <Problem id="bot-check-problem">{problemText(save.error)}</Problem> : null}
-      <div className="flex gap-2">
-        <button
+      <div className="flex justify-end gap-2">
+        {enabled ? <Button onClick={onDone}>Cancel</Button> : null}
+        <Button
           type="submit"
           disabled={save.isPending || siteKey.trim() === "" || secretKey.trim() === ""}
-          className={SECONDARY_BUTTON}
         >
           {save.isPending ? "Testing the keys…" : "Test and save keys"}
-        </button>
-        {enabled ? (
-          <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
-            Cancel
-          </button>
-        ) : null}
+        </Button>
       </div>
     </form>
   );
@@ -517,38 +481,28 @@ function WebhookForm({ connected, onDone }: { connected: boolean; onDone: () => 
   }
 
   return (
-    <form onSubmit={submit} className="mt-3">
-      <label htmlFor="webhook-secret" className="mb-1 block text-xs font-medium">
-        {connected ? "New signing secret" : "Signing secret"}
-      </label>
-      <input
-        id="webhook-secret"
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        required
-        value={secret}
-        onChange={(event) => setSecret(event.target.value)}
-        aria-describedby={save.isError ? "webhook-problem" : "webhook-help"}
-        className={FIELD}
-      />
-      <p id="webhook-help" className="mt-1 text-xs text-muted">
-        It starts with whsec_. Resend shows it on the webhook's page. We store it encrypted.
-      </p>
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field
+        label={connected ? "New signing secret" : "Signing secret"}
+        htmlFor="webhook-secret"
+        help="It starts with whsec_. Resend shows it on the webhook's page. We store it encrypted."
+      >
+        <Input
+          id="webhook-secret"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={secret}
+          onChange={(event) => setSecret(event.target.value)}
+        />
+      </Field>
       {save.isError ? <Problem id="webhook-problem">{problemText(save.error)}</Problem> : null}
-      <div className="mt-3 flex gap-2">
-        <button
-          type="submit"
-          disabled={save.isPending || secret.trim() === ""}
-          className={SECONDARY_BUTTON}
-        >
+      <div className="flex justify-end gap-2">
+        {connected ? <Button onClick={onDone}>Cancel</Button> : null}
+        <Button type="submit" disabled={save.isPending || secret.trim() === ""}>
           {save.isPending ? "Saving…" : "Save secret"}
-        </button>
-        {connected ? (
-          <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
-            Cancel
-          </button>
-        ) : null}
+        </Button>
       </div>
     </form>
   );
@@ -561,14 +515,14 @@ function WebhookCard() {
   const url = webhookUrl(window.location.origin);
 
   return (
-    <Card
+    <Block
       title="Unsubscribes and bounces from Resend"
       note="When a reader unsubscribes, marks a mail as spam, or their address bounces for good, Resend tells your site and the reader is taken off the list."
     >
-      <ol className="list-decimal space-y-1 pl-5 text-[13px]">
+      <ol className="list-decimal space-y-1 pl-5 text-body-sm">
         <li>
           In Resend, open Webhooks and add a webhook with this address:
-          <code className="mt-1 block break-all rounded-md border border-subtle bg-element px-2 py-1 text-xs [font-feature-settings:'zero','tnum']">
+          <code className="mt-1 block break-all rounded-md border border-subtle bg-element px-2 py-1 text-caption [font-feature-settings:'zero','tnum']">
             {url}
           </code>
         </li>
@@ -577,7 +531,7 @@ function WebhookCard() {
           {WEBHOOK_EVENTS.map((name, index) => (
             <span key={name}>
               {index > 0 ? ", " : ""}
-              <code className="text-xs [font-feature-settings:'zero','tnum']">{name}</code>
+              <Code>{name}</Code>
             </span>
           ))}
           .
@@ -585,37 +539,32 @@ function WebhookCard() {
         <li>Copy the signing secret from the webhook's page and paste it below.</li>
       </ol>
 
-      {status.isPending ? <p className="mt-3 text-[13px] text-muted">Loading…</p> : null}
+      {status.isPending ? (
+        <>
+          <p className="sr-only">Loading…</p>
+          <Skeleton rows={1} />
+        </>
+      ) : null}
       {status.isError ? (
-        <Problem>
-          {problemText(status.error)}{" "}
-          <button type="button" onClick={() => status.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
+        <Problem retry={() => status.refetch()}>{problemText(status.error)}</Problem>
       ) : null}
       {status.data ? (
         <>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs font-medium">Signing secret</span>
+          <div className="flex items-center justify-between">
+            <span className="text-body-sm font-medium">Signing secret</span>
             <Status state={status.data.connected ? "connected" : "not_connected"} />
           </div>
           {status.data.connected && !replacing ? (
-            <div className="mt-1 flex items-center gap-2">
-              <div className="flex h-9 flex-1 items-center gap-2 rounded-md border border-subtle bg-element px-2 text-[13px] text-muted [font-feature-settings:'zero','tnum']">
-                <Lock size={14} aria-hidden />
-                <span>{maskedKey(status.data.secretLastFour)}</span>
-              </div>
-              <button type="button" onClick={() => setReplacing(true)} className={SECONDARY_BUTTON}>
-                Replace secret
-              </button>
+            <div className="flex items-center gap-2">
+              <Masked>{maskedKey(status.data.secretLastFour)}</Masked>
+              <Button onClick={() => setReplacing(true)}>Replace secret</Button>
             </div>
           ) : (
             <WebhookForm connected={status.data.connected} onDone={() => setReplacing(false)} />
           )}
         </>
       ) : null}
-    </Card>
+    </Block>
   );
 }
 
@@ -631,28 +580,28 @@ function BotCheckCard() {
   const data: BotCheck | undefined = check.data;
 
   return (
-    <Card
+    <Block
       title="Bot check for the sign-up form"
       note="Cloudflare Turnstile asks new readers to show they are people before we send them a confirm email. It is free and it does not use cookies."
     >
-      {check.isPending ? <p className="text-[13px] text-muted">Loading…</p> : null}
+      {check.isPending ? (
+        <>
+          <p className="sr-only">Loading…</p>
+          <Skeleton rows={1} />
+        </>
+      ) : null}
       {check.isError ? (
-        <Problem>
-          {problemText(check.error)}{" "}
-          <button type="button" onClick={() => check.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
+        <Problem retry={() => check.refetch()}>{problemText(check.error)}</Problem>
       ) : null}
       {data ? (
         <>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium">Turnstile keys</span>
+            <span className="text-body-sm font-medium">Turnstile keys</span>
             <Status state={data.enabled ? "connected" : "not_connected"} />
           </div>
           {data.enabled && !replacing ? (
             <>
-              <dl className="mt-2 space-y-1 text-[13px]">
+              <dl className="flex flex-col gap-1 text-body-sm">
                 <div className="flex gap-2">
                   <dt className="w-24 text-muted">Site key</dt>
                   <dd className="min-w-0 break-all [font-feature-settings:'zero','tnum']">
@@ -668,22 +617,11 @@ function BotCheckCard() {
                 </div>
               </dl>
               {turnOff.isError ? <Problem>{problemText(turnOff.error)}</Problem> : null}
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setReplacing(true)}
-                  className={SECONDARY_BUTTON}
-                >
-                  Replace keys
-                </button>
-                <button
-                  type="button"
-                  disabled={turnOff.isPending}
-                  onClick={() => turnOff.mutate()}
-                  className={SECONDARY_BUTTON}
-                >
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setReplacing(true)}>Replace keys</Button>
+                <Button disabled={turnOff.isPending} onClick={() => turnOff.mutate()}>
                   {turnOff.isPending ? "Turning off…" : "Turn off the check"}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -691,7 +629,7 @@ function BotCheckCard() {
           )}
         </>
       ) : null}
-    </Card>
+    </Block>
   );
 }
 
@@ -717,107 +655,97 @@ function TopicsCard() {
   });
 
   return (
-    <Card
+    <Block
       title="Topics"
       note="A topic is a kind of email readers can choose to get. Every email goes to one topic, and readers can leave a topic on Resend's preference page."
     >
-      {topics.isPending ? <p className="text-[13px] text-muted">Loading topics…</p> : null}
+      {topics.isPending ? (
+        <>
+          <p className="sr-only">Loading topics…</p>
+          <Skeleton rows={2} />
+        </>
+      ) : null}
       {topics.isError ? (
-        <Problem>
-          {problemText(topics.error)}{" "}
-          <button type="button" onClick={() => topics.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
+        <Problem retry={() => topics.refetch()}>{problemText(topics.error)}</Problem>
       ) : null}
       {topics.isSuccess && topics.data.length === 0 ? (
-        <p className="text-[13px] text-muted">
+        <p className="text-body-sm text-muted">
           No topics yet. Add one, for example "Weekly newsletter", before you email readers.
         </p>
       ) : null}
       {topics.isSuccess && topics.data.length > 0 ? (
-        <ul className="mb-4 divide-y divide-subtle text-[13px]">
+        <ul className="flex flex-col divide-y divide-subtle text-body">
           {topics.data.map((topic) => (
-            <li key={topic.id} className="py-2">
+            <li key={topic.id} className="py-2 first:pt-0 last:pb-0">
               <span className="font-medium">{topic.name}</span>
-              <span className="ml-2 text-xs text-muted">{defaultNote(topic)}</span>
-              {topic.description ? <p className="text-xs text-muted">{topic.description}</p> : null}
+              <span className="ml-2 text-caption text-muted">{defaultNote(topic)}</span>
+              {topic.description ? (
+                <p className="text-body-sm text-muted">{topic.description}</p>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
       {topics.isSuccess ? (
         <form
-          className="space-y-3"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             add.mutate();
           }}
         >
-          <div>
-            <label htmlFor="topic-name" className="mb-1 block text-xs font-medium">
-              Topic name
-            </label>
-            <input
+          <Field label="Topic name" htmlFor="topic-name">
+            <Input
               id="topic-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={50}
-              className={FIELD}
             />
-          </div>
-          <div>
-            <label htmlFor="topic-description" className="mb-1 block text-xs font-medium">
-              Short description (optional)
-            </label>
-            <input
+          </Field>
+          <Field label="Short description (optional)" htmlFor="topic-description">
+            <Input
               id="topic-description"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={200}
-              className={FIELD}
             />
-          </div>
+          </Field>
           <fieldset>
-            <legend className="mb-1 text-xs font-medium">Who gets it</legend>
-            <label className="flex items-center gap-2 py-1 text-[13px]">
+            <legend className="mb-2 text-body-sm font-medium">Who gets it</legend>
+            <label className="flex items-center gap-2 py-1 text-body">
               <input
                 type="radio"
                 name="topic-default"
+                className="accent-accent"
                 checked={mainNewsletter}
                 onChange={() => setMainNewsletter(true)}
               />
               Every reader (your main newsletter)
             </label>
-            <label className="flex items-center gap-2 py-1 text-[13px]">
+            <label className="flex items-center gap-2 py-1 text-body">
               <input
                 type="radio"
                 name="topic-default"
+                className="accent-accent"
                 checked={!mainNewsletter}
                 onChange={() => setMainNewsletter(false)}
               />
               Only readers who ask for it
             </label>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1.5 text-body-sm text-muted">
               You cannot change this after the topic is made, because Resend does not allow it.
             </p>
           </fieldset>
           {add.isError ? <Problem>{problemText(add.error)}</Problem> : null}
-          {add.isSuccess ? (
-            <p role="status" className="text-xs text-success-ink">
-              Topic added.
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={add.isPending || name.trim() === ""}
-            className={SECONDARY_BUTTON}
-          >
-            {add.isPending ? "Adding the topic…" : "Add topic"}
-          </button>
+          {add.isSuccess ? <Alert kind="success">Topic added.</Alert> : null}
+          <div className="flex justify-end">
+            <Button type="submit" disabled={add.isPending || name.trim() === ""}>
+              {add.isPending ? "Adding the topic…" : "Add topic"}
+            </Button>
+          </div>
         </form>
       ) : null}
-    </Card>
+    </Block>
   );
 }
 
@@ -825,20 +753,20 @@ export function EmailSending({ domain }: { domain: string }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get });
 
   return (
-    <div>
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Email sending</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        AltPress sends your newsletter and sign-in emails through your own Resend account.
-      </p>
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        title="Email sending"
+        description="AltPress sends your newsletter and sign-in emails through your own Resend account."
+      />
 
-      {settings.isPending ? <p className="mt-6 text-[13px] text-muted">Loading settings…</p> : null}
+      {settings.isPending ? (
+        <>
+          <p className="sr-only">Loading settings…</p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
       {settings.isError ? (
-        <Problem>
-          {problemText(settings.error)}{" "}
-          <button type="button" onClick={() => settings.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
+        <Problem retry={() => settings.refetch()}>{problemText(settings.error)}</Problem>
       ) : null}
       {settings.isSuccess ? (
         <>

@@ -227,6 +227,9 @@ describe("Tabs, SideNav, Segmented", () => {
     expect(out).toContain("<nav");
     expect(out).toContain('aria-current="page"');
     expect(out).toContain("w-(--settings-nav-width)");
+    // Below 1024 px the links sit in one row that scrolls sideways.
+    expect(out).toContain("overflow-x-auto");
+    expect(out).toContain("whitespace-nowrap");
   });
 
   it("Segmented is a group of two to four buttons, one pressed", () => {

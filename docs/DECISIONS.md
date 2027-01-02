@@ -2172,3 +2172,17 @@ Entry format:
 - **Tables scroll with the keyboard.** The box around a `DataTable` is now a labelled section that can be focused (Tab), so a table that scrolls sideways on a phone can be scrolled without a mouse. The accessibility check asked for this on the activity log.
 - **Loading words kept.** Short loading sentences that tests check stay as text. Agents, the activity log and Approvals also have a hidden status sentence and show grey rows after 300 ms.
 - **Tests.** `packages/ui/src/parts.test.ts` grew to 37 tests. The whole browser suite passed on desktop and phone.
+
+## D-177: One Settings layout (admin look fixes, PR 6 of 8)
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (the fix list, issues 4, 9 and 22). Branch `refactor/settings-layout`.
+
+- **Layout.** Settings is a `Page` (wide) with the title "Settings" across the top. Below it the menu (`SideNav`, 176 px) sits on the left from 1024 px and the section on the right, at most 720 px wide. Below 1024 px the menu is one row of the same links that scrolls sideways, and the section sits under it.
+- **Sections.** Publication, Site design, Site code, Email sending, Team, Tags and categories and Agent keys and API. Each starts with a `SectionHeader` (a level 2 heading) and one line of help. Only Settings has a level 1 heading now. Groups are `Card` + `CardHeader`, fields are `Field`, each card has its own Save button at the bottom right, and the switches on Site design and Email sending are `Switch`.
+- **Not built, not shown.** Domain, Backups and Danger zone are gone from the menu until they exist. The old menu showed them greyed out.
+- **Site design pictures.** They show the reader site, so their colours and type sizes do not follow the dashboard theme. All of them now live in one named object at the top of `site-design.tsx`, with a comment that says why.
+- **Phone padding.** The last rule in `styles.css` (`main[data-app-main] > div`) is removed. Every page gets its phone padding from `Page`. Three pages that do not use `Page` yet (Analytics, the email preview and the post editor) got the same 16 px on a phone by their own class, so they look the same as before.
+- **Parts changed.** `SideNav` is a row that scrolls sideways below 1024 px (it was a column at every width).
+- **One existing test changed, with the label.** `tests/e2e/ui-parts.spec.ts` expected 14 px of side space on a phone because the old rule was still there. It now expects the token's 16 px. The test was written to say this (see its comment). Needs `approved-test-change`.
+- **Tests.** `tests/e2e/settings-layout.spec.ts` (new) checks the one title, the menu, a heading per section and both layouts. `packages/ui/src/parts.test.ts` checks the scrolling row.
+

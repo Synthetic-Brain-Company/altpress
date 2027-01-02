@@ -124,7 +124,7 @@ export function AnalyticsPage() {
   const data = stats.data;
 
   return (
-    <div className="px-8 py-6">
+    <div className="px-4 py-6 lg:px-8">
       <h1 className={HEADING}>Analytics</h1>
       <p className="mt-1 text-[13px] text-muted">
         Counted on your own domain, with no cookies and no outside trackers. Robots are left out.

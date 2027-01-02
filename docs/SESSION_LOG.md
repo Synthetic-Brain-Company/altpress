@@ -21,6 +21,19 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 157: admin look, PR 6 of 8, one Settings layout (branch `refactor/settings-layout`)
+
+**Date:** 2027-01-02
+**Scope:** PR 6 of Mridu's fix list: one layout for Settings. Decision D-177.
+**Done:** Settings is a `Page` with the title across the top and the menu (`SideNav`, 176 px) on the left from 1024 px. Below 1024 px the menu is one row of links that scrolls sideways. Publication, Site design, Site code, Email sending, Team, Tags and categories and Agent keys and API all start with a `SectionHeader` and use `Card`, `Field`, `Button`, `Switch`, `DataTable` and `Alert`. Domain, Backups and Danger zone are not shown until they are built. The colours of the Site design pictures live in one named object. The last phone rule in `styles.css` is gone.
+**Decisions:** D-177. No new package. One existing test line changed (see below).
+**Checked:** typecheck, lint, unit tests, the whole browser suite on desktop-light and phone-dark, a new browser test for the layout (`tests/e2e/settings-layout.spec.ts`).
+**Existing test changed:** `tests/e2e/ui-parts.spec.ts`. It said a phone page has 14 px side space "until the old rule goes in PR 6". The rule is gone, so it now says 16 px (the token). This needs the `approved-test-change` label.
+**Not done:** PRs 7 and 8. Before and after pictures.
+**Status:** Complete
+
+---
+
 ## Session 156: admin look, PR 5 of 8, the agent and data screens (branch `refactor/agent-and-data-screens`)
 
 **Date:** 2027-01-02

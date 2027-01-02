@@ -1,61 +1,40 @@
-import { Link, Outlet } from "@tanstack/react-router";
+import { Page, PageHeader, SideNav } from "@altpress/ui";
+import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 
-// Some sections are built. The rest are listed, as in the design, and say so.
+// Only the sections that are built are shown. Domain, Backups and Danger zone come back when they exist.
 const SECTIONS = [
-  "Publication",
-  "Site design",
-  "Site code",
-  "Domain",
-  "Email sending",
-  "Team",
-  "Tags and categories",
-  "Agent keys and API",
-  "Backups",
-  "Danger zone",
+  { id: "publication", label: "Publication", to: "/settings/publication" },
+  { id: "design", label: "Site design", to: "/settings/design" },
+  { id: "code", label: "Site code", to: "/settings/code" },
+  { id: "email", label: "Email sending", to: "/settings/email" },
+  { id: "team", label: "Team", to: "/settings/team" },
+  { id: "labels", label: "Tags and categories", to: "/settings/labels" },
+  { id: "keys", label: "Agent keys and API", to: "/settings/keys" },
 ] as const;
 
-// The sections that are built, and where they live.
-const BUILT = {
-  Publication: "/settings/publication",
-  "Site design": "/settings/design",
-  "Site code": "/settings/code",
-  "Email sending": "/settings/email",
-  Team: "/settings/team",
-  "Tags and categories": "/settings/labels",
-  "Agent keys and API": "/settings/keys",
-} as const;
-
-/** The Settings page: a short menu on the left and the chosen section on the right. */
+/** The Settings page: the title across the top, a short menu on the left, the chosen section on the right. */
 export function Settings() {
+  const navigate = useNavigate();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const open = SECTIONS.find((section) => path.startsWith(section.to))?.id ?? "";
+
   return (
-    <div className="flex flex-col gap-4 px-8 py-6 lg:flex-row lg:gap-8">
-      <nav aria-label="Settings" className="shrink-0 lg:w-44">
-        <h1 className="mb-3 text-2xl leading-8 font-semibold tracking-[-0.01em]">Settings</h1>
-        <ul className="flex flex-wrap gap-1 lg:block">
-          {SECTIONS.map((name) => (
-            <li key={name}>
-              {name in BUILT ? (
-                <Link
-                  to={BUILT[name as keyof typeof BUILT]}
-                  className="flex h-8 items-center rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
-                >
-                  {name}
-                </Link>
-              ) : (
-                <span
-                  title="This section is not built yet"
-                  className="flex h-8 items-center rounded-md px-2 text-[13px] text-placeholder"
-                >
-                  {name}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="min-w-0 max-w-[720px] flex-1">
-        <Outlet />
+    <Page>
+      <PageHeader title="Settings" />
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+        <SideNav
+          label="Settings"
+          items={SECTIONS.map(({ id, label }) => ({ id, label }))}
+          value={open}
+          onChange={(id) => {
+            const section = SECTIONS.find((item) => item.id === id);
+            if (section) void navigate({ to: section.to });
+          }}
+        />
+        <div className="min-w-0 max-w-form flex-1">
+          <Outlet />
+        </div>
       </div>
-    </div>
+    </Page>
   );
 }

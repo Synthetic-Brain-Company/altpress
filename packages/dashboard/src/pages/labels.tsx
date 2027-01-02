@@ -1,3 +1,14 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  InlineError,
+  Input,
+  SectionHeader,
+  Skeleton,
+} from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -15,29 +26,12 @@ import {
 import { ApiProblem } from "../lib/settings-api";
 import { slugOf } from "../lib/tags";
 
-const FIELD =
-  "h-8 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const QUIET_BUTTON =
-  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted hover:bg-hover hover:text-ink";
-const ONE_LINE = "overflow-hidden text-ellipsis whitespace-nowrap";
-
 const queryKey = (kind: LabelKind) => [kind === "tag" ? "tags" : "categories"];
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
-}
-
-function Problem({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      role="alert"
-      className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-    >
-      {children}
-    </p>
-  );
 }
 
 function Row({ kind, label, mayManage }: { kind: LabelKind; label: Label; mayManage: boolean }) {
@@ -65,112 +59,100 @@ function Row({ kind, label, mayManage }: { kind: LabelKind; label: Label; mayMan
   }
 
   return (
-    <li className="border-b border-subtle py-2 last:border-0">
+    <li className="border-b border-subtle py-3 first:pt-0 last:border-0 last:pb-0">
       {mode === "rename" ? (
-        <form onSubmit={submit}>
-          <label htmlFor={`rename-${label.id}`} className="mb-1 block text-xs font-medium">
-            New name for “{label.name}”
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`rename-${label.id}`}
-              value={typed}
-              maxLength={MAX_LABEL_LENGTH + 20}
-              onChange={(event) => {
-                setTyped(event.target.value);
-                // An old answer from the server is about the old text.
-                if (rename.isError) rename.reset();
-              }}
-              className={FIELD}
-            />
-            <button
-              type="submit"
-              disabled={!check.ok || rename.isPending}
-              className="flex h-8 shrink-0 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-            >
-              {rename.isPending ? "Saving…" : "Save name"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("view");
-                rename.reset();
-              }}
-              className="flex h-8 shrink-0 items-center rounded-md border border-control bg-raised px-3 text-[13px] hover:bg-hover"
-            >
-              Cancel
-            </button>
-          </div>
-          {!check.ok && check.problem ? <Problem>{check.problem}</Problem> : null}
+        <form onSubmit={submit} className="flex flex-col gap-2">
+          <Field label={`New name for “${label.name}”`} htmlFor={`rename-${label.id}`}>
+            <div className="flex gap-2">
+              <Input
+                id={`rename-${label.id}`}
+                value={typed}
+                maxLength={MAX_LABEL_LENGTH + 20}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                  // An old answer from the server is about the old text.
+                  if (rename.isError) rename.reset();
+                }}
+              />
+              <Button type="submit" kind="primary" disabled={!check.ok || rename.isPending}>
+                {rename.isPending ? "Saving…" : "Save name"}
+              </Button>
+              <Button
+                onClick={() => {
+                  setMode("view");
+                  rename.reset();
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Field>
+          {!check.ok && check.problem ? <InlineError>{check.problem}</InlineError> : null}
           {check.ok && check.addressChanges ? (
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-caption text-muted">
               The page moves to {labelAddress(kind, slugOf(check.name))}. The old address sends
               readers to the new one.
             </p>
           ) : null}
-          {rename.isError ? <Problem>{problemText(rename.error)}</Problem> : null}
+          {rename.isError ? <InlineError>{problemText(rename.error)}</InlineError> : null}
         </form>
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`${ONE_LINE} font-medium`}>{label.name}</p>
-            <p className={`${ONE_LINE} text-xs text-muted`}>
+            <p className="truncate font-medium">{label.name}</p>
+            <p className="truncate text-body-sm text-muted">
               {labelAddress(kind, label.slug)} ·{" "}
               {label.postCount === 1 ? "1 post" : `${label.postCount} posts`}
             </p>
           </div>
           {mayManage && mode === "view" ? (
             <div className="flex shrink-0 gap-1">
-              <button
-                type="button"
+              <Button
+                size="sm"
+                kind="ghost"
+                icon={Pencil}
                 onClick={() => {
                   setTyped(label.name);
                   rename.reset();
                   setMode("rename");
                 }}
-                className={QUIET_BUTTON}
               >
-                <Pencil size={12} aria-hidden />
                 Rename
                 <span className="sr-only"> {label.name}</span>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                kind="ghost"
+                icon={Trash2}
                 onClick={() => {
                   remove.reset();
                   setMode("delete");
                 }}
-                className={QUIET_BUTTON}
               >
-                <Trash2 size={12} aria-hidden />
                 Delete
                 <span className="sr-only"> {label.name}</span>
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
       )}
       {mode === "delete" ? (
-        <div className="mt-2 rounded-md border border-subtle bg-sunken p-2">
-          <p className="text-xs">{deleteWarning(kind, label)}</p>
-          <div className="mt-2 flex gap-1">
-            <button
-              type="button"
+        <div className="mt-2 flex flex-col gap-2 rounded-md border border-subtle bg-sunken p-3">
+          <p className="text-body-sm">{deleteWarning(kind, label)}</p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              kind="danger"
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
-              className="flex h-7 items-center rounded-md border border-danger-border bg-danger-tint px-2 text-xs font-medium text-danger-ink disabled:opacity-70"
             >
               {remove.isPending ? "Deleting…" : `Delete ${kind}`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("view")}
-              className="flex h-7 items-center rounded-md border border-control bg-raised px-2 text-xs"
-            >
+            </Button>
+            <Button size="sm" onClick={() => setMode("view")}>
               Cancel
-            </button>
+            </Button>
           </div>
-          {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
+          {remove.isError ? <InlineError>{problemText(remove.error)}</InlineError> : null}
         </div>
       ) : null}
     </li>
@@ -181,38 +163,42 @@ function Section({ kind, mayManage }: { kind: LabelKind; mayManage: boolean }) {
   const title = kind === "tag" ? "Tags" : "Categories";
   const list = useQuery({ queryKey: queryKey(kind), queryFn: labelsApi(kind).list });
   return (
-    <section
-      aria-labelledby={`labels-${kind}`}
-      className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1"
-    >
-      <h2 id={`labels-${kind}`} className="text-base font-semibold">
-        {title}
-      </h2>
-      {list.isPending ? (
-        <p className="mt-2 text-[13px] text-muted">Loading the {title.toLowerCase()}…</p>
-      ) : null}
-      {list.isError ? (
-        <Problem>
-          {problemText(list.error)}{" "}
-          <button type="button" onClick={() => list.refetch()} className="underline">
-            Try again
-          </button>
-        </Problem>
-      ) : null}
-      {list.isSuccess && list.data.length === 0 ? (
-        <p className="mt-2 text-[13px] text-muted">
-          {kind === "tag"
-            ? "No tags yet. Add tags to a post in its Settings, and they show up here."
-            : "No categories yet. Add one to a post in its Settings, and it shows up here."}
-        </p>
-      ) : null}
-      {list.isSuccess && list.data.length > 0 ? (
-        <ul className="mt-2 text-[13px]">
-          {list.data.map((label) => (
-            <Row key={label.id} kind={kind} label={label} mayManage={mayManage} />
-          ))}
-        </ul>
-      ) : null}
+    <section aria-labelledby={`labels-${kind}`}>
+      <Card>
+        <CardHeader id={`labels-${kind}`} title={title} />
+        {list.isPending ? (
+          <>
+            <p className="sr-only">Loading the {title.toLowerCase()}…</p>
+            <Skeleton rows={2} />
+          </>
+        ) : null}
+        {list.isError ? (
+          <Alert
+            kind="danger"
+            actions={
+              <Button size="sm" onClick={() => list.refetch()}>
+                Try again
+              </Button>
+            }
+          >
+            {problemText(list.error)}
+          </Alert>
+        ) : null}
+        {list.isSuccess && list.data.length === 0 ? (
+          <p className="text-body-sm text-muted">
+            {kind === "tag"
+              ? "No tags yet. Add tags to a post in its Settings, and they show up here."
+              : "No categories yet. Add one to a post in its Settings, and it shows up here."}
+          </p>
+        ) : null}
+        {list.isSuccess && list.data.length > 0 ? (
+          <ul className="text-body">
+            {list.data.map((label) => (
+              <Row key={label.id} kind={kind} label={label} mayManage={mayManage} />
+            ))}
+          </ul>
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -225,12 +211,13 @@ export function Labels() {
   });
   const mayManage = canManageLabels((session.data?.user as { role?: unknown } | undefined)?.role);
   return (
-    <div>
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Tags and categories</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        The labels on your posts. {mayManage ? "" : "Only an Owner or an Editor can change them. "}
-        Deleting one never deletes a post.
-      </p>
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        title="Tags and categories"
+        description={`The labels on your posts. ${
+          mayManage ? "" : "Only an Owner or an Editor can change them. "
+        }Deleting one never deletes a post.`}
+      />
       <Section kind="category" mayManage={mayManage} />
       <Section kind="tag" mayManage={mayManage} />
     </div>

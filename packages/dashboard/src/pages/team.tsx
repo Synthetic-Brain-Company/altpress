@@ -1,3 +1,16 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  DataTable,
+  Field,
+  InlineError,
+  Input,
+  SectionHeader,
+  Select,
+  Skeleton,
+} from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -12,26 +25,10 @@ import {
   teamApi,
 } from "../lib/team";
 
-const FIELD =
-  "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
-const SECONDARY_BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-70";
-
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
-}
-
-function Problem({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      role="alert"
-      className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-    >
-      {children}
-    </p>
-  );
 }
 
 function AddForm({ onDone }: { onDone: () => void }) {
@@ -53,162 +50,139 @@ function AddForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-      <h2 className="text-base font-semibold">Add a person</h2>
-      <p className="mt-0.5 text-xs text-muted">
-        They sign in with a link sent to this address. Connect email sending first, so the link can
-        reach them.
-      </p>
-      <div className="mt-3">
-        <label htmlFor="team-name" className="mb-1 block text-xs font-medium">
-          Name
-        </label>
-        <input
-          id="team-name"
-          value={name}
-          maxLength={100}
-          required
-          onChange={(event) => setName(event.target.value)}
-          className={FIELD}
+    <Card>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <CardHeader
+          title="Add a person"
+          note="They sign in with a link sent to this address. Connect email sending first, so the link can reach them."
         />
-      </div>
-      <div className="mt-3">
-        <label htmlFor="team-email" className="mb-1 block text-xs font-medium">
-          Email address
-        </label>
-        <input
-          id="team-email"
-          type="email"
-          value={email}
-          required
-          onChange={(event) => setEmail(event.target.value)}
-          className={FIELD}
-        />
-      </div>
-      <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-medium">Role</legend>
-        {ROLES.map((item) => (
-          <label key={item.id} className="flex items-start gap-2 py-1 text-[13px]">
-            <input
-              type="radio"
-              name="team-role"
-              checked={role === item.id}
-              onChange={() => setRole(item.id)}
-              className="mt-0.5 size-4 accent-[var(--accent)]"
-            />
-            <span>
-              {item.label}
-              <span className="block text-xs text-muted">{item.detail}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {add.isError ? <Problem>{problemText(add.error)}</Problem> : null}
-      <div className="mt-4 flex gap-2">
-        <button
-          type="submit"
-          disabled={add.isPending || !canAdd(name, email)}
-          className="flex h-9 items-center rounded-md bg-accent px-4 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
-          {add.isPending ? "Adding…" : "Add person"}
-        </button>
-        <button type="button" onClick={onDone} className={SECONDARY_BUTTON}>
-          Cancel
-        </button>
-      </div>
-    </form>
+        <Field label="Name" htmlFor="team-name">
+          <Input
+            id="team-name"
+            value={name}
+            maxLength={100}
+            required
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field label="Email address" htmlFor="team-email">
+          <Input
+            id="team-email"
+            type="email"
+            value={email}
+            required
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </Field>
+        <fieldset>
+          <legend className="mb-2 text-body-sm font-medium">Role</legend>
+          {ROLES.map((item) => (
+            <label key={item.id} className="flex items-start gap-2 py-1 text-body">
+              <input
+                type="radio"
+                name="team-role"
+                checked={role === item.id}
+                onChange={() => setRole(item.id)}
+                className="mt-1 size-4 accent-accent"
+              />
+              <span>
+                {item.label}
+                <span className="block text-body-sm text-muted">{item.detail}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {add.isError ? <InlineError>{problemText(add.error)}</InlineError> : null}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onDone}>Cancel</Button>
+          <Button type="submit" kind="primary" disabled={add.isPending || !canAdd(name, email)}>
+            {add.isPending ? "Adding…" : "Add person"}
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }
 
-function Row({ member }: { member: TeamMember }) {
+/** The role of one person: a fixed word for the Owner, a list for everyone else. */
+function RoleCell({ member }: { member: TeamMember }) {
   const client = useQueryClient();
-  const [removing, setRemoving] = useState(false);
-  const refresh = () => client.invalidateQueries({ queryKey: ["team"] });
   const change = useMutation({
     mutationFn: (role: TeamRole) => teamApi.changeRole(member.id, role),
-    onSuccess: refresh,
+    onSuccess: () => client.invalidateQueries({ queryKey: ["team"] }),
   });
+  if (member.role === "owner") return <span>{roleLabel(member.role)}</span>;
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={`role-${member.id}`} className="sr-only">
+        Role of {member.name}
+      </label>
+      <Select
+        id={`role-${member.id}`}
+        value={member.role}
+        disabled={change.isPending}
+        onChange={(event) => change.mutate(event.target.value as TeamRole)}
+      >
+        {ROLES.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.label}
+          </option>
+        ))}
+      </Select>
+      {change.isError ? <InlineError>{problemText(change.error)}</InlineError> : null}
+    </div>
+  );
+}
+
+/** Remove one person, after a short question. The Owner has no button. */
+function RemoveCell({ member }: { member: TeamMember }) {
+  const client = useQueryClient();
+  const [removing, setRemoving] = useState(false);
   const remove = useMutation({
     mutationFn: () => teamApi.remove(member.id),
     onSuccess: async () => {
       setRemoving(false);
-      await refresh();
+      await client.invalidateQueries({ queryKey: ["team"] });
     },
   });
-  const isOwner = member.role === "owner";
+  if (member.role === "owner") return null;
 
-  return (
-    <tr className="border-b border-subtle align-top last:border-0">
-      <td className="py-2 pr-3">
-        <p className="font-medium">{member.name}</p>
-        <p className="text-xs text-muted">{member.email}</p>
-      </td>
-      <td className="py-2 pr-3">
-        {isOwner ? (
-          <span>{roleLabel(member.role)}</span>
-        ) : (
-          <>
-            <label htmlFor={`role-${member.id}`} className="sr-only">
-              Role of {member.name}
-            </label>
-            <select
-              id={`role-${member.id}`}
-              value={member.role}
-              disabled={change.isPending}
-              onChange={(event) => change.mutate(event.target.value as TeamRole)}
-              className="h-8 rounded-md border border-control bg-raised px-2 text-[13px] text-ink disabled:opacity-70"
-            >
-              {ROLES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            {change.isError ? <Problem>{problemText(change.error)}</Problem> : null}
-          </>
-        )}
-      </td>
-      <td className="py-2 text-right">
-        {isOwner ? null : removing ? (
-          <div className="flex flex-col items-end gap-1">
-            <p className="max-w-52 text-xs text-muted">
-              {member.name} can no longer sign in. Their posts stay.
-            </p>
-            <div className="flex gap-1">
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate()}
-                className="flex h-7 items-center rounded-md border border-danger-border bg-danger-tint px-2 text-xs font-medium text-danger-ink disabled:opacity-70"
-              >
-                {remove.isPending ? "Removing…" : "Remove person"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setRemoving(false)}
-                className="flex h-7 items-center rounded-md border border-control bg-raised px-2 text-xs"
-              >
-                Cancel
-              </button>
-            </div>
-            {remove.isError ? <Problem>{problemText(remove.error)}</Problem> : null}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              remove.reset();
-              setRemoving(true);
-            }}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted hover:bg-hover hover:text-ink"
+  if (removing) {
+    return (
+      <div className="flex flex-col items-end gap-2">
+        <p className="max-w-52 text-body-sm text-muted">
+          {member.name} can no longer sign in. Their posts stay.
+        </p>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            kind="danger"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
           >
-            <Trash2 size={12} aria-hidden />
-            Remove
-            <span className="sr-only"> {member.name}</span>
-          </button>
-        )}
-      </td>
-    </tr>
+            {remove.isPending ? "Removing…" : "Remove person"}
+          </Button>
+          <Button size="sm" onClick={() => setRemoving(false)}>
+            Cancel
+          </Button>
+        </div>
+        {remove.isError ? <InlineError>{problemText(remove.error)}</InlineError> : null}
+      </div>
+    );
+  }
+  return (
+    <Button
+      size="sm"
+      kind="ghost"
+      icon={Trash2}
+      onClick={() => {
+        remove.reset();
+        setRemoving(true);
+      }}
+    >
+      Remove
+      <span className="sr-only"> {member.name}</span>
+    </Button>
   );
 }
 
@@ -218,64 +192,70 @@ export function Team() {
   const [adding, setAdding] = useState(false);
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Team</h1>
-          <p className="mt-1 text-[13px] text-muted">
-            The people who write on this site. You are the only Owner.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          disabled={adding}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
-          <Plus size={14} aria-hidden />
-          Add person
-        </button>
-      </div>
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        title="Team"
+        description="The people who write on this site. You are the only Owner."
+        actions={
+          <Button kind="primary" icon={Plus} onClick={() => setAdding(true)} disabled={adding}>
+            Add person
+          </Button>
+        }
+      />
 
       {adding ? <AddForm onDone={() => setAdding(false)} /> : null}
 
-      <section className="mt-4 rounded-lg border border-subtle bg-raised p-4 shadow-1">
-        {team.isPending ? <p className="text-[13px] text-muted">Loading the team…</p> : null}
-        {team.isError ? (
-          <Problem>
-            {problemText(team.error)}{" "}
-            <button type="button" onClick={() => team.refetch()} className="underline">
+      {team.isPending ? (
+        <>
+          <p className="sr-only">Loading the team…</p>
+          <Skeleton rows={3} />
+        </>
+      ) : null}
+      {team.isError ? (
+        <Alert
+          kind="danger"
+          actions={
+            <Button size="sm" onClick={() => team.refetch()}>
               Try again
-            </button>
-          </Problem>
-        ) : null}
-        {team.isSuccess ? (
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-subtle text-xs text-muted">
-                <th scope="col" className="py-1.5 pr-3 font-medium">
-                  Person
-                </th>
-                <th scope="col" className="py-1.5 pr-3 font-medium">
-                  Role
-                </th>
-                <th scope="col" className="py-1.5 font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {team.data.map((member) => (
-                <Row key={member.id} member={member} />
-              ))}
-            </tbody>
-          </table>
-        ) : null}
-        <p className="mt-3 border-t border-subtle pt-3 text-xs text-muted">
-          {ROLES.map((item) => `${item.label}: ${item.detail}`).join(" ")} A role change counts
-          within a minute.
-        </p>
-      </section>
+            </Button>
+          }
+        >
+          {problemText(team.error)}
+        </Alert>
+      ) : null}
+      {team.isSuccess ? (
+        <DataTable
+          label="Team"
+          rows={team.data}
+          rowKey={(member) => member.id}
+          columns={[
+            {
+              key: "person",
+              header: "Person",
+              wrap: true,
+              cell: (member) => (
+                <div>
+                  <p className="font-medium">{member.name}</p>
+                  <p className="text-body-sm text-muted">{member.email}</p>
+                </div>
+              ),
+            },
+            { key: "role", header: "Role", cell: (member) => <RoleCell member={member} /> },
+            {
+              key: "actions",
+              header: "Actions",
+              headerHidden: true,
+              align: "right",
+              wrap: true,
+              cell: (member) => <RemoveCell member={member} />,
+            },
+          ]}
+        />
+      ) : null}
+      <p className="text-body-sm text-muted">
+        {ROLES.map((item) => `${item.label}: ${item.detail}`).join(" ")} A role change counts within
+        a minute.
+      </p>
     </div>
   );
 }

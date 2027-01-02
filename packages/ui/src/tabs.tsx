@@ -84,7 +84,10 @@ export function SideNav({
   onChange: (id: string) => void;
 }) {
   return (
-    <nav aria-label={label} className="flex w-(--settings-nav-width) shrink-0 flex-col gap-0.5">
+    <nav
+      aria-label={label}
+      className="flex w-full shrink-0 gap-0.5 overflow-x-auto lg:w-(--settings-nav-width) lg:flex-col lg:overflow-visible"
+    >
       {items.map((item) => {
         const open = item.id === value;
         return (
@@ -94,7 +97,7 @@ export function SideNav({
             aria-current={open ? "page" : undefined}
             onClick={() => onChange(item.id)}
             className={cx(
-              "flex h-(--control-md) items-center gap-2 rounded-md px-3 text-left text-body",
+              "flex h-(--control-md) shrink-0 items-center gap-2 rounded-md px-3 text-left text-body whitespace-nowrap",
               open
                 ? "bg-selected font-medium text-ink"
                 : "text-muted hover:bg-hover hover:text-ink",
