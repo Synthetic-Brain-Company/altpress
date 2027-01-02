@@ -240,7 +240,7 @@ export function Posts() {
         ))}
       </nav>
 
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-xs">
           <Search size={14} aria-hidden className="absolute top-2.5 left-2.5 text-muted" />
           <input
