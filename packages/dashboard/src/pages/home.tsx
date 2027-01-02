@@ -38,8 +38,6 @@ import { keysApi, settingsApi } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
 import { SampleBanner } from "./sample-banner";
 
-const SMALL_BUTTON = buttonClass({ kind: "secondary", size: "sm" });
-
 /** The Home page: what needs the writer today. Only data that exists is shown. */
 export function Home({ userName }: { userName: string | null }) {
   const scheduled = useQuery({
@@ -289,11 +287,15 @@ function NeedsYou({
                   <p className="mt-0.5 text-caption text-muted">{item.note}</p>
                 </div>
                 {item.postId ? (
-                  <Link to="/posts/$id" params={{ id: item.postId }} className={SMALL_BUTTON}>
+                  <Link
+                    to="/posts/$id"
+                    params={{ id: item.postId }}
+                    className={buttonClass({ kind: "secondary", size: "sm" })}
+                  >
                     {item.button}
                   </Link>
                 ) : (
-                  <Link to="/approvals" className={SMALL_BUTTON}>
+                  <Link to="/approvals" className={buttonClass({ kind: "secondary", size: "sm" })}>
                     {item.button}
                   </Link>
                 )}

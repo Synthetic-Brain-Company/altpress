@@ -13,10 +13,10 @@ function initials(name: string): string {
 export function UserMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover">
+      <Menu.Trigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-body-sm hover:bg-hover">
         <span
           aria-hidden="true"
-          className="inline-flex size-5 items-center justify-center rounded-full bg-selected text-[10px] font-semibold text-accent-ink"
+          className="inline-flex size-5 items-center justify-center rounded-full bg-selected text-caption text-accent-ink"
         >
           {initials(name)}
         </span>
@@ -33,7 +33,7 @@ export function UserMenu({ name, onSignOut }: { name: string; onSignOut: () => v
         >
           <Menu.Item
             onSelect={onSignOut}
-            className="flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-[13px] outline-none data-[highlighted]:bg-hover"
+            className="flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-body-sm outline-none data-[highlighted]:bg-hover"
           >
             <LogOut size={16} strokeWidth={1.5} aria-hidden />
             Sign out

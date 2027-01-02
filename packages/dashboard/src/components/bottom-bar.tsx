@@ -48,7 +48,7 @@ export function BottomBar({
           <span className="relative">
             <tab.icon size={20} strokeWidth={1.5} aria-hidden />
             {tab.to === "/approvals" && approvalsWaiting ? (
-              <span className="absolute -top-1.5 -right-3 min-w-4 rounded-full bg-agent-solid px-1 text-center text-[10px] leading-4 font-medium text-on-agent">
+              <span className="absolute -top-1.5 -right-3 min-w-4 rounded-full bg-agent-solid px-1 text-center text-caption text-on-agent">
                 {approvalsWaiting}
                 <span className="sr-only"> waiting</span>
               </span>

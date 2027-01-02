@@ -119,7 +119,7 @@ function Frame() {
   if (session.isPending) return null;
   if (session.isError) {
     return (
-      <p role="alert" className="p-8 text-[13px] text-danger-ink">
+      <p role="alert" className="p-8 text-body-sm text-danger-ink">
         We could not check your sign-in. Reload the page to try again.
       </p>
     );

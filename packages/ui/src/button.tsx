@@ -37,6 +37,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & 
   icon?: LucideIcon;
   /** Shows a spinner in place of the icon and turns the button off. The width stays the same. */
   busy?: boolean;
+  /** Fills the width of its box, for a button in a narrow card. */
+  block?: boolean;
   children: ReactNode;
 };
 
@@ -46,6 +48,7 @@ export function Button({
   size = "md",
   icon: Icon,
   busy,
+  block,
   type = "button",
   disabled,
   children,
@@ -56,7 +59,7 @@ export function Button({
       type={type}
       disabled={disabled || busy}
       aria-busy={busy ? true : undefined}
-      className={buttonClass({ kind, size })}
+      className={cx(buttonClass({ kind, size }), block && "w-full")}
       {...rest}
     >
       {busy ? (

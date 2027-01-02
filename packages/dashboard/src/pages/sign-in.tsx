@@ -1,3 +1,4 @@
+import { Alert, Button, buttonClass, Card, Field, Input } from "@altpress/ui";
 import { Fingerprint, Mail, MailCheck, SquareArrowOutUpRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Logo } from "../components/logo";
@@ -60,93 +61,72 @@ export function SignIn({ siteName, domain }: SignInProps) {
   if (step.name === "sent") {
     const app = mailApp(step.email);
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-app px-4">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-app px-(--page-pad-x)">
         <span className="mb-3 inline-flex size-10 items-center justify-center rounded-full bg-selected text-accent-ink">
           <MailCheck size={18} strokeWidth={1.5} aria-hidden />
         </span>
-        <h1 className="text-base font-semibold">Check your email</h1>
-        <p className="mt-1 max-w-72 text-center text-[13px] text-muted">
+        <h1 className="text-heading-sm">Check your email</h1>
+        <p className="mt-1 max-w-72 text-center text-body-sm text-muted">
           We sent a sign-in link to {step.email}. It works once and lasts 15 minutes.
         </p>
-        <a
-          href={app.href}
-          className="mt-5 flex h-9 items-center gap-2 rounded-md border border-control bg-raised px-3 text-[13px] font-medium"
-        >
-          <SquareArrowOutUpRight size={14} aria-hidden />
+        <a href={app.href} className={`mt-5 ${buttonClass({ kind: "secondary", size: "md" })}`}>
+          <SquareArrowOutUpRight size={16} aria-hidden />
           {app.label}
         </a>
-        <button
-          type="button"
-          onClick={() => setStep({ name: "form" })}
-          className="mt-4 text-xs text-accent-ink hover:underline"
-        >
-          Wrong address? Go back
-        </button>
+        <div className="mt-4">
+          <Button kind="ghost" size="sm" onClick={() => setStep({ name: "form" })}>
+            Wrong address? Go back
+          </Button>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-app px-4">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-app px-(--page-pad-x)">
       <Logo name={siteName} size={32} />
-      <h1 className="mt-3 text-base font-semibold">Sign in to {siteName}</h1>
-      <p className="text-xs text-muted">{domain}</p>
+      <h1 className="mt-3 text-heading-sm">Sign in to {siteName}</h1>
+      <p className="text-caption text-muted">{domain}</p>
 
-      <form
-        onSubmit={sendLink}
-        className="mt-5 w-full max-w-[360px] rounded-lg border border-subtle bg-raised p-4 shadow-1"
-      >
-        <label htmlFor="email" className="mb-1 block text-xs font-medium">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="username webauthn"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          aria-describedby={problem ? "sign-in-problem" : undefined}
-          className="h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]"
-        />
-        {problem ? (
-          <p
-            id="sign-in-problem"
-            role="alert"
-            className="mt-2 rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-          >
-            {problem}
-          </p>
-        ) : null}
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-70"
-        >
-          <Mail size={14} aria-hidden />
-          Email me a sign-in link
-        </button>
+      <div className="mt-5 w-full max-w-sm">
+        <Card>
+          <form onSubmit={sendLink} className="flex flex-col gap-4">
+            <Field label="Email" htmlFor="email">
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username webauthn"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-describedby={problem ? "sign-in-problem" : undefined}
+              />
+            </Field>
+            {problem ? (
+              <div id="sign-in-problem">
+                <Alert kind="danger">{problem}</Alert>
+              </div>
+            ) : null}
+            <Button type="submit" kind="primary" icon={Mail} block disabled={busy}>
+              Email me a sign-in link
+            </Button>
 
-        <div className="my-3 flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-subtle" />
-          or
-          <span className="h-px flex-1 bg-subtle" />
-        </div>
+            <div className="flex items-center gap-3 text-caption text-muted">
+              <span className="h-px flex-1 bg-subtle" />
+              or
+              <span className="h-px flex-1 bg-subtle" />
+            </div>
 
-        <button
-          type="button"
-          onClick={usePasskey}
-          disabled={busy}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-control bg-raised text-[13px] font-medium hover:bg-hover disabled:opacity-70"
-        >
-          <Fingerprint size={14} aria-hidden />
-          Use a passkey
-        </button>
-        <p className="mt-3 text-center text-xs text-muted">No passwords to forget.</p>
-      </form>
+            <Button icon={Fingerprint} block onClick={usePasskey} disabled={busy}>
+              Use a passkey
+            </Button>
+            <p className="text-center text-caption text-muted">No passwords to forget.</p>
+          </form>
+        </Card>
+      </div>
 
-      <p className="mt-4 text-xs text-muted">
+      <p className="mt-4 text-caption text-muted">
         Runs on your own Cloudflare account. AltPress is open source.
       </p>
     </main>

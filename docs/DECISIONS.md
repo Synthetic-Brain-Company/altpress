@@ -2197,3 +2197,13 @@ Entry format:
 - **Look changes to expect.** The phone menu is up to 384 px wide (it was 288 px). The editor panel tabs are underline tabs (they were pills).
 - **Tests.** `packages/ui/src/parts.test.ts` (new cases for the drawer options, the Tab trap, tab ids and pressed tools). `tests/e2e/editor-drawers.spec.ts` (new).
 
+## D-179: A test keeps every screen on the shared parts
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR 8 of the admin look list).
+
+- **The guard.** `packages/dashboard/src/look.test.ts` reads every screen file (`app.tsx`, `pages`, `components`) and fails with the file and line on: a typed-in text size (`text-[13px]`); a hex colour or `bg-white`, `text-white`, `bg-black` and the like; a top-level constant named `...BUTTON`, `...FIELD`, `...CARD`, `...HEADING`, `...TEXTAREA`, `...AREA` or `...SELECT`; `100vh`, `100dvh`, `h-screen` or `h-dvh`; a colour class (`bg-`, `text-`, `border-`, `divide-`, `ring-`) that `tokens.css` does not define; and a routed page that does not render `Page`.
+- **Named exceptions.** The small reader-theme pictures in `site-design.tsx` (one named object) and the email preview's white paper (`EMAIL_PAPER`). The window height is allowed only in `app.tsx`, the sign-in and the setup wizard. The post editor is the one routed page that sets its own layout.
+- **What the first run found, and fixed.** Analytics (it had its own heading and card styles and no `Page`), Home (a local button class), the top-level frame, the bottom bar and the user menu (typed-in text sizes), the sign-in and the setup wizard (local constants and typed-in sizes). Sign-in and the setup wizard now use `Card`, `Field`, `Input`, `Button` and `Alert`, and keep their full-screen, centred layout. `Button` gained `block` (full width).
+- **How it reads files.** Vite reads the screen files as text. `tokens.css` is read with the file system, because Vitest turns CSS into empty text. No new package.
+- **Rule.** `CLAUDE.md` (UI) says screens use `@altpress/ui` parts only. `DESIGN.md` and `docs/SCREENS.md` point at `docs/UI_RULES.md`.
+
