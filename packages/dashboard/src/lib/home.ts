@@ -104,6 +104,8 @@ export interface SendStat {
 }
 
 export interface LastSendCard {
+  /** The issue, for the link to its report. */
+  issueId: string;
   title: string;
   when: string;
   stats: SendStat[];
@@ -129,6 +131,7 @@ export function lastSendCard(
   });
   const filtered = clicks?.filtered ?? 0;
   return {
+    issueId: send.id,
     title: `Last send: ${send.postTitle}`,
     when: `${issueWhen(send, now, timeZone)}${total === null ? "" : ` to ${readersLabel(total)}`}`,
     stats: [

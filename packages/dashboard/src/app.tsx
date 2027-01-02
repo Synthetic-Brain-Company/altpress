@@ -25,6 +25,7 @@ import { DataPage } from "./pages/data";
 import { EmailPreview } from "./pages/email-preview";
 import { EmailSending } from "./pages/email-sending";
 import { Home } from "./pages/home";
+import { IssueReportPage } from "./pages/issue-report";
 import { Labels } from "./pages/labels";
 import { ListHealth } from "./pages/list-health";
 import { Media } from "./pages/media";
@@ -116,7 +117,9 @@ function Frame() {
   const inEditor = path.startsWith("/posts/");
   const title = inEditor
     ? "Posts › Editor"
-    : ((TITLES as Record<string, string>)[path] ?? "AltPress");
+    : path.startsWith("/newsletter/")
+      ? "Newsletter › Report"
+      : ((TITLES as Record<string, string>)[path] ?? "AltPress");
 
   function toggleTheme() {
     const next: Theme = resolved === "dark" ? "light" : "dark";
@@ -228,6 +231,17 @@ const emailPreviewRoute = createRoute({
   component: EmailPreviewRoute,
 });
 
+function IssueReportRoute() {
+  const { id } = issueReportRoute.useParams();
+  return <IssueReportPage id={id} />;
+}
+
+const issueReportRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: "/newsletter/$id",
+  component: IssueReportRoute,
+});
+
 const settingsRoute = page("/settings", Settings);
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -275,6 +289,7 @@ const routeTree = rootRoute.addChildren([
     postEditorRoute,
     emailPreviewRoute,
     page("/newsletter", Newsletter),
+    issueReportRoute,
     page("/subscribers", Subscribers),
     page("/subscribers/health", ListHealth),
     soon("/analytics"),

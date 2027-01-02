@@ -180,7 +180,7 @@ Opens count people, not Apple Mail's automatic opens, and a note under the table
 
 Ideas from: Kit's broadcasts list.
 
-Built so far (D-081, D-084): the table with post, status, when and readers, a failed issue's sentence, a line of delivery numbers (delivered, bounced, marked as spam) under the readers of a sent issue (D-086), Cancel send on a send that waits for its time, Try again or Send again on a failed or cancelled one, and the empty state. Not built: tabs, the right side, opens and clicks, and the usual send day.
+Built so far (D-081, D-084): the table with post, status, when and readers, a failed issue's sentence, a line of delivery numbers (delivered, bounced, marked as spam) under the readers of a sent issue (D-086), Cancel send on a send that waits for its time, Try again or Send again on a failed or cancelled one, and the empty state. Built (D-167): each sent row has "View report", and the row shows its link clicks (the API did not send them before). Not built: tabs, the right side, opens, and the usual send day.
 
 *Picture in the Claude Doc: Newsletter, light theme*
 
@@ -193,6 +193,8 @@ One page for how a single post did, on the site and by email. Four numbers lead:
 "How far people read" is the part we care about most. It shows the share of readers who reached each section of the post, so a writer can see where people stop. This builds on the attention idea in the analytics plan.
 
 Ideas from: Ghost 6's post analytics, which puts email and web results on one page.
+
+Built so far (D-167): the email half, at `/newsletter/{id}`. Sent to, delivered, bounced, marked as spam and verified clicks, with the links people clicked and their share. A "Not counted yet" section names human opens, finished reads, how far people read and where web readers came from, which need analytics. Not built: the chart of reads, and a report for a post that was never emailed.
 
 *Picture in the Claude Doc: Post report, light theme*
 

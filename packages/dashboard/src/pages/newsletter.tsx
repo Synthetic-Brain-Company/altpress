@@ -1,15 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  Ban,
-  CalendarClock,
-  CircleCheck,
-  CircleX,
-  Loader,
-  type LucideIcon,
-  Mail,
-} from "lucide-react";
+import { Mail } from "lucide-react";
 import { useState } from "react";
+import { IssueStatusChip } from "../components/issue-status-chip";
 import {
   anyOpen,
   canCancel,
@@ -17,8 +10,6 @@ import {
   deliveryNote,
   ISSUES_PAGE_SIZE,
   type IssueItem,
-  type IssueStatusView,
-  issueStatusView,
   issuesApi,
   issueWhen,
   NEWSLETTER_EMPTY,
@@ -34,32 +25,10 @@ const PAGE_BUTTON =
   "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 
-const TONES: Record<IssueStatusView["tone"], { icon: LucideIcon; style: string }> = {
-  waiting: { icon: CalendarClock, style: "border-subtle bg-selected text-accent-ink" },
-  working: { icon: Loader, style: "border-subtle bg-element text-ink" },
-  good: { icon: CircleCheck, style: "border-success-border bg-success-tint text-success-ink" },
-  bad: { icon: CircleX, style: "border-danger-border bg-danger-tint text-danger-ink" },
-  stopped: { icon: Ban, style: "border-subtle bg-element text-ink" },
-};
-
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
     ? error.message
     : "Something went wrong. Reload the page and try again.";
-}
-
-/** Every status has an icon and a word, never colour alone. */
-function StatusChip({ item }: { item: IssueItem }) {
-  const view = issueStatusView(item);
-  const { icon: Icon, style } = TONES[view.tone];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${style}`}
-    >
-      <Icon size={11} aria-hidden />
-      {view.label}
-    </span>
-  );
 }
 
 /** The buttons of one row: stop a send that waits for its time, or start a stopped one again. */
@@ -172,12 +141,24 @@ function Row({ item, readers }: { item: IssueItem; readers: number | null }) {
         <Link to="/posts/$id" params={{ id: item.postId }} className="font-medium hover:underline">
           {item.postTitle}
         </Link>
+        {item.status === "sent" ? (
+          <p className="mt-1 text-xs">
+            <Link
+              to="/newsletter/$id"
+              params={{ id: item.id }}
+              className="text-accent-ink underline"
+            >
+              View report
+              <span className="sr-only"> for {item.postTitle}</span>
+            </Link>
+          </p>
+        ) : null}
         {item.status === "failed" && item.failure ? (
           <p className="mt-1 text-xs text-danger-ink">{item.failure}</p>
         ) : null}
       </td>
       <td className="py-2.5 pr-3">
-        <StatusChip item={item} />
+        <IssueStatusChip item={item} />
       </td>
       <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{issueWhen(item)}</td>
       <td className="py-2.5 pr-3 whitespace-nowrap text-muted">

@@ -158,6 +158,10 @@ describe("tiles", () => {
 });
 
 describe("lastSendCard", () => {
+  it("carries the issue ID, so the card can link to its report", () => {
+    expect(lastSendCard(issue({ id: "iss_report" }), NOW, "UTC")?.issueId).toBe("iss_report");
+  });
+
   it("names the post and the day, with four numbers", () => {
     const card = lastSendCard(issue({}), NOW, "UTC");
     expect(card?.title).toBe("Last send: Why Delhi rents jump every March");

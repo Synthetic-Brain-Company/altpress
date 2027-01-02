@@ -187,7 +187,14 @@ export {
   type TestEmailJob,
   TestEmailLimitError,
 } from "./issue-test";
-export { type IssueItem, listIssues, type SendIssueResult, sendIssue } from "./issues";
+export {
+  getIssueReport,
+  type IssueItem,
+  type IssueReport,
+  listIssues,
+  type SendIssueResult,
+  sendIssue,
+} from "./issues";
 export {
   deleteCategory,
   deleteTag,

@@ -21,6 +21,17 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 147: email report, PR 11 of 15 (branch `feat/issue-report`)
+
+**Date:** 2027-01-01
+**Scope:** Branched from `main` after Mridu merged #156. Decision D-167.
+**Done:**
+- A report page for each sent email, with delivery numbers, verified clicks and a table of links. New read-only route `GET /api/v1/issues/{id}`.
+- Found and fixed a bug: the issues list never sent `clicks` although `docs/API.md` said so, so the Newsletter page and the Home card never showed clicks. A test failed first.
+- Human opens, finished reads, how far people read and web sources are named as "Not counted yet".
+**Not done:** the web half of the post report (needs analytics).
+**Next:** PR 12, site settings, pages and menu.
+
 ## Session 146: reader profile and list health, PR 10 of 15 (branch `feat/subscribers-screens`)
 
 **Date:** 2027-01-01

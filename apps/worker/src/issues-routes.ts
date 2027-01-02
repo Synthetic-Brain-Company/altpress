@@ -2,6 +2,7 @@ import {
   CoreError,
   cancelIssue,
   checkSenderDomain,
+  getIssueReport,
   type IssueItem,
   listIssues,
   loadEmailPreview,
@@ -67,6 +68,7 @@ function present(item: IssueItem) {
     recipientCount: item.recipientCount,
     failure: item.failure,
     ...(item.delivery ? { delivery: item.delivery } : {}),
+    ...(item.clicks ? { clicks: item.clicks } : {}),
     createdAt: item.createdAt.toISOString(),
   };
 }
@@ -114,6 +116,16 @@ export function issuesRoutes(
    * queued issue and its send run starts. A key with `send:request`: 202 with the approval request, and nothing is queued
    * until a person approves. `Idempotency-Key` makes a retry safe: the same issue comes back.
    */
+  /** One issue with its delivery and click numbers and each link (D-167). Same rules as the list. */
+  app.get("/:id", async (c) => {
+    const { issue, links } = await getIssueReport(
+      createDb(c.env.DB),
+      c.get("actor"),
+      c.req.param("id"),
+    );
+    return c.json({ data: { ...present(issue), links } });
+  });
+
   app.post("/", async (c) => {
     const parsed = sendBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json(refuse(parsed.error.issues[0]), 400);
