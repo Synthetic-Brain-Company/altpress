@@ -1,6 +1,6 @@
 {
   "name": "@altpress/altpress",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Set up AltPress, a self-hosted blog and newsletter, on your own Cloudflare account.",
   "license": "AGPL-3.0-only",
   "repository": {
