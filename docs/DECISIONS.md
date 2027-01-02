@@ -2207,3 +2207,11 @@ Entry format:
 - **How it reads files.** Vite reads the screen files as text. `tokens.css` is read with the file system, because Vitest turns CSS into empty text. No new package.
 - **Rule.** `CLAUDE.md` (UI) says screens use `@altpress/ui` parts only. `DESIGN.md` and `docs/SCREENS.md` point at `docs/UI_RULES.md`.
 
+## D-180: The Manage subscription pages point new readers to the sign-up box
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request.
+
+- **What happened.** A person who wanted to join typed an address into the footer link "Manage subscription" (`/preferences`). That form mails a link only to readers already on the list, and it gives every address the same answer (D-093). So a new address got "If this address gets our emails, we sent a link to it" and no email. Nothing was wrong with sign-up.
+- **Change.** The form and its answer both say "Not on the list yet? Use the sign-up box on the home page.", with a link to `/#subscribe`. The answer is still the same for every address, so it tells nobody who is on the list. The link text "Manage subscription" stays.
+- **Test.** `apps/worker/test/preferences.test.ts`: both pages point to the sign-up box.
+

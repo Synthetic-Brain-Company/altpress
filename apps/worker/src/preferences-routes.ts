@@ -20,6 +20,9 @@ import { siteInfo } from "./site";
 import { overSubscribeLimit } from "./subscribe-limit";
 import { escapeHtml, page } from "./subscribe-routes";
 
+/** This page only mails a link to readers already on the list. New readers join on the home page. */
+const NOT_ON_THE_LIST = `<p>Not on the list yet? <a href="/#subscribe">Use the sign-up box on the home page.</a></p>`;
+
 /**
  * The reader's own choices (D-093): `/preferences` asks for an address and mails a link, and
  * `/preferences/{code}` lets the reader say yes or no to reading insights. A reader is known by
@@ -39,7 +42,8 @@ export function preferencesRoutes() {
 <form method="post" action="/preferences">
 <p><label>Email address <input type="email" name="email" required autocomplete="email"></label></p>
 <p><button type="submit">Send me the link</button></p>
-</form>`,
+</form>
+${NOT_ON_THE_LIST}`,
     ),
   );
 
@@ -59,7 +63,8 @@ export function preferencesRoutes() {
     const done = () =>
       page(
         "Check your email",
-        `<p>If this address gets our emails, we sent a link to it. It works for ${PREFERENCES_LINK_MINUTES} minutes.</p>`,
+        `<p>If this address gets our emails, we sent a link to it. It works for ${PREFERENCES_LINK_MINUTES} minutes.</p>
+${NOT_ON_THE_LIST}`,
       );
     if (typeof email !== "string" || email.length > 320 || !c.env.FINGERPRINT_KEY) return done();
 
