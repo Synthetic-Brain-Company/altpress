@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   Alert,
   Button,
+  buttonClass,
   Card,
   CardHeader,
   Checkbox,
@@ -20,7 +21,10 @@ import {
   List,
   Page,
   PageHeader,
+  Pager,
+  Pill,
   RowMenu,
+  SearchInput,
   SectionHeader,
   Segmented,
   Select,
@@ -58,9 +62,11 @@ describe("Page, PageHeader, SectionHeader", () => {
         title: "Posts",
         back: h("a", { href: "/agents" }, "Agents"),
         description: "All your posts",
+        meta: h("span", null, "Sent 2 days ago"),
         actions: h(Button, { kind: "primary" }, "New post"),
       }),
     );
+    expect(out).toContain("Sent 2 days ago");
     expect(out.match(/<h1/g)).toHaveLength(1);
     expect(out).toContain("text-heading-lg");
     expect(out).toContain("Agents");
@@ -86,6 +92,14 @@ describe("Button and IconButton", () => {
     expect(html(h(Button, { size: "sm" }, "Go"))).toContain("h-(--control-sm)");
     expect(html(h(Button, {}, "Go"))).toContain("h-(--control-md)");
     expect(html(h(Button, { size: "lg" }, "Go"))).toContain("h-(--control-lg)");
+  });
+
+  it("buttonClass gives a link the look of a button, the same as the Button part", () => {
+    const link = buttonClass({ kind: "secondary", size: "sm" });
+    expect(link).toContain("h-(--control-sm)");
+    expect(link).toContain("border-subtle");
+    expect(html(h(Button, { kind: "secondary", size: "sm" }, "Go"))).toContain(link);
+    expect(buttonClass({})).toContain("h-(--control-md)");
   });
 
   it("is a button that does not submit by default, and busy means off with a spinner", () => {
@@ -126,6 +140,16 @@ describe("Field and controls", () => {
     expect(html(h(Textarea, {}))).toContain("min-h-");
   });
 
+  it("SearchInput is a search box with an icon and a spoken name", () => {
+    const out = html(
+      h(SearchInput, { "aria-label": "Search titles", placeholder: "Search titles" }),
+    );
+    expect(out).toContain('type="search"');
+    expect(out).toContain("<svg");
+    expect(out).toContain('aria-label="Search titles"');
+    expect(out).toContain("h-(--control-md)");
+  });
+
   it("Switch says its state and Checkbox is a checkbox", () => {
     const on = html(h(Switch, { checked: true, onChange: () => {}, label: "Pause" }));
     expect(on).toContain('role="switch"');
@@ -153,6 +177,9 @@ describe("Card and CardHeader", () => {
       h(CardHeader, { title: "Readers", note: "Last 30 days", action: h("a", {}, "See all") }),
     );
     expect(out).toContain("text-heading-sm");
+    expect(out).toContain("<h3");
+    const top = html(h(CardHeader, { title: "Readers", id: "readers", as: "h2" }));
+    expect(top).toContain('<h2 id="readers"');
     expect(out).toContain("Last 30 days");
     expect(out).toContain("See all");
   });
@@ -172,6 +199,8 @@ describe("Tabs, SideNav, Segmented", () => {
     expect(out).toContain('aria-selected="false"');
     expect(out).toContain("12");
     expect(out).toContain("border-b-2");
+    // Five tabs must not wrap on a phone.
+    expect(out).toContain("whitespace-nowrap");
   });
 
   it("Tabs let only the open tab take the Tab key", () => {
@@ -243,6 +272,43 @@ describe("DataTable, List, DescriptionList", () => {
     expect(out).toContain("First");
   });
 
+  it("a column can have a width and a hidden header, and the table keeps its columns apart", () => {
+    const out = html(
+      h(DataTable, {
+        label: "Posts",
+        rows,
+        rowKey: (r: Row) => r.id,
+        columns: [
+          { key: "title", header: "Title", cell: (r: Row) => r.title },
+          {
+            key: "menu",
+            header: "Actions",
+            headerHidden: true,
+            width: "w-12",
+            wrap: true,
+            cell: () => "x",
+          },
+        ],
+      }),
+    );
+    expect(out).toContain("table-fixed");
+    // The first cell is cut with an ellipsis when it is long, the wrapping one is not.
+    expect(out.match(/<td class="[^"]*\btruncate\b/g)).toHaveLength(1);
+    expect(out).toContain("w-12");
+    expect(out).toContain('<span class="sr-only">Actions</span>');
+  });
+
+  it("Pager shows where you are and two buttons that can be off", () => {
+    const out = html(
+      h(Pager, { summary: "1 to 10 of 42", onNext: () => {}, canPrevious: false, canNext: true }),
+    );
+    expect(out).toContain("1 to 10 of 42");
+    expect(out).toContain("Previous");
+    expect(out).toContain("Next");
+    expect(out.match(/disabled=""/g)).toHaveLength(1);
+    expect(out).toContain("text-caption");
+  });
+
   it("List rows are 40 px with a title, a note and an action", () => {
     const out = html(
       h(List, {
@@ -285,6 +351,24 @@ describe("StatusPill, Tag, CountBadge", () => {
     }
   });
 
+  it("Pill is the icon and word behind every status, in six tones", () => {
+    const tones = {
+      neutral: "bg-element",
+      agent: "bg-agent-tint",
+      warning: "bg-warning-tint",
+      indigo: "bg-selected",
+      success: "bg-success-tint",
+      danger: "bg-danger-tint",
+    };
+    for (const [tone, colour] of Object.entries(tones)) {
+      const out = html(h(Pill, { tone, icon }, "Word"));
+      expect(out, tone).toContain(colour);
+      expect(out, tone).toContain("Word");
+      expect(out, tone).toContain("<svg");
+      expect(out, tone).toContain("rounded-full");
+    }
+  });
+
   it("Tag never uses a status colour, and CountBadge has three looks", () => {
     const tag = html(h(Tag, {}, "news"));
     expect(tag).toContain("bg-element");
@@ -320,6 +404,8 @@ describe("Alert and InlineError", () => {
   it("a danger alert is announced at once, and the others politely", () => {
     expect(html(h(Alert, { kind: "danger" }, "x"))).toContain('role="alert"');
     expect(html(h(Alert, { kind: "info" }, "x"))).toContain('role="status"');
+    // A note that is a calm report, not an interruption, can be polite even in red.
+    expect(html(h(Alert, { kind: "danger", role: "status" }, "x"))).toContain('role="status"');
   });
 
   it("InlineError shows an icon and danger text", () => {

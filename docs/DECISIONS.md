@@ -2143,3 +2143,15 @@ Entry format:
 - **Only one screen changed.** `ComingSoon` (shown at `/admin/help`) uses `Page` and `PageHeader`. `posts.tsx` imports `RowMenu` from the package and the old `components/row-menu.tsx` is deleted. The menu item height is now the token's 32 px and its layer is the dropdown layer (20), not 50.
 - **The last phone rule stays.** The rule at the end of `styles.css` still gives every page 14 px of side space on a phone and overrides `Page`'s 16 px. PR 6 removes it. The new browser test says so.
 - **Tests.** `packages/ui/src/parts.test.ts` (29 tests, written first and seen to fail) checks the markup of each part. `tests/e2e/ui-parts.spec.ts` checks that the built page has a 24 px title, 32 px side space, 24 px top space and a 720 px width. No existing test was changed.
+
+## D-175: The list screens move onto the shared parts (admin look fixes, PR 4 of 8)
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (the fix list, issues 8, 9, 12 and 24). Branch `refactor/list-screens`.
+
+- **Screens moved.** Home, Posts, the empty Posts screen, Newsletter, Subscribers, List health, the email report, Trash, Empty the trash, Delete for good, Media, the picture grid, the sample banner and the reader and email status chips. Each starts with `Page` and `PageHeader`. Tabs, tables, empty states, loading rows, alerts and buttons come from `@altpress/ui`. The local `HEADING`, `CARD`, `PAGE_BUTTON` and `BUTTON` constants and every typed-in text size in these files are gone.
+- **Parts added or widened for this.** `buttonClass` (a link that looks like a button), `Pager`, `SearchInput`, `Pill` (`StatusPill` is built on it), a width, a hidden header and a wrap option on `DataTable` columns, a `meta` line on `PageHeader`, an `id` and a heading level on `CardHeader`, and a `role` option on `Alert`. They are in `docs/UI_PARTS.md`.
+- **What a writer sees.** Lists are an outlined box with a shaded header row. The page title is 24 px everywhere on these screens. Post statuses use the colours of the DESIGN.md table (a post that needs approval is amber, an agent draft is teal). Home numbers use the 28 px stat size. Subscribers asks "Erase this reader" in a centred dialog instead of an extra table row. Loading shows grey rows after 300 ms instead of a sentence. Errors are an alert at the top with a "Try again" button.
+- **Loading sentences kept.** The newsletter and research trash lists keep their "Loading…" text, because existing tests check it. They move in PR 5.
+- **Three pages kept in step.** Agents, Research and Newsletter writing are not on `Page` yet (PR 5). They now use the same side-space token (32 px), so the test that compares their side space with the Posts page stays green without a change.
+- **No existing test was changed.** The two trash tests still pass: their check for `border-danger-border` is about the confirm box, and the red button inside it is now the shared danger `Button`, which is allowed in a confirm step.
+- **Tests.** `packages/ui/src/parts.test.ts` grew to 34 tests. The whole browser suite passed on desktop and phone.

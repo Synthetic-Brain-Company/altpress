@@ -1,3 +1,4 @@
+import { Button, InlineError, Page, PageHeader } from "@altpress/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -45,46 +46,43 @@ export function Media() {
   }
 
   return (
-    <div className="px-8 py-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Media</h1>
-        <button
-          type="button"
-          disabled={upload.isPending}
-          onClick={() => input.current?.click()}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
-          <ImagePlus size={14} aria-hidden />
-          Add pictures
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept={PICTURE_ACCEPT}
-          multiple
-          hidden
-          aria-label="Add pictures"
-          onChange={(event) => {
-            choose(event.target.files);
-            event.target.value = "";
-          }}
-        />
-      </div>
-      <p className="mt-2 text-[13px] text-muted">
-        Every picture you added to a post or a cover. Pictures are public once they are on your
-        site.
-      </p>
+    <Page>
+      <PageHeader
+        title="Media"
+        description="Every picture you added to a post or a cover. Pictures are public once they are on your site."
+        actions={
+          <>
+            <Button
+              kind="primary"
+              size="sm"
+              icon={ImagePlus}
+              disabled={upload.isPending}
+              onClick={() => input.current?.click()}
+            >
+              Add pictures
+            </Button>
+            <input
+              ref={input}
+              type="file"
+              accept={PICTURE_ACCEPT}
+              multiple
+              hidden
+              aria-label="Add pictures"
+              onChange={(event) => {
+                choose(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </>
+        }
+      />
 
       {upload.isPending ? (
-        <p role="status" className="mt-3 text-[13px] text-muted">
+        <p role="status" className="text-body-sm text-muted">
           {uploadingLabel(count)}
         </p>
       ) : null}
-      {problem ? (
-        <p role="alert" className="mt-3 text-xs text-danger-ink">
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <InlineError>{problem}</InlineError> : null}
 
       <div className="mt-5">
         <PictureGrid
@@ -92,6 +90,6 @@ export function Media() {
           emptyText="No pictures yet. Add one here, or put one in a post."
         />
       </div>
-    </div>
+    </Page>
   );
 }

@@ -19,6 +19,18 @@ const SIZES = {
 export type ButtonKind = keyof typeof KINDS;
 export type ButtonSize = keyof typeof SIZES;
 
+const BASE =
+  "inline-flex items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
+
+/** The look of a button as a class string, for a link that must look like one. */
+export const buttonClass = ({
+  kind = "secondary",
+  size = "md",
+}: {
+  kind?: ButtonKind;
+  size?: ButtonSize;
+}): string => cx(BASE, KINDS[kind], SIZES[size]);
+
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
   kind?: ButtonKind;
   size?: ButtonSize;
@@ -44,11 +56,7 @@ export function Button({
       type={type}
       disabled={disabled || busy}
       aria-busy={busy ? true : undefined}
-      className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50",
-        KINDS[kind],
-        SIZES[size],
-      )}
+      className={buttonClass({ kind, size })}
       {...rest}
     >
       {busy ? (

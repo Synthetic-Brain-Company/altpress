@@ -1,11 +1,11 @@
 export { Alert, InlineError } from "./alert";
-export { Button, type ButtonKind, type ButtonSize, IconButton } from "./button";
+export { Button, type ButtonKind, type ButtonSize, buttonClass, IconButton } from "./button";
 export { Card, CardHeader } from "./card";
-export { type Column, DataTable, DescriptionList, List } from "./data";
-export { Checkbox, Field, Input, Select, Switch, Textarea } from "./fields";
+export { type Column, DataTable, DescriptionList, List, Pager } from "./data";
+export { Checkbox, Field, Input, SearchInput, Select, Switch, Textarea } from "./fields";
 export { Dialog, Drawer } from "./overlay";
 export { Page, PageHeader, SectionHeader } from "./page";
 export { RowMenu, RowMenuItem, RowMenuSeparator } from "./row-menu";
 export { EmptyState, Skeleton } from "./states";
-export { CountBadge, type Status, StatusPill, Tag } from "./status";
+export { CountBadge, Pill, type Status, StatusPill, Tag, type Tone } from "./status";
 export { Segmented, SideNav, Tabs } from "./tabs";

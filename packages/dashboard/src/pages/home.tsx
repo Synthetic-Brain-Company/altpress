@@ -1,3 +1,13 @@
+import {
+  Alert,
+  buttonClass,
+  Card,
+  CardHeader,
+  Page,
+  PageHeader,
+  Skeleton,
+  StatusPill,
+} from "@altpress/ui";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bot, Circle, CircleCheck, Cog, Info, Mail, Newspaper, Pencil, User } from "lucide-react";
@@ -28,11 +38,7 @@ import { keysApi, settingsApi } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
 import { SampleBanner } from "./sample-banner";
 
-const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
-const CARD = "rounded-lg border border-subtle bg-raised";
-const CARD_TITLE = "text-[13px] font-semibold";
-const SMALL_BUTTON =
-  "flex h-7 shrink-0 items-center rounded-md border border-control bg-raised px-3 text-xs font-medium text-ink hover:bg-hover";
+const SMALL_BUTTON = buttonClass({ kind: "secondary", size: "sm" });
 
 /** The Home page: what needs the writer today. Only data that exists is shown. */
 export function Home({ userName }: { userName: string | null }) {
@@ -77,11 +83,11 @@ export function Home({ userName }: { userName: string | null }) {
   const sendCard = lastSendCard(lastSend);
 
   return (
-    <div className="px-8 py-6">
-      <h1 className={HEADING}>{greeting(userName)}</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        {scheduled.isPending ? "Loading…" : subline(next)}
-      </p>
+    <Page width="wide">
+      <PageHeader
+        title={greeting(userName)}
+        description={scheduled.isPending ? undefined : subline(next)}
+      />
 
       <SampleBanner />
 
@@ -122,7 +128,7 @@ export function Home({ userName }: { userName: string | null }) {
           {activity.isError ? null : <Recent query={activity} />}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -143,9 +149,9 @@ function Tiles({
 }) {
   if (failed) {
     return (
-      <p role="alert" className="mt-5 text-[13px] text-danger-ink">
-        We could not load your numbers. Reload the page to try again.
-      </p>
+      <div className="mt-5">
+        <Alert kind="danger">We could not load your numbers. Reload the page to try again.</Alert>
+      </div>
     );
   }
   // Wait for the reader numbers before drawing, so the row does not jump from two tiles to four.
@@ -154,10 +160,18 @@ function Tiles({
   return (
     <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       {(list ?? [0, 1, 2, 3].map(() => null)).map((tile, index) => (
-        <li key={tile?.label ?? index} className={`${CARD} px-4 py-3`}>
-          <p className="text-xs text-muted">{tile ? tile.label : "Loading…"}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{tile ? tile.value : "–"}</p>
-          {tile ? <p className="mt-0.5 text-xs text-muted">{tile.note}</p> : null}
+        <li key={tile?.label ?? index}>
+          <Card>
+            {tile ? (
+              <>
+                <p className="text-body-sm text-muted">{tile.label}</p>
+                <p className="mt-1 text-stat tabular-nums">{tile.value}</p>
+                <p className="text-caption text-muted">{tile.note}</p>
+              </>
+            ) : (
+              <Skeleton rows={1} />
+            )}
+          </Card>
         </li>
       ))}
     </ul>
@@ -166,43 +180,44 @@ function Tiles({
 
 function LastSend({ card }: { card: LastSendCard }) {
   return (
-    <section aria-labelledby="last-send" className={`${CARD} p-4`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2
+    <section aria-labelledby="last-send">
+      <Card>
+        <CardHeader
           id="last-send"
-          className={`${CARD_TITLE} min-w-0 overflow-hidden text-ellipsis whitespace-nowrap`}
-        >
-          {card.title}
-        </h2>
-        <span className="flex shrink-0 gap-3 text-xs">
-          <Link
-            to="/newsletter/$id"
-            params={{ id: card.issueId }}
-            className="text-accent-ink underline"
-          >
-            View report
-          </Link>
-          <Link to="/newsletter" className="text-accent-ink underline">
-            All sends
-          </Link>
-        </span>
-      </div>
-      <p className="mt-0.5 text-xs text-muted">{card.when}</p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-        {card.stats.map((stat) => (
-          <div key={stat.label}>
-            <dt className="text-xs text-muted">{stat.label}</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{stat.value}</dd>
-            {stat.note ? <dd className="text-xs text-muted">{stat.note}</dd> : null}
-          </div>
-        ))}
-      </dl>
-      {card.scannerNote ? (
-        <p className="mt-3 flex items-start gap-1.5 border-t border-subtle pt-3 text-xs text-muted">
-          <Info size={13} className="mt-px shrink-0" aria-hidden />
-          {card.scannerNote}
-        </p>
-      ) : null}
+          as="h2"
+          title={card.title}
+          note={card.when}
+          action={
+            <span className="flex gap-3 text-body-sm">
+              <Link
+                to="/newsletter/$id"
+                params={{ id: card.issueId }}
+                className="text-accent-ink underline"
+              >
+                View report
+              </Link>
+              <Link to="/newsletter" className="text-accent-ink underline">
+                All sends
+              </Link>
+            </span>
+          }
+        />
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          {card.stats.map((stat) => (
+            <div key={stat.label}>
+              <dt className="text-body-sm text-muted">{stat.label}</dt>
+              <dd className="mt-0.5 text-heading-sm tabular-nums">{stat.value}</dd>
+              {stat.note ? <dd className="text-caption text-muted">{stat.note}</dd> : null}
+            </div>
+          ))}
+        </dl>
+        {card.scannerNote ? (
+          <p className="mt-3 flex items-start gap-1.5 border-t border-subtle pt-3 text-caption text-muted">
+            <Info size={13} className="mt-px shrink-0" aria-hidden />
+            {card.scannerNote}
+          </p>
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -233,62 +248,60 @@ function NeedsYou({
   waiting: number;
 }) {
   return (
-    <section aria-labelledby="needs-you" className={`${CARD} p-4`}>
-      <div className="flex items-baseline justify-between">
-        <h2 id="needs-you" className={CARD_TITLE}>
-          Needs you
-        </h2>
-        {waiting > 0 ? (
-          <Link to="/approvals" className="text-xs text-accent-ink underline">
-            {waiting} waiting for approval
-          </Link>
-        ) : null}
-      </div>
-      {loading ? (
-        <p className="mt-3 text-[13px] text-muted">Loading…</p>
-      ) : failed ? (
-        <p role="alert" className="mt-3 text-[13px] text-danger-ink">
-          We could not load this list. Reload the page to try again.
-        </p>
-      ) : items.length === 0 ? (
-        <p className="mt-3 text-[13px] text-muted">
-          Nothing needs you right now. New drafts and requests from agents show up here.
-        </p>
-      ) : (
-        <ul className="mt-2 divide-y divide-[var(--border-subtle)]">
-          {items.map((item) => (
-            <li key={item.key} className="flex items-center gap-3 py-3">
-              <NeedsIcon kind={item.kind} />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-[13px] font-medium">
-                  <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                    {item.title}
-                  </span>
-                  {item.kind === "approval" ? (
-                    <span className="shrink-0 rounded-full border border-subtle bg-element px-2 py-0.5 text-xs font-normal">
-                      Needs approval
+    <section aria-labelledby="needs-you">
+      <Card>
+        <CardHeader
+          id="needs-you"
+          as="h2"
+          title="Needs you"
+          action={
+            waiting > 0 ? (
+              <Link to="/approvals" className="text-body-sm text-accent-ink underline">
+                {waiting} waiting for approval
+              </Link>
+            ) : undefined
+          }
+        />
+        {loading ? (
+          <Skeleton rows={2} />
+        ) : failed ? (
+          <Alert kind="danger">We could not load this list. Reload the page to try again.</Alert>
+        ) : items.length === 0 ? (
+          <p className="text-body-sm text-muted">
+            Nothing needs you right now. New drafts and requests from agents show up here.
+          </p>
+        ) : (
+          <ul className="divide-y divide-subtle">
+            {items.map((item) => (
+              <li key={item.key} className="flex items-center gap-3 py-3">
+                <NeedsIcon kind={item.kind} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-body-sm font-medium">
+                    <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+                      {item.title}
                     </span>
-                  ) : item.kind === "agent-draft" ? (
-                    <span className="shrink-0 rounded-full bg-agent-solid px-2 py-0.5 text-xs font-normal text-on-agent">
-                      Agent draft
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">{item.note}</p>
-              </div>
-              {item.postId ? (
-                <Link to="/posts/$id" params={{ id: item.postId }} className={SMALL_BUTTON}>
-                  {item.button}
-                </Link>
-              ) : (
-                <Link to="/approvals" className={SMALL_BUTTON}>
-                  {item.button}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                    {item.kind === "approval" ? (
+                      <StatusPill status="needs-approval" />
+                    ) : item.kind === "agent-draft" ? (
+                      <StatusPill status="agent-draft" />
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 text-caption text-muted">{item.note}</p>
+                </div>
+                {item.postId ? (
+                  <Link to="/posts/$id" params={{ id: item.postId }} className={SMALL_BUTTON}>
+                    {item.button}
+                  </Link>
+                ) : (
+                  <Link to="/approvals" className={SMALL_BUTTON}>
+                    {item.button}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </section>
   );
 }
@@ -297,46 +310,50 @@ function FinishSetup({ steps }: { steps: SetupStep[] }) {
   const done = steps.filter((step) => step.done).length;
   if (done === steps.length) return null;
   return (
-    <section aria-labelledby="finish-setup" className={`${CARD} p-4`}>
-      <div className="flex items-baseline justify-between">
-        <h2 id="finish-setup" className={CARD_TITLE}>
-          Finish setting up
-        </h2>
-        <span className="text-xs text-muted">
-          {done} of {steps.length} done
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Setup progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={setupPercent(steps)}
-        className="mt-3 h-1.5 overflow-hidden rounded-full bg-element"
-      >
-        <div className="h-full bg-accent" style={{ width: `${setupPercent(steps)}%` }} />
-      </div>
-      <ul className="mt-3 space-y-2">
-        {steps.map((step) => (
-          <li key={step.title} className="flex items-center gap-2 text-[13px]">
-            {step.done ? (
-              <CircleCheck size={15} aria-hidden className="shrink-0 text-success-ink" />
-            ) : (
-              <Circle size={15} aria-hidden className="shrink-0 text-muted" />
-            )}
-            {step.done ? (
-              <span>
-                {step.title}
-                <span className="sr-only"> (done)</span>
-              </span>
-            ) : (
-              <Link to={step.to} className="font-medium text-accent-ink underline">
-                {step.title}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="finish-setup">
+      <Card>
+        <CardHeader
+          id="finish-setup"
+          as="h2"
+          title="Finish setting up"
+          action={
+            <span className="text-body-sm text-muted">
+              {done} of {steps.length} done
+            </span>
+          }
+        />
+        <div
+          role="progressbar"
+          aria-label="Setup progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={setupPercent(steps)}
+          className="h-1.5 overflow-hidden rounded-full bg-element"
+        >
+          <div className="h-full bg-accent" style={{ width: `${setupPercent(steps)}%` }} />
+        </div>
+        <ul className="mt-3 space-y-2">
+          {steps.map((step) => (
+            <li key={step.title} className="flex items-center gap-2 text-body-sm">
+              {step.done ? (
+                <CircleCheck size={15} aria-hidden className="shrink-0 text-success-ink" />
+              ) : (
+                <Circle size={15} aria-hidden className="shrink-0 text-muted" />
+              )}
+              {step.done ? (
+                <span>
+                  {step.title}
+                  <span className="sr-only"> (done)</span>
+                </span>
+              ) : (
+                <Link to={step.to} className="font-medium text-accent-ink underline">
+                  {step.title}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
     </section>
   );
 }
@@ -346,45 +363,49 @@ const WHO_ICON = { person: User, agent: Bot, system: Cog } as const;
 function Recent({ query }: { query: UseQueryResult<ActivityPage> }) {
   const rows = query.data?.data.slice(0, 5) ?? [];
   return (
-    <section aria-labelledby="recent-activity" className={`${CARD} p-4`}>
-      <div className="flex items-baseline justify-between">
-        <h2 id="recent-activity" className={CARD_TITLE}>
-          Recent activity
-        </h2>
-        <Link to="/agents/activity" className="text-xs text-accent-ink underline">
-          Full log
-        </Link>
-      </div>
-      {query.isPending ? (
-        <p className="mt-3 text-[13px] text-muted">Loading…</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-3 text-[13px] text-muted">Nothing has happened in the last 7 days.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {rows.map((entry) => {
-            const who = whoView(entry);
-            const Icon = WHO_ICON[who.kind];
-            return (
-              <li key={entry.id} className="flex items-center gap-2 text-[13px]">
-                <span
-                  className={`flex size-5 shrink-0 items-center justify-center rounded-md ${
-                    who.kind === "agent"
-                      ? "bg-agent-solid text-on-agent"
-                      : "border border-subtle bg-element"
-                  }`}
-                >
-                  <Icon size={12} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                  {who.kind === "agent" ? <span className="sr-only">Agent: </span> : null}
-                  {who.name}: {describe(entry)}
-                </span>
-                <span className="shrink-0 text-xs text-muted">{ago(entry.at)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+    <section aria-labelledby="recent-activity">
+      <Card>
+        <CardHeader
+          id="recent-activity"
+          as="h2"
+          title="Recent activity"
+          action={
+            <Link to="/agents/activity" className="text-body-sm text-accent-ink underline">
+              Full log
+            </Link>
+          }
+        />
+        {query.isPending ? (
+          <Skeleton rows={3} />
+        ) : rows.length === 0 ? (
+          <p className="text-body-sm text-muted">Nothing has happened in the last 7 days.</p>
+        ) : (
+          <ul className="space-y-3">
+            {rows.map((entry) => {
+              const who = whoView(entry);
+              const Icon = WHO_ICON[who.kind];
+              return (
+                <li key={entry.id} className="flex items-center gap-2 text-body-sm">
+                  <span
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-md ${
+                      who.kind === "agent"
+                        ? "bg-agent-solid text-on-agent"
+                        : "border border-subtle bg-element"
+                    }`}
+                  >
+                    <Icon size={12} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                    {who.kind === "agent" ? <span className="sr-only">Agent: </span> : null}
+                    {who.name}: {describe(entry)}
+                  </span>
+                  <span className="shrink-0 text-caption text-muted">{ago(entry.at)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
     </section>
   );
 }

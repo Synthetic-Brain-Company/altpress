@@ -7,24 +7,27 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 | Part | What it is | Main props |
 |---|---|---|
 | `Page` | Wraps every screen: side space 32 px (16 px on a phone), top and bottom 24 px, one width | `width`: `wide` (1280), `form` (720), `full` |
-| `PageHeader` | The one 24 px title, with a back link, a line of help and buttons | `title`, `back`, `description`, `actions` |
+| `PageHeader` | The one 24 px title, with a back link, a line of help, a status line and buttons | `title`, `back`, `description`, `meta`, `actions` |
 | `SectionHeader` | A 20 px title for a part of a page, or 16 px inside a card | `title`, `description`, `actions`, `inCard` |
-| `Button` | Five kinds, three sizes (32, 36, 40 px) | `kind`: primary, secondary, ghost, danger, agent. `size`, `icon`, `busy` |
+| `Button` | Five kinds, three sizes (32, 36, 40 px) | `kind`: primary, secondary, ghost, danger, agent. `size`, `icon`, `busy`. `buttonClass({ kind, size })` gives a link the same look |
 | `IconButton` | A square ghost button. Always has a spoken name and a tooltip | `label`, `icon`, `size` |
 | `Field` | Label, control, then help text or an error | `label`, `htmlFor`, `help`, `error` |
 | `Input`, `Select`, `Textarea` | 36 px controls with 16 px text on a phone | the usual element props |
+| `SearchInput` | A search box with a magnifying glass | `aria-label`, `placeholder`, `value`, `onChange` |
 | `Switch` | An on and off setting that saves at once | `checked`, `onChange`, `label` |
 | `Checkbox` | For picking items in a list | the usual input props |
-| `Card`, `CardHeader` | A raised box with a border, no shadow | `size`, `padding`, `agent`, `interactive` |
+| `Card`, `CardHeader` | A raised box with a border, no shadow | `size`, `padding`, `agent`, `interactive`. `CardHeader`: `title`, `note`, `action`, `id`, `as` |
 | `Tabs` | Underline tabs for views of the same list. Arrow keys move | `label`, `tabs` (with `count`), `value`, `onChange` |
 | `SideNav` | The left menu. Settings only | `label`, `items`, `value`, `onChange` |
 | `Segmented` | Two to four options that change how something is shown | `label`, `options`, `value`, `onChange` |
-| `DataTable` | An outlined box with a shaded header row and 48 px rows | `label`, `columns`, `rows`, `rowKey` |
+| `DataTable` | An outlined box with a shaded header row and 48 px rows. Long text is cut with an ellipsis | `label`, `columns`, `rows`, `rowKey`. A column has `width`, `align`, `headerHidden` and `wrap` |
+| `Pager` | Under a table: "1 to 10 of 42" with Previous and Next | `summary`, `canPrevious`, `canNext`, `onPrevious`, `onNext` |
 | `List` | Short list with 40 px rows | `items` |
 | `DescriptionList` | Key and value pairs | `items` |
 | `StatusPill` | Icon and word, from the one status table in DESIGN.md | `status` |
+| `Pill` | The icon and word behind every status, for statuses that are not in the table (reader and email statuses) | `tone`, `icon`, `children` |
 | `Tag`, `CountBadge` | A label (never a status colour), and a small number | `kind` for the badge |
-| `Alert`, `InlineError` | A note (info, success, warning, danger, agent) and a short error | `kind`, `title`, `actions` |
+| `Alert`, `InlineError` | A note (info, success, warning, danger, agent) and a short error | `kind`, `title`, `actions`, `role` |
 | `EmptyState` | What is missing, and the one next step | `icon`, `title`, `action` |
 | `Skeleton` | Rows shaped like the content, shown after 300 ms | `rows`, `delayMs` |
 | `Drawer`, `Dialog` | A side panel (384 px) and a centred box (480 px) | `open`, `title`, `onClose`, `footer` |
@@ -34,5 +37,5 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 
 - **Spacing.** The app's root font is 14 px, so one Tailwind step is 3.5 px and `px-3` is about 10.5 px, not 12 px. Heights, widths, side space and layers are exact, because they read the tokens. Inside spacing is settled when the screens move onto the parts.
 - **Drawer and Dialog** close with Escape, move focus in, and give focus back. They do not trap the Tab key yet. That comes with PR 7, when the real drawers move over.
-- **DataTable** has no sticky header, row click, tick boxes or "1 to 50 of 4,210" footer yet. PR 4 adds what the list screens need.
-- Only `pages/coming-soon.tsx` uses the parts so far (and `posts.tsx` uses `RowMenu`).
+- **DataTable** has no sticky header, row click or tick boxes yet. The list screens do not need them today.
+- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, and Help. Everything else moves over in PRs 5 to 8.

@@ -1,10 +1,8 @@
+import { Button, InlineError } from "@altpress/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ApiProblem } from "../lib/settings-api";
-
-const BUTTON =
-  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 
 /**
  * A button on one row of a trash list that deletes that item for good (D-132), after a second
@@ -39,15 +37,14 @@ export function DeleteForGood({
 
   if (!confirming) {
     return (
-      <button
-        type="button"
+      <Button
+        size="sm"
+        icon={Trash2}
         onClick={() => setConfirming(true)}
         aria-label={`Delete for good: ${name}`}
-        className={BUTTON}
       >
-        <Trash2 size={14} aria-hidden />
         Delete for good
-      </button>
+      </Button>
     );
   }
   return (
@@ -55,27 +52,31 @@ export function DeleteForGood({
       aria-label={`Confirm delete for good: ${name}`}
       className="rounded-md border border-danger-border bg-danger-tint p-2"
     >
-      <p className="text-xs text-danger-ink">Delete this for good? You cannot bring it back.</p>
+      <p className="text-caption text-danger-ink">
+        Delete this for good? You cannot bring it back.
+      </p>
       <div className="mt-2 flex gap-2">
-        <button
-          type="button"
+        <Button
+          size="sm"
+          kind="danger"
+          icon={Trash2}
           disabled={run.isPending}
           onClick={() => run.mutate()}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-danger-border bg-raised px-3 text-[13px] font-medium text-danger-ink disabled:opacity-70"
         >
-          <Trash2 size={14} aria-hidden />
           {run.isPending ? "Deleting…" : "Delete for good"}
-        </button>
-        <button type="button" onClick={() => setConfirming(false)} className={BUTTON}>
+        </Button>
+        <Button size="sm" onClick={() => setConfirming(false)}>
           Keep it
-        </button>
+        </Button>
       </div>
       {run.isError ? (
-        <p role="alert" className="mt-2 text-xs text-danger-ink">
-          {run.error instanceof ApiProblem
-            ? run.error.message
-            : "Something went wrong. Reload the page and try again."}
-        </p>
+        <div className="mt-2">
+          <InlineError>
+            {run.error instanceof ApiProblem
+              ? run.error.message
+              : "Something went wrong. Reload the page and try again."}
+          </InlineError>
+        </div>
       ) : null}
     </section>
   );

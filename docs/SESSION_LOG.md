@@ -21,6 +21,18 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 155: admin look, PR 4 of 8, the list screens (branch `refactor/list-screens`)
+
+**Date:** 2027-01-02
+**Scope:** PR 4 of Mridu's fix list: move the list screens onto the shared parts. Decision D-175.
+**Done:** Home, Posts, Newsletter, Subscribers, List health, email report, Trash, Media and their helpers moved onto `Page`, `PageHeader`, `Tabs`, `DataTable`, `Pager`, `EmptyState`, `Skeleton`, `Alert`, `Pill` and `Button`. Seven small additions to the parts.
+**Decisions:** D-175. No new package. No existing test changed.
+**Checked:** typecheck, lint, 712 unit tests, the whole browser suite on desktop-light and phone-dark. The suite found three real problems on the way (tabs wider than a phone, a polite banner that became an alarm, side space 28 px against 32 px). All three were fixed in the code, not in the tests.
+**Not done:** PRs 5 to 8. Before and after pictures.
+**Status:** Complete
+
+---
+
 ## Session 154: admin look, PR 3 of 8, the shared parts (branch `feat/ui-parts`)
 
 **Date:** 2027-01-02
