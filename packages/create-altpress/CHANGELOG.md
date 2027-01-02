@@ -1,5 +1,13 @@
 # create-altpress
 
+## 0.2.7
+
+### Patch Changes
+
+- 611a645: The dashboard looks tidier. The editor keeps its buttons in two clear rows, lists show loading bars instead of plain text, "Import posts" on the empty Posts page opens Import and export, and the open tab in the phone settings menu is always in view.
+- 9534134: Emails to readers and to you now have a clean, styled design: the sign-up confirm email, the reminder, the "manage your choices" email and the sign-in email. The look is the same on every site. Plain-text mail is unchanged.
+- c9b85b4: The "Manage subscription" page now tells new readers where to sign up. It is only for people already on your list, so it says "Not on the list yet?" and links to the sign-up box on the home page.
+
 ## 0.2.6
 
 ### Patch Changes
