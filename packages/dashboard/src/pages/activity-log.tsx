@@ -126,16 +126,19 @@ export function ActivityLog() {
         <table className="mt-4 w-full table-fixed text-left text-[13px]">
           <thead>
             <tr className="border-b border-subtle bg-element text-xs text-muted">
-              <th scope="col" className="w-44 px-2 py-2 font-medium">
+              <th scope="col" className="w-32 px-2 py-2 font-medium md:w-44">
                 When
               </th>
-              <th scope="col" className="w-48 px-2 py-2 font-medium">
+              <th scope="col" className="w-28 px-2 py-2 font-medium md:w-48">
                 Who
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
                 What happened
               </th>
-              <th scope="col" className="w-24 px-2 py-2 text-right font-medium">
+              <th
+                scope="col"
+                className="hidden w-24 px-2 py-2 text-right font-medium md:table-cell"
+              >
                 Result
               </th>
             </tr>
@@ -150,7 +153,7 @@ export function ActivityLog() {
                 <td className="overflow-hidden px-2 py-2.5 text-ellipsis whitespace-nowrap">
                   {describe(entry)}
                 </td>
-                <td className="px-2 py-2.5 text-right">
+                <td className="hidden px-2 py-2.5 text-right md:table-cell">
                   <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
                     <Check size={11} aria-hidden />
                     Done

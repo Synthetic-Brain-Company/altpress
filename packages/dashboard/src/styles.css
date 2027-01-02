@@ -328,3 +328,11 @@ html {
   height: 0;
   pointer-events: none;
 }
+
+/* On a phone the pages use 16 px at the sides, not 32 px (DESIGN.md). Each page sets its own
+   padding, so one rule here takes the place of a change on every page (D-169). */
+@media (max-width: 1023px) {
+  main[data-app-main] > div {
+    padding-inline: 1rem;
+  }
+}

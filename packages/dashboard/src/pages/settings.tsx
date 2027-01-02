@@ -28,10 +28,10 @@ const BUILT = {
 /** The Settings page: a short menu on the left and the chosen section on the right. */
 export function Settings() {
   return (
-    <div className="flex gap-8 px-8 py-6">
-      <nav aria-label="Settings" className="w-44 shrink-0">
+    <div className="flex flex-col gap-4 px-8 py-6 lg:flex-row lg:gap-8">
+      <nav aria-label="Settings" className="shrink-0 lg:w-44">
         <h1 className="mb-3 text-2xl leading-8 font-semibold tracking-[-0.01em]">Settings</h1>
-        <ul>
+        <ul className="flex flex-wrap gap-1 lg:block">
           {SECTIONS.map((name) => (
             <li key={name}>
               {name in BUILT ? (

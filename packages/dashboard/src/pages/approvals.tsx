@@ -115,10 +115,10 @@ export function Approvals() {
           </p>
         </div>
       ) : (
-        <div className="mt-5 flex gap-4">
+        <div className="mt-5 flex flex-col gap-4 lg:flex-row">
           <nav
             aria-label="Waiting requests"
-            className="flex w-72 shrink-0 flex-col overflow-hidden rounded-lg border border-subtle bg-raised"
+            className="flex w-full shrink-0 flex-col overflow-hidden rounded-lg border border-subtle bg-raised lg:w-72"
           >
             <ul className="flex-1">
               {items.map((item) => (
@@ -154,7 +154,7 @@ export function Approvals() {
                 </li>
               ))}
             </ul>
-            <p className="border-t border-subtle px-3 py-2 text-xs text-muted">
+            <p className="hidden border-t border-subtle px-3 py-2 text-xs text-muted lg:block">
               <kbd className={KEY_HINT}>J</kbd> <kbd className={KEY_HINT}>K</kbd> to move ·{" "}
               <kbd className={KEY_HINT}>A</kbd> approve · <kbd className={KEY_HINT}>E</kbd> edit ·{" "}
               <kbd className={KEY_HINT}>R</kbd> reject

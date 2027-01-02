@@ -79,12 +79,20 @@ export interface SidebarProps {
   resolvedTheme: "light" | "dark";
   onToggleTheme: () => void;
   onSignOut: () => void;
+  /** `side` is the column on a wide screen and is hidden below 1024 px. `sheet` fills the phone menu. */
+  variant?: "side" | "sheet";
+  /** Called when a link is chosen, so the phone menu can close. */
+  onNavigate?: () => void;
 }
 
 export function Sidebar(props: SidebarProps) {
   const dark = props.resolvedTheme === "dark";
+  const box =
+    props.variant === "sheet"
+      ? "flex h-full w-full flex-col px-2 pb-3"
+      : "hidden h-full w-60 shrink-0 flex-col border-r border-subtle bg-sidebar px-2 py-3 lg:flex";
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-subtle bg-sidebar px-2 py-3">
+    <aside className={box}>
       <div className="flex items-center gap-2 rounded-md px-2 py-1.5">
         <Logo name={props.siteName} size={24} />
         <span className="min-w-0 flex-1 leading-4">
@@ -105,6 +113,7 @@ export function Sidebar(props: SidebarProps) {
                 <li key={item.to}>
                   <Link
                     to={item.to}
+                    onClick={props.onNavigate}
                     activeOptions={{ exact: item.to === "/" }}
                     className="relative flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink data-[status=active]:bg-selected data-[status=active]:font-medium data-[status=active]:text-accent-ink"
                   >
@@ -137,6 +146,7 @@ export function Sidebar(props: SidebarProps) {
       <div className="border-t border-subtle pt-2">
         <Link
           to="/help"
+          onClick={props.onNavigate}
           className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted hover:bg-hover hover:text-ink"
         >
           <CircleHelp size={16} strokeWidth={1.5} aria-hidden />
