@@ -1,5 +1,20 @@
 # create-altpress
 
+## 0.2.6
+
+### Patch Changes
+
+- 2dd13fc: The admin panel now has one shared set of colours, sizes and shadows for light and dark. Warning and success colours exist in both themes, and drawers and menus have proper shadows and backdrops.
+- a08c9c1: The agent and data screens (Agents, Research, Newsletter writing, the activity log, Approvals, and Import and export) now share the look of the rest of the dashboard. The side menu icons are larger, and the top bar shows each step of a page as a link back to its screen.
+- 86de21f: The post editor, the email preview and every side panel in the admin now look and behave the same. Panels are 384 px wide and keep the Tab key inside. Nothing about saving, publishing or sending changed.
+- 5075e0f: The admin panel no longer scrolls the whole window. The side menu and the top bar stay in place and only the page scrolls. The Agents, Research and Newsletter writing pages now have space at the sides, and the editor's side panel fits the page.
+- be0cd0a: The list screens (Home, Posts, Newsletter, Subscribers, List health, email reports, Trash and Media) now share one look: the same title, tabs, tables, empty states and buttons. Erasing a reader now asks in a small box in the middle of the screen.
+- 1af6883: The sign-in screen, the setup steps and Analytics now look and behave like the rest of the admin panel. A new test keeps every admin screen on the same shared parts.
+- 2fc1e79: The update command is easier to read. It shows each version with a short list of what changed, with no author names or links, and it shows the address of the full notes at the end.
+- ac7ff77: Settings now has one layout: the title across the top, the menu on the left (a row of links on a phone), and a heading and cards in every section. Sections that are not built yet are no longer listed.
+- 6435624: The Analytics screen now shows how many people visit your site. It counts visitors, page views and reading time, and shows your top pages, where readers came from, their countries and their devices. It sets no cookies, keeps no IP address and leaves robots out.
+- 88440b7: The admin panel now has one set of shared building blocks (buttons, fields, cards, tabs, tables, alerts and panels). Only the Help screen uses them so far. The other screens move over in the next releases.
+
 ## 0.2.5
 
 ### Patch Changes
