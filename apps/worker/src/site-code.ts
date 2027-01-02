@@ -1,3 +1,4 @@
+import { SITE_SCRIPT_SOURCE } from "@altpress/analytics";
 import { readSiteCodeForServer, type SiteCode, withoutSwitchedOffCode } from "@altpress/core";
 import type { Db } from "@altpress/db";
 import { READER_HEADERS } from "./reader";
@@ -10,6 +11,17 @@ export interface SiteCodeParts {
 }
 
 const NONE: SiteCodeParts = { head: "", bodyStart: "", bodyEnd: "" };
+
+/**
+ * The headers of a reader page with no code from the owner. They are the strict ones, plus one
+ * script: the site stats script (D-171), named by its hash, which may talk only to this site.
+ */
+function strictPage(): Record<string, string> {
+  return {
+    ...READER_HEADERS,
+    "content-security-policy": `${READER_HEADERS["content-security-policy"]}; script-src ${SITE_SCRIPT_SOURCE}; connect-src 'self'`,
+  };
+}
 
 /**
  * The Google Analytics start-up code. The ID was checked against its pattern, so it holds only
@@ -40,7 +52,8 @@ async function scriptHash(script: string): Promise<string> {
 /**
  * The code to put in a reader page, and the headers for that page (D-142).
  *
- * With nothing set, the parts are empty and the headers are the strict ones, unchanged. With only a
+ * With nothing set, the parts are empty and the headers are the strict ones, plus the site stats
+ * script, named by its hash (D-171). With only a
  * Google ID, the content policy allows only the exact start-up script (pinned by its hash) and what
  * that script loads. With any code from the owner, the policy allows inline and https scripts,
  * because the code can be anything. The owner's code is put in the page as written.
@@ -50,7 +63,7 @@ export async function buildSiteCode(
 ): Promise<{ parts: SiteCodeParts; headers: Record<string, string> }> {
   const custom = code.head !== "" || code.bodyStart !== "" || code.bodyEnd !== "";
   if (code.gaId === "" && code.gtmId === "" && !custom) {
-    return { parts: NONE, headers: { ...READER_HEADERS } };
+    return { parts: NONE, headers: strictPage() };
   }
 
   const loaders: string[] = [];
@@ -69,14 +82,16 @@ export async function buildSiteCode(
   let directives: string[];
   if (custom) {
     // The owner's code can be anything, so the policy cannot name it. This is the wide setting.
+    // It allows every inline script, ours included, and every https address it talks to.
     directives = ["script-src 'unsafe-inline' https:", "connect-src https:", "frame-src https:"];
   } else {
     const hashes = await Promise.all(loaders.map(scriptHash));
     directives = [
-      `script-src ${hashes.join(" ")} 'strict-dynamic'`,
+      // 'strict-dynamic' makes the browser ignore the list of hosts, so our script is named by its hash too.
+      `script-src ${hashes.join(" ")} 'strict-dynamic' ${SITE_SCRIPT_SOURCE}`,
       code.gtmId !== ""
         ? "connect-src https:"
-        : "connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+        : "connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com 'self'",
       ...(code.gtmId !== "" ? ["frame-src https://www.googletagmanager.com"] : []),
     ];
   }
@@ -95,6 +110,6 @@ export async function readerPageCode(
     // Saved Tag Manager and own code are kept but not used (D-146).
     return await buildSiteCode(withoutSwitchedOffCode(await readSiteCodeForServer(db)));
   } catch {
-    return { parts: NONE, headers: { ...READER_HEADERS } };
+    return { parts: NONE, headers: strictPage() };
   }
 }

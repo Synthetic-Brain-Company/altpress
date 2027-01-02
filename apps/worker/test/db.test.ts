@@ -78,6 +78,7 @@ const OUR_TABLES = [
   "issue_mail_events",
   "issues",
   "topics",
+  "site_views",
   "user",
 ];
 
@@ -120,6 +121,7 @@ describe("tables", () => {
       "secrets",
       "session",
       "settings",
+      "site_views",
       "subscribers",
       "tags",
       "term_redirects",

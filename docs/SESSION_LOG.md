@@ -21,6 +21,22 @@ One entry per working session, newest at the top. At the start of a session, rea
 ---
 
 
+## Session 151: site stats with no cookies (branch `feat/site-stats`)
+
+**Date:** 2027-01-02
+**Scope:** PR 14 of the 15. Count visits to the public pages with no cookies, and show them on the Analytics screen. Decision D-171.
+**Done:**
+- Migration 0037 adds `site_views` (additive: one table, two indexes). `packages/core/src/site-stats.ts` records a view and a ping, removes rows older than 90 days (in the 5-minute clock), and builds the numbers.
+- `/e/v` and `/e/p` (no login, always 204, no cookie, no address kept). `GET /api/v1/analytics/site` for the owner and editors.
+- The stats script is written into each indexable reader page. The content policy allows that one script by its hash, and `connect-src 'self'`.
+- The Analytics screen replaces "Coming soon".
+**Decisions:** D-171.
+**Checked:** `pnpm typecheck` (22 of 22), `pnpm lint`, `pnpm vitest run` (1327 tests), `pnpm test:workers` (1496), `pnpm test:access`, `pnpm test:approval`, `tests/privacy`, the browser tests on two projects, dry-run build. The first browser run failed twice, and both were real: the test site is on a data centre network here, so robots-by-network dropped the test visit (fixed for the local test site only); and the Google ID test now waited for a hash that every page has (it waits for `'strict-dynamic'`).
+**Not done:** PR 15 (email opens and reader timeline with consent). The queue and daily job. A year range. Agents reading the numbers.
+**Status:** Complete
+
+---
+
 ## Session 150: readable update notes (branch `feat/readable-update-notes`)
 
 **Date:** 2027-01-02

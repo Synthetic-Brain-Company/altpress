@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { SITE_SCRIPT_SOURCE } from "@altpress/analytics";
 import { createAuth } from "@altpress/auth";
 import {
   type Actor,
@@ -27,6 +28,12 @@ const EDITOR: Actor = { type: "user", id: "usr_00000000000000000000000b", role: 
 const scriptSrc = (headers: Record<string, string>) =>
   (headers["content-security-policy"] ?? "").split("; ").find((d) => d.startsWith("script-src")) ??
   "";
+
+/** The strict page: the strict headers, plus the one site stats script, named by its hash (D-171). */
+const STRICT = {
+  ...READER_HEADERS,
+  "content-security-policy": `${READER_HEADERS["content-security-policy"]}; script-src ${SITE_SCRIPT_SOURCE}; connect-src 'self'`,
+};
 
 const EMPTY = { gaId: "", gtmId: "", head: "", bodyStart: "", bodyEnd: "" };
 const SNIPPET = '<script src="https://chat.example.com/widget.js"></script>';
@@ -79,9 +86,9 @@ describe("what a reader page gets", () => {
   it("is exactly the strict page when nothing is set", async () => {
     const built = await buildSiteCode(EMPTY);
     expect(built.parts).toEqual({ head: "", bodyStart: "", bodyEnd: "" });
-    expect(built.headers).toEqual({ ...READER_HEADERS });
+    expect(built.headers).toEqual(STRICT);
     const page = await readerPageCode(db());
-    expect(page.headers).toEqual({ ...READER_HEADERS });
+    expect(page.headers).toEqual(STRICT);
     expect(page.parts).toEqual({ head: "", bodyStart: "", bodyEnd: "" });
   });
 
@@ -120,7 +127,9 @@ describe("what a reader page gets", () => {
   it("pins both start-up scripts when both IDs are set", async () => {
     const built = await buildSiteCode({ ...EMPTY, gaId: "G-ABC123XYZ", gtmId: "GTM-ABC123" });
     expect(built.parts.head.match(/<script>/g)).toHaveLength(2);
-    expect(csp(built.headers).match(/'sha256-/g)).toHaveLength(2);
+    // The two start-up scripts, and the site stats script (D-171).
+    expect(csp(built.headers).match(/'sha256-/g)).toHaveLength(3);
+    expect(csp(built.headers)).toContain(SITE_SCRIPT_SOURCE);
   });
 
   it("widens the policy only for the owner's own code, and puts it in the right place", async () => {
@@ -208,7 +217,7 @@ describe("what a reader page gets", () => {
       )
       .run();
     const page = await readerPageCode(db());
-    expect(page.headers).toEqual({ ...READER_HEADERS });
+    expect(page.headers).toEqual(STRICT);
     expect(page.parts).toEqual({ head: "", bodyStart: "", bodyEnd: "" });
   });
 
@@ -218,7 +227,7 @@ describe("what a reader page gets", () => {
       .run();
     expect(await readSiteCodeForServer(db())).toEqual(EMPTY);
     const page = await readerPageCode(db());
-    expect(page.headers).toEqual({ ...READER_HEADERS });
+    expect(page.headers).toEqual(STRICT);
   });
 });
 

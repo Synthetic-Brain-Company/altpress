@@ -26,6 +26,7 @@ The main choices:
 - **Storage:** events go through Cloudflare Queues into D1, which holds 90 days of raw events and daily totals. Older raw events move to R2. For a 5,000-subscriber site this costs nothing extra on top of the $5 Workers Paid plan (estimate below).
 - **Two levels of consent.** Anonymous stats are always on. Reader-level tracking (the personal timeline and score) is only for subscribers who tick a box saying yes.
 
+> **Built so far (D-171):** the site script (about 1 KB, written into each reader page, no cookie, no storage), the page view and ping doors (`/e/v`, `/e/p`), `site_views` with 90-day keeping, and the Analytics screen for the website half. It writes straight to D1 (the direct-write mode below) and counts a visitor once for each day. It sends no reader id: level-2 readers join in PR 15. **Not built:** the queue and consumer, the daily job, reports for each post, and the email tabs of the screen.
 > **Built so far (D-092, D-093):** the level-2 question on the confirm page, saved as a consent record with the time and the wording version, and a preferences page where a reader says yes or no later. Nothing uses the answer yet. **Built so far (D-091):** link clicks, counted for each issue (not for each reader) through `/e/c/{issue}/{n}`, with bot rules 2 and 3 below. **Not built:** the open pixel (it needs level-2 consent, so it waits for the consent piece), personal tokens, the hidden trap link, the landing-page check (rule 4), the site script, queues and the daily job.
 
 ## What Resend gives, and what is missing

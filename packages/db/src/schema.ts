@@ -540,6 +540,38 @@ export const erasedEmails = sqliteTable("erased_emails", {
     .$defaultFn(() => new Date()),
 });
 
+/**
+ * One visit to one reader page, counted without cookies (docs/ANALYTICS.md, D-171). There is no
+ * address and no browser name here on purpose (CLAUDE.md > Hard rules 4): `visitor` is a one-way hash
+ * of the address and the browser that changes every day, so a person cannot be followed from one day
+ * to the next. Raw events have no prefixed ID (CLAUDE.md > Conventions): `id` is a random name the
+ * page script makes for the visit, so later pings can find the row. Rows are removed after 90 days.
+ */
+export const siteViews = sqliteTable(
+  "site_views",
+  {
+    id: text("id").primaryKey(),
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+    /** The day of `at` in UTC, like "2027-01-02". */
+    day: text("day").notNull(),
+    path: text("path").notNull(),
+    /** The host the visitor came from, or null for "direct". */
+    referrer: text("referrer"),
+    /** A two letter country, or null when it is not known. */
+    country: text("country"),
+    device: text("device", { enum: ["mobile", "tablet", "desktop"] }).notNull(),
+    visitor: text("visitor").notNull(),
+    /** Seconds the reader was active on the page. Only grows. */
+    seconds: integer("seconds").notNull().default(0),
+    /** How far down the page the reader got, 0 to 100. Only grows. */
+    depth: integer("depth").notNull().default(0),
+  },
+  (table) => [
+    index("site_views_day_idx").on(table.day),
+    index("site_views_visitor_day_idx").on(table.visitor, table.day),
+  ],
+);
+
 export const TOPIC_DEFAULTS = ["opt_in", "opt_out"] as const;
 export type TopicDefault = (typeof TOPIC_DEFAULTS)[number];
 

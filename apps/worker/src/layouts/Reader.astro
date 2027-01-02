@@ -1,4 +1,5 @@
 ---
+import { SITE_SCRIPT } from "@altpress/analytics";
 import type { SiteDesign } from "@altpress/core";
 import { themeCss } from "../theme";
 
@@ -64,6 +65,7 @@ const canonical = origin && path ? `${origin}${path}` : undefined;
     <meta name="twitter:title" content={title} />
     {description && <meta name="twitter:description" content={description} />}
     <style is:inline set:html={css}></style>
+    {!noindex && <script is:inline set:html={SITE_SCRIPT} />}
     {code && code.head !== "" && <Fragment set:html={code.head} />}
   </head>
   <body>

@@ -56,6 +56,7 @@ beforeEach(async () => {
     "issue_mail_events",
     "issues",
     "topics",
+    "site_views",
     "user",
   ])
     await env.DB.prepare(`DROP TABLE IF EXISTS "${table}"`).run();

@@ -236,6 +236,8 @@ Four numbers lead: visitors, minutes spent reading, new subscribers and unsubscr
 
 Ideas from: Ghost's analytics tabs and date range.
 
+Built so far (D-171): the website half. A range control (7, 30 or 90 days), four tiles (visitors, page views, minutes read, read to the end), a bar chart of visitors for each day with a text alternative, top pages with the share read to the end, where readers came from, countries and devices. A note says a visitor is counted once a day, and robots are left out. With no visits it says so and how to see the first one. Not built: the tabs for email and list health, the subscriber tiles, minutes on the chart, and a year range.
+
 *Picture in the Claude Doc: Analytics, light theme*
 
 *Picture in the Claude Doc: Analytics, dark theme*
