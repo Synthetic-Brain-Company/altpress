@@ -142,7 +142,7 @@ export function PostEditor({ id }: { id: string }) {
   const post = useQuery({ queryKey: ["post", id], queryFn: () => editorApi.get(id), gcTime: 0 });
   if (post.isError) {
     return (
-      <div className="px-8 py-6">
+      <div className="px-4 py-6 lg:px-8">
         <p role="alert" className="text-[13px] text-danger-ink">
           {problemText(post.error)}{" "}
           <Link to="/posts" className="underline">

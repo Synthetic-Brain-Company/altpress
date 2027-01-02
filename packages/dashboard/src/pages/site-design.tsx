@@ -1,11 +1,54 @@
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  Input,
+  SectionHeader,
+  Segmented,
+  Skeleton,
+  Switch,
+} from "@altpress/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Monitor, Smartphone } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { ApiProblem, type SiteDesign, settingsApi } from "../lib/settings-api";
 import { ACCENTS, accentColor, designChanged, designDiff, READER_THEMES } from "../lib/site-design";
 
-const FIELD =
-  "h-9 w-full rounded-md border border-control bg-raised px-2 text-base text-ink placeholder:text-placeholder md:text-[13px]";
+// The colours and sizes of the small pictures of the reader site. They show what readers see, so
+// they do not follow the dashboard theme and they are the same in light and dark. They live here,
+// in one place, and nowhere else in this file.
+const READER_LOOK = {
+  margin: {
+    page: "#ffffff",
+    ink: "#1b1b1f",
+    bar: "#f4f4f6",
+    line: "#e6e6ea",
+    dot: "#cfcfd6",
+    quiet: "#6b6b76",
+    soft: "#55555f",
+    strong: "#16161a",
+    onAccent: "#ffffff",
+  },
+  concrete: {
+    page: "#f2f2f0",
+    card: "#ffffff",
+    ink: "#000000",
+    yellow: "#ffe14d",
+    quiet: "#3d3d3d",
+  },
+  text: { tiny: "9px", small: "10px", note: "11px", body: "12px", name: "13px", lead: "15px" },
+} as const;
+
+const M = READER_LOOK.margin;
+const C = READER_LOOK.concrete;
+const T = READER_LOOK.text;
+
+const size = (fontSize: string, color?: string): CSSProperties => ({
+  fontSize,
+  ...(color ? { color } : {}),
+});
 
 // Made-up posts, so the preview never shows real writing.
 const SAMPLE_POSTS = [
@@ -59,55 +102,50 @@ function Choice({
   );
 }
 
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { id: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset aria-label={label} className="inline-flex rounded-md bg-element p-0.5">
-      {options.map((option) => (
-        <Choice
-          key={option.id}
-          name={label}
-          checked={value === option.id}
-          onSelect={() => onChange(option.id)}
-          className={`h-6 rounded-sm px-2.5 text-xs leading-6 font-medium ${
-            value === option.id ? "bg-raised text-ink shadow-1" : "text-muted hover:text-ink"
-          }`}
-        >
-          {option.label}
-        </Choice>
-      ))}
-    </fieldset>
-  );
-}
-
 /** A tiny picture of a theme, drawn in the theme's own colours. It is the same in the dark theme, like the preview. */
 function ThemeThumb({ id }: { id: SiteDesign["readerTheme"] }) {
   if (id === "concrete") {
     return (
       <span
         aria-hidden
-        className="mb-1 block h-10 overflow-hidden rounded-sm border-2 border-black bg-[#f2f2f0] p-1"
+        className="mb-1 block h-10 overflow-hidden rounded-sm border-2 p-1"
+        style={{ borderColor: C.ink, backgroundColor: C.page }}
       >
-        <span className="block h-4 border-2 border-black bg-white shadow-[2px_2px_0_#000]" />
-        <span className="mt-1 block h-1.5 w-1/2 bg-[#ffe14d]" />
+        <span
+          className="block h-4 border-2"
+          style={{ borderColor: C.ink, backgroundColor: C.card, boxShadow: `2px 2px 0 ${C.ink}` }}
+        />
+        <span className="mt-1 block h-1.5 w-1/2" style={{ backgroundColor: C.yellow }} />
       </span>
     );
   }
   return (
-    <span aria-hidden className="mb-1 block h-10 overflow-hidden rounded-sm bg-white p-1.5">
-      <span className="block h-1.5 w-3/4 rounded-sm bg-[#16161a]" />
-      <span className="mt-1 block h-1 w-full rounded-sm bg-[#e6e6ea]" />
-      <span className="mt-1 block h-1 w-2/3 rounded-sm bg-[#e6e6ea]" />
+    <span
+      aria-hidden
+      className="mb-1 block h-10 overflow-hidden rounded-sm p-1.5"
+      style={{ backgroundColor: M.page }}
+    >
+      <span className="block h-1.5 w-3/4 rounded-sm" style={{ backgroundColor: M.strong }} />
+      <span className="mt-1 block h-1 w-full rounded-sm" style={{ backgroundColor: M.line }} />
+      <span className="mt-1 block h-1 w-2/3 rounded-sm" style={{ backgroundColor: M.line }} />
     </span>
+  );
+}
+
+/** The address bar on top of both pictures. */
+function BrowserBar({ domain }: { domain: string }) {
+  return (
+    <div
+      className="flex items-center gap-1 border-b px-3 py-1.5"
+      style={{ backgroundColor: M.bar, borderColor: M.line }}
+    >
+      {[0, 1, 2].map((dot) => (
+        <span key={dot} className="size-1.5 rounded-full" style={{ backgroundColor: M.dot }} />
+      ))}
+      <span className="flex-1 text-center" style={size(T.small, M.quiet)}>
+        {domain || "your-site.com"}
+      </span>
+    </div>
   );
 }
 
@@ -123,56 +161,78 @@ function ConcretePreview({
   domain: string;
   phone: boolean;
 }) {
+  const hard = `2px solid ${C.ink}`;
+  const thick = `3px solid ${C.ink}`;
   return (
     <figure
       aria-label="Preview of your public site"
-      className={`mx-auto overflow-hidden rounded-lg border border-subtle bg-[#f2f2f0] text-black shadow-1 ${
+      className={`mx-auto overflow-hidden rounded-lg border border-subtle shadow-1 ${
         phone ? "w-[260px]" : "w-full"
       }`}
+      style={{ backgroundColor: C.page, color: C.ink }}
     >
-      <div className="flex items-center gap-1 border-b border-[#e6e6ea] bg-[#f4f4f6] px-3 py-1.5">
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="flex-1 text-center text-[10px] text-[#6b6b76]">
-          {domain || "your-site.com"}
-        </span>
-      </div>
-      <div className="flex items-center justify-between border-b-[3px] border-black px-4 py-2">
-        <p className="text-[13px] font-black">{siteName}</p>
+      <BrowserBar domain={domain} />
+      <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: thick }}>
+        <p className="font-black" style={size(T.name)}>
+          {siteName}
+        </p>
         {design.showSignup ? (
-          <span className="border-2 border-black bg-[#ffe14d] px-1.5 text-[9px] font-bold">
+          <span
+            className="px-1.5 font-bold"
+            style={{ ...size(T.tiny), border: hard, backgroundColor: C.yellow }}
+          >
             Subscribe
           </span>
         ) : null}
       </div>
       <div className="px-4 py-3">
-        <div className="border-[3px] border-black bg-white p-2.5 shadow-[4px_4px_0_#000]">
-          <span className="border-2 border-black bg-[#ffe14d] px-1 text-[9px] font-bold">01</span>
-          <p className="mt-1.5 text-[15px] leading-[1.05] font-black">{SAMPLE_POSTS[0]?.title}</p>
-          <p className="mt-1 text-[9px] text-[#3d3d3d]">
+        <div
+          className="p-2.5"
+          style={{ border: thick, backgroundColor: C.card, boxShadow: `4px 4px 0 ${C.ink}` }}
+        >
+          <span
+            className="px-1 font-bold"
+            style={{ ...size(T.tiny), border: hard, backgroundColor: C.yellow }}
+          >
+            01
+          </span>
+          <p className="mt-1.5 leading-[1.05] font-black" style={size(T.lead)}>
+            {SAMPLE_POSTS[0]?.title}
+          </p>
+          <p className="mt-1" style={size(T.tiny, C.quiet)}>
             {SAMPLE_POSTS[0]?.topic} · {SAMPLE_POSTS[0]?.when}
           </p>
         </div>
-        <ul className="mt-3 border-t-[3px] border-black">
+        <ul className="mt-3" style={{ borderTop: thick }}>
           {SAMPLE_POSTS.slice(1).map((post, at) => (
             <li
               key={post.title}
-              className="flex items-baseline gap-2 border-b-[3px] border-black py-1.5"
+              className="flex items-baseline gap-2 py-1.5"
+              style={{ borderBottom: thick }}
             >
-              <span className="text-[9px] text-[#3d3d3d]">{String(at + 2).padStart(2, "0")}</span>
-              <span className="flex-1 text-[11px] font-black underline">{post.title}</span>
+              <span style={size(T.tiny, C.quiet)}>{String(at + 2).padStart(2, "0")}</span>
+              <span className="flex-1 font-black underline" style={size(T.note)}>
+                {post.title}
+              </span>
             </li>
           ))}
         </ul>
         {design.showSignup ? (
-          <div className="mt-3 border-[3px] border-black bg-[#ffe14d] p-2.5">
-            <p className="text-[12px] font-black">Get {siteName} every Tuesday</p>
+          <div className="mt-3 p-2.5" style={{ border: thick, backgroundColor: C.yellow }}>
+            <p className="font-black" style={size(T.body)}>
+              Get {siteName} every Tuesday
+            </p>
             <div className="mt-1.5 flex">
-              <span className="h-5 flex-1 border-2 border-black bg-white px-1.5 text-[9px] leading-4 text-[#3d3d3d]">
+              <span
+                className="h-5 flex-1 px-1.5 leading-4"
+                style={{ ...size(T.tiny, C.quiet), border: hard, backgroundColor: C.card }}
+              >
                 you@example.com
               </span>
-              <span className="h-5 bg-black px-1.5 text-[9px] leading-5 font-bold text-[#ffe14d]">
+              <span
+                className="h-5 px-1.5 leading-5 font-bold"
+                style={{ ...size(T.tiny, C.yellow), backgroundColor: C.ink }}
+              >
                 Subscribe
               </span>
             </div>
@@ -204,26 +264,20 @@ function Preview({
   return (
     <figure
       aria-label="Preview of your public site"
-      className={`mx-auto overflow-hidden rounded-lg border border-subtle bg-white text-[#1b1b1f] shadow-1 ${
+      className={`mx-auto overflow-hidden rounded-lg border border-subtle shadow-1 ${
         phone ? "w-[260px]" : "w-full"
       }`}
+      style={{ backgroundColor: M.page, color: M.ink }}
     >
-      <div className="flex items-center gap-1 border-b border-[#e6e6ea] bg-[#f4f4f6] px-3 py-1.5">
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="size-1.5 rounded-full bg-[#cfcfd6]" />
-        <span className="flex-1 text-center text-[10px] text-[#6b6b76]">
-          {domain || "your-site.com"}
-        </span>
-      </div>
+      <BrowserBar domain={domain} />
       <div className="px-5 py-4">
         <div className={`flex ${phone ? "flex-col" : "items-start justify-between"} gap-1`}>
           <div>
-            <p className={`${heading} text-base font-semibold`}>{siteName}</p>
-            {design.tagline ? <p className="text-[11px] text-[#6b6b76]">{design.tagline}</p> : null}
+            <p className={`${heading} text-body font-semibold`}>{siteName}</p>
+            {design.tagline ? <p style={size(T.note, M.quiet)}>{design.tagline}</p> : null}
           </div>
           {design.showTopics ? (
-            <p className="flex gap-3 text-[10px] text-[#6b6b76]">
+            <p className="flex gap-3" style={size(T.small, M.quiet)}>
               <span>Money</span>
               <span>Cities</span>
               <span>About</span>
@@ -233,15 +287,24 @@ function Preview({
 
         {design.showSignup ? (
           <div className="mt-3 rounded-md p-3" style={{ backgroundColor: `${accent}1a` }}>
-            <p className={`${heading} text-[11px] font-semibold`}>Get {siteName} every Tuesday</p>
-            <p className="text-[10px] text-[#55555f]">Free, and you can leave at any time.</p>
+            <p className={`${heading} font-semibold`} style={size(T.note)}>
+              Get {siteName} every Tuesday
+            </p>
+            <p style={size(T.small, M.soft)}>Free, and you can leave at any time.</p>
             <div className="mt-2 flex gap-1.5">
-              <span className="h-6 flex-1 rounded-sm border border-[#cfcfd6] bg-white px-1.5 text-[10px] leading-6 text-[#6b6b76]">
+              <span
+                className="h-6 flex-1 rounded-sm border px-1.5 leading-6"
+                style={{
+                  ...size(T.small, M.quiet),
+                  borderColor: M.dot,
+                  backgroundColor: M.page,
+                }}
+              >
                 you@example.com
               </span>
               <span
-                className="h-6 rounded-sm px-2 text-[10px] leading-6 font-medium text-white"
-                style={{ backgroundColor: accent }}
+                className="h-6 rounded-sm px-2 leading-6 font-medium"
+                style={{ ...size(T.small, M.onAccent), backgroundColor: accent }}
               >
                 Subscribe
               </span>
@@ -252,8 +315,10 @@ function Preview({
         <ul className="mt-3">
           {SAMPLE_POSTS.map((post) => (
             <li key={post.title} className="py-2">
-              <p className={`${heading} text-[12px] font-semibold`}>{post.title}</p>
-              <p className="text-[10px] text-[#6b6b76]">
+              <p className={`${heading} font-semibold`} style={size(T.body)}>
+                {post.title}
+              </p>
+              <p style={size(T.small, M.quiet)}>
                 {post.when}
                 {design.showTopics ? ` · ${post.topic}` : ""}
                 {design.showReadingTime ? ` · ${post.minutes} min read` : ""}
@@ -284,19 +349,25 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
   });
 
   if (saved.isPending || (saved.isSuccess && !form)) {
-    return <p className="text-[13px] text-muted">Loading the design…</p>;
+    return (
+      <>
+        <p className="sr-only">Loading the design…</p>
+        <Skeleton rows={3} />
+      </>
+    );
   }
   if (saved.isError || !form || !saved.data) {
     return (
-      <p
-        role="alert"
-        className="rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
+      <Alert
+        kind="danger"
+        actions={
+          <Button size="sm" onClick={() => saved.refetch()}>
+            Try again
+          </Button>
+        }
       >
-        {problemText(saved.error)}{" "}
-        <button type="button" onClick={() => saved.refetch()} className="underline">
-          Try again
-        </button>
-      </p>
+        {problemText(saved.error)}
+      </Alert>
     );
   }
 
@@ -318,27 +389,28 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
   ];
 
   return (
-    <form onSubmit={submit}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Site design</h1>
-          <p className="mt-1 text-[13px] text-muted">Changes show on the right.</p>
-        </div>
-        <Segmented
-          label="Preview size"
-          value={phone ? "phone" : "desktop"}
-          options={[
-            { id: "desktop", label: "Desktop" },
-            { id: "phone", label: "Phone" },
-          ]}
-          onChange={(value) => setPhone(value === "phone")}
-        />
-      </div>
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <SectionHeader
+        title="Site design"
+        description="Changes show in the preview below."
+        actions={
+          <Segmented
+            label="Preview size"
+            value={phone ? "phone" : "desktop"}
+            options={[
+              { id: "desktop", label: "Desktop" },
+              { id: "phone", label: "Phone" },
+            ]}
+            onChange={(value) => setPhone(value === "phone")}
+          />
+        }
+      />
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[260px_1fr]">
-        <div className="space-y-4">
+      <Card>
+        <CardHeader title="Look" />
+        <div className="flex flex-col gap-5">
           <fieldset>
-            <legend className="mb-1 text-xs font-medium">Theme</legend>
+            <legend className="mb-2 text-body-sm font-medium">Theme</legend>
             <div className="grid grid-cols-2 gap-2">
               {READER_THEMES.map((theme) => (
                 <Choice
@@ -346,7 +418,7 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
                   name="Theme"
                   checked={design.readerTheme === theme.id}
                   onSelect={() => set("readerTheme", theme.id)}
-                  className={`w-full rounded-md border bg-raised p-1.5 text-left text-xs ${
+                  className={`w-full rounded-md border bg-raised p-2 text-left text-body-sm ${
                     design.readerTheme === theme.id
                       ? "border-accent ring-1 ring-accent"
                       : "border-control"
@@ -354,12 +426,12 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
                 >
                   <ThemeThumb id={theme.id} />
                   <span className="block font-medium">{theme.label}</span>
-                  <span className="block text-[11px] leading-4 text-muted">{theme.about}</span>
+                  <span className="block text-caption text-muted">{theme.about}</span>
                 </Choice>
               ))}
             </div>
             {design.readerTheme === "concrete" ? (
-              <p className="mt-1.5 text-[11px] leading-4 text-muted">
+              <p className="mt-2 text-caption text-muted">
                 Concrete is black and yellow with its own fonts, so the accent colour and the
                 headings choice below do not change it.
               </p>
@@ -367,7 +439,7 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
           </fieldset>
 
           <fieldset>
-            <legend className="mb-1 text-xs font-medium">Accent colour</legend>
+            <legend className="mb-2 text-body-sm font-medium">Accent colour</legend>
             <div className="flex gap-2">
               {ACCENTS.map((accent) => (
                 <Choice
@@ -388,7 +460,7 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
           </fieldset>
 
           <fieldset>
-            <legend className="mb-1 text-xs font-medium">Headings</legend>
+            <legend className="mb-2 text-body-sm font-medium">Headings</legend>
             <Segmented
               label="Headings"
               value={design.headings}
@@ -396,80 +468,64 @@ export function SiteDesignPage({ siteName, domain }: { siteName: string; domain:
                 { id: "serif", label: "Serif" },
                 { id: "sans", label: "Sans" },
               ]}
-              onChange={(value) => set("headings", value)}
+              onChange={(value) => set("headings", value as SiteDesign["headings"])}
             />
           </fieldset>
+        </div>
+      </Card>
 
-          <div>
-            <label htmlFor="tagline" className="mb-1 block text-xs font-medium">
-              Tagline
-            </label>
-            <input
+      <Card>
+        <CardHeader title="Words and logo" />
+        <div className="flex flex-col gap-4">
+          <Field label="Tagline" htmlFor="tagline">
+            <Input
               id="tagline"
               value={design.tagline}
               maxLength={140}
               onChange={(event) => set("tagline", event.target.value)}
-              className={FIELD}
             />
-          </div>
-
+          </Field>
           <div>
-            <span className="mb-1 block text-xs font-medium">Logo</span>
-            <button
-              type="button"
-              disabled
-              title="Logo upload comes with images"
-              className="flex h-9 w-full items-center gap-2 rounded-md border border-control bg-raised px-2 text-[13px] text-placeholder"
-            >
+            <span className="mb-1 block text-body-sm font-medium">Logo</span>
+            <Button disabled title="Logo upload comes with images">
               <ImageUp size={14} aria-hidden />
               Upload a logo
-            </button>
+            </Button>
           </div>
-
-          <fieldset>
-            <legend className="mb-1 text-xs font-medium">Show on home page</legend>
-            {checks.map((item) => (
-              <label key={item.key} className="flex h-7 items-center gap-2 text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={design[item.key]}
-                  onChange={(event) => set(item.key, event.target.checked)}
-                  className="size-4 accent-[var(--accent)]"
-                />
-                {item.label}
-              </label>
-            ))}
-          </fieldset>
-
-          {save.isError ? (
-            <p
-              role="alert"
-              className="rounded-md border border-danger-border bg-danger-tint px-2 py-1.5 text-xs text-danger-ink"
-            >
-              {problemText(save.error)}
-            </p>
-          ) : null}
-          {save.isSuccess && !dirty ? (
-            <p role="status" className="text-xs text-success-ink">
-              Saved.
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={!dirty || save.isPending}
-            className="flex h-9 items-center rounded-md bg-accent px-4 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-          >
-            {save.isPending ? "Saving…" : "Save changes"}
-          </button>
         </div>
+      </Card>
 
-        <div className="min-w-0">
-          <p className="mb-2 flex items-center gap-1 text-xs text-muted">
-            {phone ? <Smartphone size={12} aria-hidden /> : <Monitor size={12} aria-hidden />}
-            Preview, always in the light theme
-          </p>
-          <Preview design={design} siteName={siteName} domain={domain} phone={phone} />
-        </div>
+      <Card>
+        <CardHeader title="Show on home page" />
+        <ul className="flex flex-col gap-3">
+          {checks.map((item) => (
+            <li key={item.key} className="flex items-center justify-between gap-3">
+              <span className="text-body">{item.label}</span>
+              <Switch
+                label={item.label}
+                checked={design[item.key]}
+                onChange={(checked) => set(item.key, checked)}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <CardHeader title="Preview" />
+        <p className="mb-3 flex items-center gap-1 text-caption text-muted">
+          {phone ? <Smartphone size={12} aria-hidden /> : <Monitor size={12} aria-hidden />}
+          Preview, always in the light theme
+        </p>
+        <Preview design={design} siteName={siteName} domain={domain} phone={phone} />
+      </Card>
+
+      {save.isError ? <Alert kind="danger">{problemText(save.error)}</Alert> : null}
+      {save.isSuccess && !dirty ? <Alert kind="success">Saved.</Alert> : null}
+      <div className="flex justify-end">
+        <Button type="submit" kind="primary" disabled={!dirty || save.isPending}>
+          {save.isPending ? "Saving…" : "Save changes"}
+        </Button>
       </div>
     </form>
   );

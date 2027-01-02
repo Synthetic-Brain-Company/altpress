@@ -35,9 +35,10 @@ test("the Help screen is built on Page and PageHeader, with the sizes of the tok
   expect(look.maxWidth).toBe("720px");
   const phone = page.viewportSize()?.width === 390;
   if (phone) {
-    // The old rule at the end of styles.css still gives every page 1rem (14 px) on a phone. It
-    // goes in PR 6 of the look fixes, and then this is the token's 16 px.
-    expect(look.padLeft).toBe("14px");
+    // The old rule at the end of styles.css is gone (PR 6 of the look fixes), so a phone gets
+    // the token's 16 px.
+    expect(look.padLeft).toBe(look.tokenPadX);
+    expect(look.padLeft).toBe("16px");
   } else {
     expect(look.padLeft).toBe(look.tokenPadX);
     expect(look.padLeft).toBe("32px");

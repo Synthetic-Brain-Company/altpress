@@ -93,7 +93,7 @@ export function EmailPreview({ id }: { id: string }) {
     : null;
 
   return (
-    <div className="px-8 py-6">
+    <div className="px-4 py-6 lg:px-8">
       <Link
         to="/posts/$id"
         params={{ id }}

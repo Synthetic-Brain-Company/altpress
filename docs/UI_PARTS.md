@@ -20,7 +20,7 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 | `Checkbox` | For picking items in a list | the usual input props |
 | `Card`, `CardHeader` | A raised box with a border, no shadow | `size`, `padding`, `agent`, `interactive`. `CardHeader`: `title`, `note`, `action`, `id`, `as` |
 | `Tabs` | Underline tabs for views of the same list. Arrow keys move | `label`, `tabs` (with `count`), `value`, `onChange` |
-| `SideNav` | The left menu. Settings only | `label`, `items`, `value`, `onChange` |
+| `SideNav` | The menu of Settings: a column from 1024 px, a row that scrolls sideways below | `label`, `items`, `value`, `onChange` |
 | `Segmented` | Two to four options that change how something is shown | `label`, `options`, `value`, `onChange` |
 | `DataTable` | An outlined box with a shaded header row and 48 px rows. Long text is cut with an ellipsis. The box scrolls sideways on a phone and can be focused with Tab | `label`, `columns`, `rows`, `rowKey`. A column has `width`, `align`, `headerHidden` and `wrap` |
 | `Pager` | Under a table: "1 to 10 of 42" with Previous and Next | `summary`, `canPrevious`, `canNext`, `onPrevious`, `onNext` |
@@ -40,4 +40,4 @@ Every part is tested in `packages/ui/src/parts.test.ts`. The dashboard scans the
 - **Spacing.** The app's root font is 14 px, so one Tailwind step is 3.5 px and `px-3` is about 10.5 px, not 12 px. Heights, widths, side space and layers are exact, because they read the tokens. Inside spacing is settled when the screens move onto the parts.
 - **Drawer and Dialog** close with Escape, move focus in, and give focus back. They do not trap the Tab key yet. That comes with PR 7, when the real drawers move over.
 - **DataTable** has no sticky header, row click or tick boxes yet. The list screens do not need them today.
-- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, Help, Agents, Research, Newsletter writing, the activity log, Approvals, Import and export (and the four import flows and the confirm emails), the side menu and the top bar. Settings, the editor and its drawers, the sign-in and the setup wizard move over in PRs 6 to 8.
+- **Screens on the parts so far:** Home, Posts (and its empty state), Newsletter, Subscribers, List health, the email report, Trash, Media, Help, Agents, Research, Newsletter writing, the activity log, Approvals, Import and export (and the four import flows and the confirm emails), the side menu and the top bar, and Settings with its seven sections. The editor and its drawers, the sign-in and the setup wizard move over in PRs 7 and 8.
