@@ -31,11 +31,14 @@ const KINDS = {
 /** A note above or inside the content. A danger alert is announced at once. */
 export function Alert({
   kind = "info",
+  role,
   title,
   actions,
   children,
 }: {
   kind?: keyof typeof KINDS;
+  /** Danger is announced at once by default. Pass `status` for a calm report. */
+  role?: "alert" | "status";
   title?: string;
   actions?: ReactNode;
   children: ReactNode;
@@ -43,7 +46,7 @@ export function Alert({
   const { icon: Icon, look, ink } = KINDS[kind];
   return (
     <div
-      role={kind === "danger" ? "alert" : "status"}
+      role={role ?? (kind === "danger" ? "alert" : "status")}
       className={`flex items-start gap-3 rounded-lg border p-3 ${look}`}
     >
       <Icon size={20} aria-hidden className={`mt-0.5 shrink-0 ${ink}`} />

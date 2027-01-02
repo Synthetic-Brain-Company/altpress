@@ -1,9 +1,7 @@
+import { Button, InlineError } from "@altpress/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { allItems, type LibraryItem, libraryApi, pictureMeta } from "../lib/library";
 import { ApiProblem } from "../lib/settings-api";
-
-const BUTTON =
-  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -37,20 +35,20 @@ export function PictureGrid({
     getNextPageParam: (last) => last.nextCursor,
   });
 
-  if (library.isPending) return <p className="text-[13px] text-muted">Loading pictures…</p>;
+  if (library.isPending) return <p className="text-body-sm text-muted">Loading pictures…</p>;
   if (library.isError && !library.data) {
     return (
-      <p role="alert" className="text-[13px] text-danger-ink">
-        {problemText(library.error)}{" "}
-        <button type="button" onClick={() => library.refetch()} className="underline">
+      <div className="flex items-center gap-3">
+        <InlineError>{problemText(library.error)}</InlineError>
+        <Button size="sm" onClick={() => library.refetch()}>
           Try again
-        </button>
-      </p>
+        </Button>
+      </div>
     );
   }
 
   const items = allItems(library.data?.pages);
-  if (items.length === 0) return <p className="text-[13px] text-muted">{emptyText}</p>;
+  if (items.length === 0) return <p className="text-body-sm text-muted">{emptyText}</p>;
 
   return (
     <div>
@@ -84,28 +82,29 @@ export function PictureGrid({
               ) : (
                 image
               )}
-              <p className="mt-1 overflow-hidden text-xs font-medium text-ellipsis whitespace-nowrap">
+              <p className="mt-1 overflow-hidden text-caption text-ellipsis whitespace-nowrap">
                 {picture.filename}
               </p>
-              <p className="text-xs text-muted">{pictureMeta(picture)}</p>
+              <p className="text-caption text-muted">{pictureMeta(picture)}</p>
             </li>
           );
         })}
       </ul>
       {library.isError ? (
-        <p role="alert" className="mt-3 text-xs text-danger-ink">
-          {problemText(library.error)}
-        </p>
+        <div className="mt-3">
+          <InlineError>{problemText(library.error)}</InlineError>
+        </div>
       ) : null}
       {library.hasNextPage ? (
-        <button
-          type="button"
-          className={`${BUTTON} mt-4`}
-          disabled={library.isFetchingNextPage}
-          onClick={() => library.fetchNextPage()}
-        >
-          {library.isFetchingNextPage ? "Loading…" : "Show more"}
-        </button>
+        <div className="mt-4">
+          <Button
+            size="sm"
+            disabled={library.isFetchingNextPage}
+            onClick={() => library.fetchNextPage()}
+          >
+            {library.isFetchingNextPage ? "Loading…" : "Show more"}
+          </Button>
+        </div>
       ) : null}
     </div>
   );

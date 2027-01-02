@@ -237,7 +237,7 @@ export function Agents() {
   const allPaused = overview.data?.allPaused === true;
 
   return (
-    <div className="px-8 py-6">
+    <div className="px-(--page-pad-x) py-(--page-pad-y)">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">Agents</h1>

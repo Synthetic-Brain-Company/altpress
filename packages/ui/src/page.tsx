@@ -23,11 +23,14 @@ export function PageHeader({
   title,
   back,
   description,
+  meta,
   actions,
 }: {
   title: string;
   back?: ReactNode;
   description?: string;
+  /** A line under the title, for a status and a date. */
+  meta?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -37,6 +40,11 @@ export function PageHeader({
         <h1 className="text-heading-lg">{title}</h1>
         {description ? (
           <p className="mt-1 max-w-[72ch] text-body-sm text-muted">{description}</p>
+        ) : null}
+        {meta ? (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-body-sm text-muted">
+            {meta}
+          </div>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

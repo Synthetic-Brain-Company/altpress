@@ -1,15 +1,30 @@
+import {
+  Alert,
+  Button,
+  type Column,
+  DataTable,
+  EmptyState,
+  InlineError,
+  Page,
+  PageHeader,
+  Pager,
+  Skeleton,
+} from "@altpress/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
-import { deletedLabel, purgeLabel, restoredNote, TRASH_PAGE_SIZE, trashApi } from "../lib/trash";
+import {
+  deletedLabel,
+  purgeLabel,
+  restoredNote,
+  TRASH_PAGE_SIZE,
+  type TrashItem,
+  trashApi,
+} from "../lib/trash";
 import { DeleteForGood } from "./delete-for-good";
 import { EmptyTrash } from "./empty-trash";
-
-const PAGE_BUTTON =
-  "flex h-8 items-center gap-1.5 rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -36,47 +51,99 @@ export function Trash({ onBack }: { onBack: () => void }) {
   });
 
   const back = (
-    <button type="button" onClick={onBack} className={PAGE_BUTTON}>
-      <ArrowLeft size={14} aria-hidden />
+    <Button size="sm" icon={ArrowLeft} onClick={onBack}>
       Back to posts
-    </button>
+    </Button>
   );
 
   if (trash.isError && !trash.data) {
     return (
-      <div className="px-8 py-6">
-        <h1 className={HEADING}>Trash</h1>
-        <p role="alert" className="mt-6 text-[13px] text-danger-ink">
-          {problemText(trash.error)}{" "}
-          <button type="button" onClick={() => trash.refetch()} className="underline">
-            Try again
-          </button>
-        </p>
-        <div className="mt-4">{back}</div>
-      </div>
+      <Page>
+        <PageHeader title="Trash" actions={back} />
+        <Alert
+          kind="danger"
+          actions={
+            <Button size="sm" onClick={() => trash.refetch()}>
+              Try again
+            </Button>
+          }
+        >
+          {problemText(trash.error)}
+        </Alert>
+      </Page>
     );
   }
   if (trash.isPending) {
     return (
-      <div className="px-8 py-6">
-        <h1 className={HEADING}>Trash</h1>
-        <p className="mt-6 text-[13px] text-muted">Loading the trash…</p>
-      </div>
+      <Page>
+        <PageHeader title="Trash" actions={back} />
+        <Skeleton rows={4} />
+      </Page>
     );
   }
 
   const { data: items, nextCursor } = trash.data;
   const start = (cursors.length - 1) * TRASH_PAGE_SIZE;
 
+  const columns: Column<TrashItem>[] = [
+    {
+      key: "title",
+      header: "Title",
+      cell: (post) => <span className="font-medium">{post.title}</span>,
+    },
+    {
+      key: "deleted",
+      header: "Deleted",
+      width: "w-44",
+      cell: (post) => <span className="text-muted">{deletedLabel(post.deletedAt)}</span>,
+    },
+    {
+      key: "left",
+      header: "Time left",
+      width: "w-52",
+      cell: (post) => <span className="text-muted">{purgeLabel(post.purgeAt)}</span>,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      headerHidden: true,
+      align: "right",
+      width: "w-72",
+      wrap: true,
+      cell: (post) => (
+        <span className="flex flex-wrap items-start justify-end gap-2">
+          <Button
+            size="sm"
+            icon={RotateCcw}
+            aria-label={`Restore ${post.title}`}
+            disabled={restore.isPending}
+            onClick={() => {
+              setRestored(null);
+              restore.mutate(post.id);
+            }}
+          >
+            Restore
+          </Button>
+          <DeleteForGood
+            name={post.title}
+            remove={() => trashApi.purge(post.id)}
+            onRemoved={() => {
+              setRestored(null);
+              void queryClient.invalidateQueries({ queryKey: ["posts"] });
+            }}
+          />
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="px-8 py-6">
-      <div className="flex items-center justify-between">
-        <h1 className={HEADING}>Trash</h1>
-        {back}
-      </div>
-      <p className="mt-2 text-[13px] text-muted">
-        Deleted posts stay here for 30 days. After that they are gone for good.
-      </p>
+    <Page>
+      <PageHeader
+        title="Trash"
+        description="Deleted posts stay here for 30 days. After that they are gone for good."
+        actions={back}
+      />
 
       {items.length > 0 ? (
         <EmptyTrash
@@ -91,115 +158,43 @@ export function Trash({ onBack }: { onBack: () => void }) {
       ) : null}
 
       {restored ? (
-        <p role="status" className="mt-3 text-[13px] text-success-ink">
-          {restored}
-        </p>
+        <div className="mt-3">
+          <Alert kind="success">{restored}</Alert>
+        </div>
       ) : null}
       {restore.isError ? (
-        <p role="alert" className="mt-3 text-xs text-danger-ink">
-          {problemText(restore.error)}
-        </p>
+        <div className="mt-3">
+          <InlineError>{problemText(restore.error)}</InlineError>
+        </div>
       ) : null}
       {trash.isError ? (
-        <p role="alert" className="mt-3 text-xs text-danger-ink">
-          {problemText(trash.error)}
-        </p>
+        <div className="mt-3">
+          <InlineError>{problemText(trash.error)}</InlineError>
+        </div>
       ) : null}
 
       {items.length === 0 && cursors.length === 1 ? (
-        <div className="mx-auto mt-24 flex max-w-sm flex-col items-center text-center">
-          <span className="mb-4 inline-flex size-10 items-center justify-center rounded-lg bg-element text-muted">
-            <Trash2 size={20} strokeWidth={1.5} aria-hidden />
-          </span>
-          <h2 className="text-base font-semibold">The trash is empty</h2>
-          <p className="mt-1 text-[13px] text-muted">
-            When you delete a post, it waits here for 30 days.
-          </p>
-        </div>
+        <EmptyState icon={Trash2} title="The trash is empty">
+          When you delete a post, it waits here for 30 days.
+        </EmptyState>
       ) : (
-        <div className="relative mt-3 overflow-x-auto">
-          <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-subtle text-xs text-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Title
-                </th>
-                <th scope="col" className="w-44 py-2 pr-3 font-medium">
-                  Deleted
-                </th>
-                <th scope="col" className="w-52 py-2 pr-3 font-medium">
-                  Time left
-                </th>
-                <th scope="col" className="w-72 py-2 text-right font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((post) => (
-                <tr key={post.id} className="border-b border-subtle hover:bg-hover">
-                  <td className="overflow-hidden py-2.5 pr-3 font-medium text-ellipsis whitespace-nowrap">
-                    {post.title}
-                  </td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                    {deletedLabel(post.deletedAt)}
-                  </td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                    {purgeLabel(post.purgeAt)}
-                  </td>
-                  <td className="py-2.5 text-right">
-                    <span className="flex flex-wrap items-start justify-end gap-2">
-                      <button
-                        type="button"
-                        className={PAGE_BUTTON}
-                        aria-label={`Restore ${post.title}`}
-                        disabled={restore.isPending}
-                        onClick={() => {
-                          setRestored(null);
-                          restore.mutate(post.id);
-                        }}
-                      >
-                        <RotateCcw size={13} aria-hidden />
-                        Restore
-                      </button>
-                      <DeleteForGood
-                        name={post.title}
-                        remove={() => trashApi.purge(post.id)}
-                        onRemoved={() => {
-                          setRestored(null);
-                          void queryClient.invalidateQueries({ queryKey: ["posts"] });
-                        }}
-                      />
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-3">
+          <DataTable
+            label="Deleted posts"
+            columns={columns}
+            rows={items}
+            rowKey={(post) => post.id}
+          />
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between text-xs text-muted">
-        <p>{rangeLabel(start, items.length, null)}</p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className={PAGE_BUTTON}
-            disabled={cursors.length === 1}
-            onClick={() => setCursors((list) => list.slice(0, -1))}
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            className={PAGE_BUTTON}
-            disabled={!nextCursor}
-            onClick={() => nextCursor && setCursors((list) => [...list, nextCursor])}
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </div>
+      <Pager
+        summary={rangeLabel(start, items.length, null)}
+        canPrevious={cursors.length > 1}
+        canNext={Boolean(nextCursor)}
+        onPrevious={() => setCursors((list) => list.slice(0, -1))}
+        onNext={() => nextCursor && setCursors((list) => [...list, nextCursor])}
+      />
+    </Page>
   );
 }

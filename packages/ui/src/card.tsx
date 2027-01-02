@@ -35,15 +35,23 @@ export function CardHeader({
   title,
   note,
   action,
+  id,
+  as: Heading = "h3",
 }: {
   title: string;
   note?: string;
   action?: ReactNode;
+  /** For `aria-labelledby` on the section around the card. */
+  id?: string;
+  /** The heading level. Use h2 when the card sits straight under the page title. */
+  as?: "h2" | "h3";
 }) {
   return (
     <div className="mb-3 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h3 className="text-heading-sm">{title}</h3>
+        <Heading id={id} className="text-heading-sm">
+          {title}
+        </Heading>
         {note ? <p className="text-body-sm text-muted">{note}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

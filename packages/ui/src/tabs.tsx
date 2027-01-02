@@ -54,7 +54,7 @@ export function Tabs({
             onClick={() => onChange(tab.id)}
             onKeyDown={onKeyDown}
             className={cx(
-              "-mb-px flex items-center gap-2 border-b-2 pb-2 text-body font-medium",
+              "-mb-px flex items-center gap-2 border-b-2 pb-2 text-body font-medium whitespace-nowrap",
               open ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
             )}
           >

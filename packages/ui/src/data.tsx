@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
+import { Button } from "./button";
 import { cx } from "./cx";
 
 export type Column<Row> = {
   key: string;
   header: string;
   align?: "left" | "right";
+  /** A width class for the column, such as `w-32`. Columns without one share what is left. */
+  width?: string;
+  /** Shows the header to screen readers only, for a column of buttons. */
+  headerHidden?: boolean;
+  /** Lets the cell use more than one line. Without it, long text is cut with an ellipsis. */
+  wrap?: boolean;
   cell: (row: Row) => ReactNode;
 };
 
@@ -25,7 +32,10 @@ export function DataTable<Row>({
 }) {
   return (
     <div className="relative overflow-x-auto rounded-lg border border-subtle bg-raised">
-      <table aria-label={label} className="w-full border-collapse text-left text-body">
+      <table
+        aria-label={label}
+        className="w-full min-w-[44rem] table-fixed border-collapse text-left text-body"
+      >
         <thead className="bg-sidebar text-caption text-muted">
           <tr>
             {columns.map((column) => (
@@ -33,11 +43,16 @@ export function DataTable<Row>({
                 key={column.key}
                 scope="col"
                 className={cx(
-                  "h-(--row-height-compact) px-3 first:pl-4 last:pr-4",
+                  "h-(--row-height-compact) px-3 font-medium first:pl-4 last:pr-4",
                   column.align === "right" ? "text-right" : "text-left",
+                  column.width,
                 )}
               >
-                {column.header}
+                {column.headerHidden ? (
+                  <span className="sr-only">{column.header}</span>
+                ) : (
+                  column.header
+                )}
               </th>
             ))}
           </tr>
@@ -52,7 +67,8 @@ export function DataTable<Row>({
                 <td
                   key={column.key}
                   className={cx(
-                    "max-w-0 truncate px-3 first:pl-4 last:pr-4",
+                    "px-3 first:pl-4 last:pr-4",
+                    !column.wrap && "truncate",
                     column.align === "right" ? "text-right tabular-nums" : "text-left",
                   )}
                 >
@@ -98,5 +114,34 @@ export function DescriptionList({ items }: { items: Array<{ term: string; detail
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Under a table: where you are in the list, and the two buttons that move. */
+export function Pager({
+  summary,
+  canPrevious,
+  canNext,
+  onPrevious,
+  onNext,
+}: {
+  summary: string;
+  canPrevious: boolean;
+  canNext: boolean;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}) {
+  return (
+    <div className="mt-3 flex items-center justify-between text-caption text-muted">
+      <p>{summary}</p>
+      <div className="flex gap-2">
+        <Button size="sm" disabled={!canPrevious} onClick={onPrevious}>
+          Previous
+        </Button>
+        <Button size="sm" disabled={!canNext} onClick={onNext}>
+          Next
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Search } from "lucide-react";
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -43,6 +43,16 @@ export function Field({
 
 export const Input = (props: Omit<InputHTMLAttributes<HTMLInputElement>, "className">) => (
   <input className={cx(CONTROL, "h-(--control-md)")} {...props} />
+);
+
+/** A search box with a magnifying glass inside. Give it an `aria-label`. */
+export const SearchInput = (
+  props: Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "type">,
+) => (
+  <div className="relative w-full max-w-xs">
+    <Search size={14} aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+    <input type="search" className={cx(CONTROL, "h-(--control-md) pl-9")} {...props} />
+  </div>
 );
 
 export const Select = (props: Omit<SelectHTMLAttributes<HTMLSelectElement>, "className">) => (

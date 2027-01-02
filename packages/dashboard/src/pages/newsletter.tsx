@@ -1,3 +1,15 @@
+import {
+  Alert,
+  Button,
+  type Column,
+  DataTable,
+  EmptyState,
+  InlineError,
+  Page,
+  PageHeader,
+  Pager,
+  Skeleton,
+} from "@altpress/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
@@ -20,10 +32,6 @@ import {
 import { rangeLabel } from "../lib/posts";
 import { ApiProblem } from "../lib/settings-api";
 import { subscribersApi } from "../lib/subscribers";
-
-const PAGE_BUTTON =
-  "flex h-8 items-center rounded-md border border-control bg-raised px-3 text-[13px] font-medium text-ink hover:bg-hover disabled:opacity-50";
-const HEADING = "text-2xl leading-8 font-semibold tracking-[-0.01em]";
 
 function problemText(error: unknown): string {
   return error instanceof ApiProblem
@@ -56,124 +64,60 @@ function RowActions({ item, readers }: { item: IssueItem; readers: number | null
     <div className="flex flex-col items-start gap-2">
       {confirming === "cancel" ? (
         <>
-          <p className="text-xs text-muted">
+          <p className="text-caption text-muted">
             Cancel this send? Your readers will not get the email.
           </p>
           <span className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => cancel.mutate()}
-              className={PAGE_BUTTON}
-            >
+            <Button size="sm" disabled={busy} onClick={() => cancel.mutate()}>
               Yes, cancel the send
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirming(null)}
-              className={PAGE_BUTTON}
-            >
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setConfirming(null)}>
               Keep it
-            </button>
+            </Button>
           </span>
         </>
       ) : confirming === "retry" ? (
         <span className="flex gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            kind="primary"
             disabled={busy || readers === null}
             onClick={() => retry.mutate()}
-            className="flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
           >
             {readers === null ? "Send" : retryConfirmLabel(readers, item)}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirming(null)}
-            className={PAGE_BUTTON}
-          >
+          </Button>
+          <Button size="sm" disabled={busy} onClick={() => setConfirming(null)}>
             Not now
-          </button>
+          </Button>
         </span>
       ) : (
         <span className="flex gap-2">
           {canCancel(item) ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => {
                 setProblem(null);
                 setConfirming("cancel");
               }}
-              className={PAGE_BUTTON}
             >
               Cancel send
-            </button>
+            </Button>
           ) : null}
           {again ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => {
                 setProblem(null);
                 setConfirming("retry");
               }}
-              className={PAGE_BUTTON}
             >
               {again}
-            </button>
+            </Button>
           ) : null}
         </span>
       )}
-      {problem ? (
-        <p role="alert" className="text-xs text-danger-ink">
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <InlineError>{problem}</InlineError> : null}
     </div>
-  );
-}
-
-function Row({ item, readers }: { item: IssueItem; readers: number | null }) {
-  return (
-    <tr className="border-b border-subtle align-top hover:bg-hover">
-      <td className="py-2.5 pr-3">
-        <Link to="/posts/$id" params={{ id: item.postId }} className="font-medium hover:underline">
-          {item.postTitle}
-        </Link>
-        {item.status === "sent" ? (
-          <p className="mt-1 text-xs">
-            <Link
-              to="/newsletter/$id"
-              params={{ id: item.id }}
-              className="text-accent-ink underline"
-            >
-              View report
-              <span className="sr-only"> for {item.postTitle}</span>
-            </Link>
-          </p>
-        ) : null}
-        {item.status === "failed" && item.failure ? (
-          <p className="mt-1 text-xs text-danger-ink">{item.failure}</p>
-        ) : null}
-      </td>
-      <td className="py-2.5 pr-3">
-        <IssueStatusChip item={item} />
-      </td>
-      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{issueWhen(item)}</td>
-      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-        {item.recipientCount === null ? "–" : readersLabel(item.recipientCount)}
-        {deliveryNote(item) ? (
-          <p className="mt-1 whitespace-normal text-xs">{deliveryNote(item)}</p>
-        ) : null}
-        {clickNote(item) ? (
-          <p className="mt-1 whitespace-normal text-xs">{clickNote(item)}</p>
-        ) : null}
-      </td>
-      <td className="py-2.5">
-        <RowActions item={item} readers={readers} />
-      </td>
-    </tr>
   );
 }
 
@@ -194,94 +138,121 @@ export function Newsletter() {
   const readers = counts.data ? counts.data.byStatus.confirmed : null;
   const start = (cursors.length - 1) * ISSUES_PAGE_SIZE;
 
+  const columns: Column<IssueItem>[] = [
+    {
+      key: "post",
+      header: "Post",
+      wrap: true,
+      cell: (item) => (
+        <>
+          <Link
+            to="/posts/$id"
+            params={{ id: item.postId }}
+            className="font-medium hover:underline"
+          >
+            {item.postTitle}
+          </Link>
+          {item.status === "sent" ? (
+            <p className="mt-1 text-caption">
+              <Link
+                to="/newsletter/$id"
+                params={{ id: item.id }}
+                className="text-accent-ink underline"
+              >
+                View report
+                <span className="sr-only"> for {item.postTitle}</span>
+              </Link>
+            </p>
+          ) : null}
+          {item.status === "failed" && item.failure ? (
+            <p className="mt-1 text-caption text-danger-ink">{item.failure}</p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "w-44",
+      cell: (item) => <IssueStatusChip item={item} />,
+    },
+    {
+      key: "when",
+      header: "When",
+      width: "w-56",
+      cell: (item) => <span className="text-muted">{issueWhen(item)}</span>,
+    },
+    {
+      key: "readers",
+      header: "Readers",
+      width: "w-48",
+      wrap: true,
+      cell: (item) => (
+        <span className="text-muted">
+          {item.recipientCount === null ? "–" : readersLabel(item.recipientCount)}
+          {deliveryNote(item) ? <p className="mt-1 text-caption">{deliveryNote(item)}</p> : null}
+          {clickNote(item) ? <p className="mt-1 text-caption">{clickNote(item)}</p> : null}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      headerHidden: true,
+      width: "w-64",
+      wrap: true,
+      cell: (item) => <RowActions item={item} readers={readers} />,
+    },
+  ];
+
   return (
-    <div className="px-8 py-6">
-      <h1 className={HEADING}>Newsletter</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        Each issue is one post, emailed once to your confirmed readers.
-      </p>
+    <Page>
+      <PageHeader
+        title="Newsletter"
+        description="Each issue is one post, emailed once to your confirmed readers."
+      />
 
       {list.isError && !list.data ? (
-        <p role="alert" className="mt-6 text-[13px] text-danger-ink">
-          {problemText(list.error)}{" "}
-          <button type="button" onClick={() => list.refetch()} className="underline">
-            Try again
-          </button>
-        </p>
-      ) : null}
-      {list.isPending ? <p className="mt-6 text-[13px] text-muted">Loading issues…</p> : null}
-      {list.isError && list.data ? (
-        <p role="alert" className="mt-3 text-xs text-danger-ink">
+        <Alert
+          kind="danger"
+          actions={
+            <Button size="sm" onClick={() => list.refetch()}>
+              Try again
+            </Button>
+          }
+        >
           {problemText(list.error)}
-        </p>
+        </Alert>
       ) : null}
+      {list.isPending ? <Skeleton rows={4} /> : null}
+      {list.isError && list.data ? <InlineError>{problemText(list.error)}</InlineError> : null}
 
       {list.data && list.data.data.length === 0 && cursors.length === 1 ? (
-        <div className="mx-auto mt-24 flex max-w-sm flex-col items-center text-center">
-          <span className="mb-4 inline-flex size-10 items-center justify-center rounded-lg bg-element text-muted">
-            <Mail size={20} strokeWidth={1.5} aria-hidden />
-          </span>
-          <h2 className="text-base font-semibold">{NEWSLETTER_EMPTY.title}</h2>
-          <p className="mt-1 text-[13px] text-muted">{NEWSLETTER_EMPTY.text}</p>
-        </div>
+        <EmptyState icon={Mail} title={NEWSLETTER_EMPTY.title}>
+          {NEWSLETTER_EMPTY.text}
+        </EmptyState>
       ) : null}
 
       {list.data && list.data.data.length > 0 ? (
         <>
-          <div className="relative mt-4 overflow-x-auto">
-            <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-subtle text-xs text-muted">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    Post
-                  </th>
-                  <th scope="col" className="w-44 py-2 pr-3 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="w-56 py-2 pr-3 font-medium">
-                    When
-                  </th>
-                  <th scope="col" className="w-48 py-2 pr-3 font-medium">
-                    Readers
-                  </th>
-                  <th scope="col" className="w-64 py-2 font-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.data.data.map((item) => (
-                  <Row key={item.id} item={item} readers={readers} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-muted">
-            <p>{rangeLabel(start, list.data.data.length, null)}</p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={PAGE_BUTTON}
-                disabled={cursors.length === 1}
-                onClick={() => setCursors((pages) => pages.slice(0, -1))}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                className={PAGE_BUTTON}
-                disabled={!list.data.nextCursor}
-                onClick={() => {
-                  const next = list.data?.nextCursor;
-                  if (next) setCursors((pages) => [...pages, next]);
-                }}
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <DataTable
+            label="Issues"
+            columns={columns}
+            rows={list.data.data}
+            rowKey={(item) => item.id}
+          />
+          <Pager
+            summary={rangeLabel(start, list.data.data.length, null)}
+            canPrevious={cursors.length > 1}
+            canNext={Boolean(list.data.nextCursor)}
+            onPrevious={() => setCursors((pages) => pages.slice(0, -1))}
+            onNext={() => {
+              const next = list.data?.nextCursor;
+              if (next) setCursors((pages) => [...pages, next]);
+            }}
+          />
         </>
       ) : null}
-    </div>
+    </Page>
   );
 }
