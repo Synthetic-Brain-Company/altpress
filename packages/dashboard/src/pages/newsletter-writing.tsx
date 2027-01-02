@@ -658,7 +658,7 @@ export function NewsletterWriting() {
         deletes anything. You edit the draft and send it yourself.
       </p>
 
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4">
         <section aria-labelledby="write-title" className={CARD}>
           <h2 id="write-title" className="text-base font-semibold">
             Write a letter

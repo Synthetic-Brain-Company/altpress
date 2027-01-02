@@ -8,7 +8,9 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
+import { BottomBar } from "./components/bottom-bar";
+import { PhoneMenu } from "./components/phone-menu";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 import { approvalsApi } from "./lib/approvals";
@@ -102,6 +104,8 @@ function Frame() {
   });
   const [theme, setTheme] = useState<Theme>(getStoredTheme);
   const newPost = useNewPost();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
 
   if (session.isPending) return null;
   if (session.isError) {
@@ -134,23 +138,33 @@ function Frame() {
     window.location.assign("/admin/sign-in");
   }
 
+  const sidebar = {
+    approvalsWaiting: waiting.data?.counts.waiting,
+    siteName: site.siteName,
+    domain: site.domain,
+    userName: session.data.user.name,
+    resolvedTheme: resolved,
+    onToggleTheme: toggleTheme,
+    onSignOut: signOut,
+  };
+
   return (
-    <div className="flex h-screen">
-      <Sidebar
-        approvalsWaiting={waiting.data?.counts.waiting}
-        siteName={site.siteName}
-        domain={site.domain}
-        userName={session.data.user.name}
-        resolvedTheme={resolved}
-        onToggleTheme={toggleTheme}
-        onSignOut={signOut}
-      />
+    <div className="flex h-dvh">
+      <Sidebar {...sidebar} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar title={title} newPost={inEditor ? undefined : newPost} />
-        <main className="flex-1 overflow-y-auto">
+        <main data-app-main className="flex-1 overflow-y-auto">
           <Outlet />
         </main>
+        <BottomBar
+          approvalsWaiting={waiting.data?.counts.waiting}
+          moreRef={moreButton}
+          onOpenMore={() => setMenuOpen(true)}
+        />
       </div>
+      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} returnFocus={moreButton}>
+        <Sidebar {...sidebar} variant="sheet" onNavigate={() => setMenuOpen(false)} />
+      </PhoneMenu>
     </div>
   );
 }

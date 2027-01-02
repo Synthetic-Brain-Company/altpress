@@ -560,7 +560,7 @@ export function Research() {
         has a link. It only reads. It never publishes, sends or deletes anything.
       </p>
 
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4">
         <KeyCard />
 
         <section aria-labelledby="ask-title" className={CARD}>

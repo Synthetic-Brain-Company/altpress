@@ -388,6 +388,8 @@ Two phone screens side by side. The first is a short Home with the key numbers a
 
 On a phone, the writer mostly checks and approves. Writing long posts stays on the desktop. So the phone app is small and does those two jobs well.
 
+Built so far (D-169): below 1024 px the side menu is gone and a bar at the bottom has Home, Posts, Approvals (with the count), Readers and More. "More" opens a sheet with the whole menu (Newsletter, Media, Agents, Settings and the rest). Escape, the close button and a tap outside close it. The top bar keeps the page name and "New post"; the search box and the bell are hidden. Pages use 16 px at the sides. On Approvals the list stacks above the card, the key hints are hidden and Approve stays on the right (it is still first for the keyboard). Settings sections wrap above the form. Wide tables and the tab strip on Subscribers scroll inside their own box. Not built: a phone-sized Home (it is the desktop Home in one column), swipe to approve, and a short form of the editor. Writing long posts stays best on a tablet or desktop.
+
 Ideas from: Linear's triage, made the size of a thumb.
 
 *Picture in the Claude Doc: Phone screens, light theme*

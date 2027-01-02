@@ -2070,3 +2070,15 @@ Entry format:
 - **Publication screen.** Settings > Publication has the name (it uses the existing `site.name` route) and the menu. `GET /settings` and `PATCH /settings` gain `menu` (additive). Owner only, as all of `/settings`.
 - **Not done.** A page can still be emailed from the publish drawer like a post. I left that alone; it needs a person to approve, as every email does. Outside links, a footer menu and a logo wait.
 - **Tests.** `apps/worker/test/site-menu.test.ts` (12, 9 failed first), a new case in each theme's tests, `lib/site-menu.test.ts` (13), a case in `lib/editor.test.ts`, and `tests/e2e/site-menu.spec.ts` (3 journeys, two tagged `@desktop`).
+
+## D-169: The dashboard on a phone
+
+**Date:** 2027-01-02. **Status:** Accepted on Mridu's request (PR 13 of 15, "Phone layout"). Screen 25 and `DESIGN.md` (drawer below 1024 px).
+
+- **Before.** The side menu kept its 240 px width on a phone, so the page had about 150 px and was cut off. That is why the browser journeys that click in the dashboard were tagged `@desktop` (D-144).
+- **Now.** Below 1024 px the side menu is hidden. A bar at the bottom leads to Home, Posts, Approvals (with the waiting count), Readers and More. "More" opens a sheet that holds the same menu as the wide screen, with the same links, theme switch and sign out, so nothing is lost. The sheet is a dialog: it traps the focus, closes on Escape, on its button and on a tap outside, and gives the focus back to "More".
+- **Small changes to fit.** The top bar is 16 px at the sides and drops the search box and bell (both are switched off anyway). One CSS rule gives every page 16 px at the sides on a phone, so no page needed its own change. Home, the Agents lists and Research had a one-column grid with no column size, which let a wide card push the page; they now have `grid-cols-1`. Approvals stacks the list above the card. Settings sections wrap above the form. The Activity log table and the Subscribers tab strip scroll inside their own box.
+- **What I did not do.** No phone-only Home. The design shows a shorter Home, but the desktop Home already fits in one column, so a second version would be code to keep for little gain. No swipe gestures. No change to the editor: writing on a phone works but is not the aim (DESIGN.md).
+- **The `@desktop` tags stay.** The journeys that click in the dashboard still run at desktop width only. Moving them to phone is its own job, because each one needs to be read for things like the side panel. `playwright.config.ts` is a protected file, so its comment about the shell not fitting a phone is not changed here. It is out of date.
+- **Tests.** `tests/e2e/phone-layout.spec.ts`: 6 journeys, each at 390 px wide in all four projects. They check that the side menu is gone, that 11 screens use the whole width and none scrolls sideways, the bottom bar and its current mark, the More sheet (open, choose, close, Escape and focus), and that Approve is right of Reject and fully on the screen. All failed first. An accessibility scan runs on the phone Home and the open menu.
+

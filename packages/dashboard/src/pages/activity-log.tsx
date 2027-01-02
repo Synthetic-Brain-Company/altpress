@@ -123,43 +123,47 @@ export function ActivityLog() {
       ) : null}
 
       {entries.length > 0 ? (
-        <table className="mt-4 w-full table-fixed text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-subtle bg-element text-xs text-muted">
-              <th scope="col" className="w-44 px-2 py-2 font-medium">
-                When
-              </th>
-              <th scope="col" className="w-48 px-2 py-2 font-medium">
-                Who
-              </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                What happened
-              </th>
-              <th scope="col" className="w-24 px-2 py-2 text-right font-medium">
-                Result
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.id} className="border-b border-subtle">
-                <td className="px-2 py-2.5 whitespace-nowrap text-muted">{whenLabel(entry.at)}</td>
-                <td className="overflow-hidden px-2 py-2.5">
-                  <Who entry={entry} />
-                </td>
-                <td className="overflow-hidden px-2 py-2.5 text-ellipsis whitespace-nowrap">
-                  {describe(entry)}
-                </td>
-                <td className="px-2 py-2.5 text-right">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
-                    <Check size={11} aria-hidden />
-                    Done
-                  </span>
-                </td>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[40rem] table-fixed text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-subtle bg-element text-xs text-muted">
+                <th scope="col" className="w-44 px-2 py-2 font-medium">
+                  When
+                </th>
+                <th scope="col" className="w-48 px-2 py-2 font-medium">
+                  Who
+                </th>
+                <th scope="col" className="px-2 py-2 font-medium">
+                  What happened
+                </th>
+                <th scope="col" className="w-24 px-2 py-2 text-right font-medium">
+                  Result
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {entries.map((entry) => (
+                <tr key={entry.id} className="border-b border-subtle">
+                  <td className="px-2 py-2.5 whitespace-nowrap text-muted">
+                    {whenLabel(entry.at)}
+                  </td>
+                  <td className="overflow-hidden px-2 py-2.5">
+                    <Who entry={entry} />
+                  </td>
+                  <td className="overflow-hidden px-2 py-2.5 text-ellipsis whitespace-nowrap">
+                    {describe(entry)}
+                  </td>
+                  <td className="px-2 py-2.5 text-right">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-tint px-2 py-0.5 text-xs text-success-ink">
+                      <Check size={11} aria-hidden />
+                      Done
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
 
       {log.hasNextPage ? (

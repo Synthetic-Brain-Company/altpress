@@ -177,7 +177,7 @@ export function Subscribers() {
 
       <nav
         aria-label="Filter by status"
-        className="mt-4 flex gap-4 border-b border-subtle text-[13px]"
+        className="mt-4 flex gap-4 overflow-x-auto border-b border-subtle text-[13px] whitespace-nowrap"
       >
         {SUBSCRIBER_TABS.map((tab) => (
           <button

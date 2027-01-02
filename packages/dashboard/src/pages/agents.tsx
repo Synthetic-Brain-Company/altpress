@@ -300,7 +300,7 @@ export function Agents() {
       ) : null}
 
       {overview.isSuccess ? (
-        <div className="mt-4 grid gap-4">
+        <div className="mt-4 grid grid-cols-1 gap-4">
           {overview.data.agents.map((usage) => (
             <Card
               key={usage.agent}

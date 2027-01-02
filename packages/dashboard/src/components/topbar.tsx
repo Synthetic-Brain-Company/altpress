@@ -13,13 +13,15 @@ export interface NewPostAction {
  */
 export function Topbar({ title, newPost }: { title: string; newPost?: NewPostAction }) {
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-subtle px-8">
-      <h2 className="flex-1 text-[13px] font-medium">{title}</h2>
+    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-subtle px-4 lg:px-8">
+      <h2 className="min-w-0 flex-1 overflow-hidden text-[13px] font-medium text-ellipsis whitespace-nowrap">
+        {title}
+      </h2>
       <button
         type="button"
         disabled
         title="Search comes soon"
-        className="flex h-8 w-44 items-center gap-2 rounded-md border border-subtle bg-element px-2 text-[13px] text-placeholder"
+        className="hidden h-8 w-44 items-center gap-2 rounded-md border border-subtle bg-element px-2 text-[13px] text-placeholder lg:flex"
       >
         <Search size={14} aria-hidden />
         <span className="flex-1 text-left">Search</span>
@@ -31,7 +33,7 @@ export function Topbar({ title, newPost }: { title: string; newPost?: NewPostAct
         type="button"
         disabled
         title="Notifications come soon"
-        className="flex size-8 items-center justify-center rounded-md text-muted"
+        className="hidden size-8 items-center justify-center rounded-md text-muted lg:flex"
       >
         <Bell size={16} aria-hidden />
         <span className="sr-only">Notifications</span>
