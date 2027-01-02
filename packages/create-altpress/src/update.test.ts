@@ -10,6 +10,7 @@ import {
   installedVersion,
   parseConfig,
   runUpdate,
+  tidyNotes,
   type UpdateOptions,
   VERSION_FILE,
 } from "./update.ts";
@@ -122,6 +123,40 @@ const steps = (calls: Call[]) =>
       : call.args.slice(0, 2).join(" "),
   );
 
+const GITHUB_NOTES = [
+  "## What's Changed",
+  "* feat: show setup steps with check marks, colour and a spinner by @someone in https://github.com/x/y/pull/144",
+  "* fix(editor): post settings panel buttons by @someone in https://github.com/x/y/pull/145",
+  "* chore: version packages by @someone in https://github.com/x/y/pull/146",
+  "",
+  "## New Contributors",
+  "* @newperson made their first contribution in https://github.com/x/y/pull/150",
+  "",
+  "**Full Changelog**: https://github.com/x/y/compare/v0.2.3...v0.2.4",
+].join("\n");
+
+describe("tidyNotes", () => {
+  it("turns GitHub's list into short plain lines", () => {
+    expect(tidyNotes(GITHUB_NOTES)).toEqual([
+      "Show setup steps with check marks, colour and a spinner",
+      "Post settings panel buttons",
+    ]);
+  });
+
+  it("keeps notes that a person wrote by hand", () => {
+    expect(tidyNotes("Run nothing extra.\nThen deploy.")).toEqual([
+      "Run nothing extra.",
+      "Then deploy.",
+    ]);
+  });
+
+  it("gives nothing for a release that holds only the version change", () => {
+    expect(
+      tidyNotes("## What's Changed\n* chore: version packages by @a in https://x/pull/1"),
+    ).toEqual([]);
+  });
+});
+
 describe("compareVersions", () => {
   it("orders versions by number, and a pre-release before its release", () => {
     expect(compareVersions("1.2.0", "1.10.0")).toBe(-1);
@@ -206,6 +241,30 @@ describe("runUpdate", () => {
     expect(text).not.toContain("Notes for 1.3.0");
     expect(text).not.toContain("Notes for 1.0.0");
     expect(text).not.toContain("Notes for 0.9.0");
+  });
+
+  it("shows each change as one short line, with no pull request links or names", async () => {
+    const { runner } = fakeRunner();
+    await runUpdate(
+      options(runner, { fetch: fakeFetch(true, [{ tag_name: "v1.1.0", body: GITHUB_NOTES }]) }),
+    );
+    expect(logged).toContain("What is new in 1.1.0:");
+    expect(logged).toContain("- Show setup steps with check marks, colour and a spinner");
+    const text = logged.join("\n");
+    expect(text).not.toContain("https://github.com/x/y/pull");
+    expect(text).not.toContain("@someone");
+    expect(text).not.toContain("Full Changelog");
+    expect(text).not.toContain("version packages");
+  });
+
+  it("says so when a release has no change to show", async () => {
+    const { runner } = fakeRunner();
+    await runUpdate(
+      options(runner, {
+        fetch: fakeFetch(true, [{ tag_name: "v1.1.0", body: "## What's Changed" }]),
+      }),
+    );
+    expect(logged).toContain("- No notes for this release.");
   });
 
   it("goes on, with a warning, when the notes cannot be loaded", async () => {
