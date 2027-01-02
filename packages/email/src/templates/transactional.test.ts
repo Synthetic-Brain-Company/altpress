@@ -72,6 +72,13 @@ describe("the transactional email", () => {
     expect(html).not.toContain("<a ");
   });
 
+  it("has no web address other than the ones it was given (the doctype has none)", async () => {
+    const html = await renderTransactional(base);
+    const urls = [...new Set(html.match(/https?:\/\/[^\s"'<>)]+/g) ?? [])];
+    expect(urls).toEqual(["https://news.example.test/confirm/abc123"]);
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+  });
+
   it("works without a button", async () => {
     const html = await renderTransactional({ ...base, button: undefined });
     expect(html).toContain("The link works for 48 hours.");

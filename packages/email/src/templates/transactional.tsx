@@ -25,7 +25,7 @@ export interface TransactionalInput {
  */
 export async function renderTransactional(input: TransactionalInput): Promise<string> {
   const buttonUrl = safeWebUrl(input.button?.url);
-  return render(
+  const html = await render(
     <EmailFrame
       siteName={input.siteName}
       logoUrl={input.logoUrl}
@@ -90,4 +90,7 @@ export async function renderTransactional(input: TransactionalInput): Promise<st
       ) : null}
     </EmailFrame>,
   );
+  // React Email writes the old XHTML doctype, which holds a w3.org address. A mail to a reader
+  // carries only our own addresses (tests/privacy), so it gets the plain doctype.
+  return html.replace(/^<!DOCTYPE[^>]*>/i, "<!DOCTYPE html>");
 }
