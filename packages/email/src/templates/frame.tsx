@@ -20,6 +20,10 @@ export interface FrameProps {
   postalAddress?: string | undefined;
   /** The one-click stop address. When it is set, the footer shows a stop link. */
   stopUrl?: string | undefined;
+  /** Goes in the head, before the body. The newsletter puts its post rules here. */
+  head?: ReactNode;
+  /** Replaces the footer under the name, for a mail that needs its own links. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,6 +34,8 @@ export function EmailFrame({
   preview,
   postalAddress,
   stopUrl,
+  head,
+  footer,
   children,
 }: FrameProps) {
   const logo = safeWebUrl(logoUrl);
@@ -40,7 +46,12 @@ export function EmailFrame({
     .filter((line) => line !== "");
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+        {head}
+      </Head>
       <Preview>{preview}</Preview>
       <Body
         style={{
@@ -80,28 +91,37 @@ export function EmailFrame({
             {children}
           </Section>
           <Section style={{ padding: "20px 4px 0" }}>
-            <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: MAIL.muted }}>
-              {siteName}
-            </Text>
-            {addressLines.map((line) => (
-              <Text
-                key={line}
-                style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: MAIL.muted }}
-              >
-                {line}
-              </Text>
-            ))}
-            {stop ? (
-              <Text
-                style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "20px", color: MAIL.muted }}
-              >
-                Do not want these emails?{" "}
-                <Link href={stop} style={{ color: MAIL.muted, textDecoration: "underline" }}>
-                  Stop them here
-                </Link>
-                .
-              </Text>
-            ) : null}
+            {footer ?? (
+              <>
+                <Text style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: MAIL.muted }}>
+                  {siteName}
+                </Text>
+                {addressLines.map((line) => (
+                  <Text
+                    key={line}
+                    style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: MAIL.muted }}
+                  >
+                    {line}
+                  </Text>
+                ))}
+                {stop ? (
+                  <Text
+                    style={{
+                      margin: "12px 0 0",
+                      fontSize: 13,
+                      lineHeight: "20px",
+                      color: MAIL.muted,
+                    }}
+                  >
+                    Do not want these emails?{" "}
+                    <Link href={stop} style={{ color: MAIL.muted, textDecoration: "underline" }}>
+                      Stop them here
+                    </Link>
+                    .
+                  </Text>
+                ) : null}
+              </>
+            )}
           </Section>
         </Container>
       </Body>

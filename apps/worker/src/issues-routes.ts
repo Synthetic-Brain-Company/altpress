@@ -16,7 +16,7 @@ import {
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { excerpt, renderEmail, UNSUBSCRIBE_PLACEHOLDER } from "@altpress/editor";
-import { createResendAdmin, EmailError } from "@altpress/email";
+import { createResendAdmin, EmailError, newsletterFrame } from "@altpress/email";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { emailFor } from "./email";
@@ -173,6 +173,7 @@ export function issuesRoutes(
     }
     const preview = job.emailPreview.trim() || excerpt(doc, 140);
     const email = renderEmail({
+      frame: newsletterFrame,
       title: job.title,
       preview,
       doc,
@@ -208,6 +209,7 @@ export function issuesRoutes(
           throw new CoreError("conflict", "The post text could not be read.");
         }
         const email = renderEmail({
+          frame: newsletterFrame,
           title: job.title,
           preview: job.emailPreview,
           doc,

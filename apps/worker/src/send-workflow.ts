@@ -18,7 +18,12 @@ import {
 import { createKeyRing } from "@altpress/crypto";
 import { createDb } from "@altpress/db";
 import { renderEmail } from "@altpress/editor";
-import { createResendBroadcasts, EmailError, type ResendBroadcasts } from "@altpress/email";
+import {
+  createResendBroadcasts,
+  EmailError,
+  newsletterFrame,
+  type ResendBroadcasts,
+} from "@altpress/email";
 import { gateFetch } from "./resend-gate";
 import type { Begin } from "./send-lock";
 import { siteInfo } from "./site";
@@ -148,6 +153,7 @@ export async function runSendIssue(
       let email: { html: string; text: string; links: string[] };
       try {
         email = renderEmail({
+          frame: newsletterFrame,
           title: job.title,
           preview: job.emailPreview,
           doc,
